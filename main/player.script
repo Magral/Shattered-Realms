@@ -261,7 +261,10 @@ function update(self, dt)
             local old=go.get_position()
             self.position.x,self.position.y=old.x,old.y
         end
-        if self.in_dungeon then for id,r in ipairs(self.dungeon_layout.rooms) do
+        if self.in_dungeon then
+        local previous_altar=self.near_altar
+        self.near_altar=nil
+        for id,r in ipairs(self.dungeon_layout.rooms) do
             local x,y=Iso.to_screen(r.x,r.y,64,32)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
@@ -273,7 +276,7 @@ function update(self, dt)
                     self.secret_revealed[id]=true
                     msg.post("/forest#forest_controller","dungeon_reveal_secret",{room=id})
                 end
-                if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id else if self.near_altar==id then self.near_altar=nil end end
+                if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
                 if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
                     local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY)
                     if reward then
@@ -290,6 +293,7 @@ function update(self, dt)
                 end
             end
         end
+        if previous_altar~=self.near_altar then update_hud(self,nil) end
         end
     end
     self.position.z = -0.8 + self.position.y * 0.001
@@ -319,7 +323,22 @@ function update(self, dt)
 end
 
 function on_message(self, message_id, message, sender)
-    if message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
+    if message_id==hash("altar_interact") and self.in_dungeon and self.near_altar then
+        local room=self.near_altar
+        local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY)
+        if reward then
+            Expedition.scale_reward(reward,self.dungeon_graph)
+            self.inventory=select(1,Inventory.add(self.inventory,reward.item))
+            self.gold=self.gold+reward.gold
+            self.essence=self.essence+reward.essence
+            self.altar_used=self.altar_used or {}
+            self.altar_used[room]=true
+            if reward.hp_cost and reward.hp_cost>0 then self.hp=math.max(1,self.hp-reward.hp_cost) end
+            save_progress(self)
+        end
+        self.near_altar=nil
+        update_hud(self,nil)
+    elseif message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
         self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
         self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
         self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
