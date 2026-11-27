@@ -83,6 +83,7 @@ local function update_hud(self, target)
         target_max_hp = target_data and target_data.max_hp or 0,
         expedition_seed=self.expedition_seed or 73421, expedition_depth=self.expedition_depth or 1,
         expedition_biome=self.dungeon_graph.biome.name, expedition_curse_index=self.expedition_curse_index or 1,
+        near_altar=self.near_altar~=nil,
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
@@ -272,17 +273,7 @@ function update(self, dt)
                     self.secret_revealed[id]=true
                     msg.post("/forest#forest_controller","dungeon_reveal_secret",{room=id})
                 end
-                if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then
-                    self.altar_used=self.altar_used or {}
-                    local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,"altar",self.inventory,Inventory.CAPACITY)
-                    self.altar_used[id]=true
-                    if reward then
-                        Expedition.scale_reward(reward,self.dungeon_graph)
-                        self.inventory=select(1,Inventory.add(self.inventory,reward.item))
-                        self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
-                        save_progress(self)
-                    end
-                end
+                if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id else if self.near_altar==id then self.near_altar=nil end end
                 if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
                     local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY)
                     if reward then
