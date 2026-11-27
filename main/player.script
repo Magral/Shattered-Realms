@@ -1,4 +1,5 @@
 -- Движение в экранной плоскости уже спроецированного изометрического мира.
+local Movement = require("world.movement")
 local MOVE_SPEED = 142
 
 local function play(self, animation)
@@ -18,10 +19,9 @@ end
 function update(self, dt)
     local moving = math.abs(self.move_x) + math.abs(self.move_y) > 0.015
     if moving then
-        local length = math.sqrt(self.move_x * self.move_x + self.move_y * self.move_y)
-        local dx, dy = self.move_x / length, self.move_y / length
-        self.position.x = self.position.x + dx * MOVE_SPEED * dt
-        self.position.y = self.position.y + dy * MOVE_SPEED * dt
+        local dx, dy = Movement.displacement(self.move_x, self.move_y, MOVE_SPEED, dt)
+        self.position.x = self.position.x + dx
+        self.position.y = self.position.y + dy
         play(self, "walk")
     else
         play(self, "idle")
