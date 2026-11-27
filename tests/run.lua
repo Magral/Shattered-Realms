@@ -444,3 +444,48 @@ assert(restored_item.set_id == legendary_item.set_id
 local spent = SkillTree.points_spent(evolutions) + Specializations.points_spent(branches)
 assert(spent == 21, "возврат очков при сбросе должен учитывать ранги и стоимость обеих систем")
 print("OK: специализации и таланты, четыре эволюции, комплекты, легендарные свойства, сброс и совместимость сохранений v3")
+
+do
+    local D=require("world.dungeon")
+    local B=require("combat.dungeon_boss")
+    local R=require("loot.dungeon_rewards")
+    local S=require("progression.specializations")
+    local Y=require("loot.synergy")
+    local Save=require("loot.save_data")
+    for seed=1,1000 do
+        local depth=seed%20+1
+        local g=D.generate(seed,depth)
+        local repeat_g=D.generate(seed,depth)
+        local seen={}
+        local function visit(id)
+            if seen[id] then return end
+            seen[id]=true
+            for _,n in ipairs(g.rooms[id].exits) do visit(n) end
+        end
+        visit(1)
+        local treasure,trap=0,0
+        for i,r in ipairs(g.rooms) do
+            assert(seen[i] and r.seed==repeat_g.rooms[i].seed and r.kind==repeat_g.rooms[i].kind)
+            if r.kind=="treasure" then treasure=treasure+1 end
+            if r.kind=="trap" then trap=trap+1 end
+        end
+        assert(treasure==1 and trap==1 and g.rooms[g.boss].kind=="boss")
+        local b=B.new(depth)
+        assert(B.attack(b,depth).kind=="slam")
+        B.damage(b,b.max_hp*0.4)
+        assert(b.phase==2)
+        B.damage(b,b.max_hp*0.3)
+        assert(b.phase==3)
+        assert(B.damage(b,b.max_hp) and not B.attack(b,depth))
+        local reward=R.boss(seed,depth)
+        assert(reward.item.rarity=="legendary" and #reward.item.unique_effects==2)
+        assert(reward.item.unique_effects[1].id~=reward.item.unique_effects[2].id)
+        local restored=Save.unpack(Save.pack({inventory={reward.item}}))
+        assert(restored.inventory[1].set_id==reward.item.set_id and #restored.inventory[1].unique_effects==2)
+    end
+    local s=S.stats({survival_path=3})
+    assert(D.trap_damage(3,s.defense)<D.trap_damage(3,0))
+    local y=Y.stats({weapon={set_id="starweave"},accessory={set_id="starweave"}},{})
+    assert(y.haste==4)
+    print("OK: 1000 графов подземелий, фазы, ловушки, легендарные награды и v3")
+end

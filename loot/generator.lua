@@ -20,12 +20,15 @@ local function scaled(value, multiplier, level)
     return math.max(1, math.floor(value * multiplier + (level - 1) * 0.35))
 end
 
-function Generator.generate(seed, level)
+function Generator.generate(seed, level, forced_rarity, guaranteed_effects)
     assert(type(seed) == "number" and level >= 1, "нужны seed и уровень предмета >= 1")
     local rng = Random.new(seed)
     local base_id = BASE_IDS[rng:integer(1, #BASE_IDS)]
     local base = Data.bases[base_id]
     local rarity = choose_weighted(rng, Data.rarities)
+    if forced_rarity then
+        for _, entry in ipairs(Data.rarities) do if entry.id == forced_rarity then rarity = entry; break end end
+    end
     local item = {
         id = string.format("loot_%d_%s", math.floor(math.abs(seed)), base_id),
         base_id = base_id, name = base.name .. " [" .. rarity.name .. "]",
@@ -49,7 +52,7 @@ function Generator.generate(seed, level)
     end
     if rarity.id == "epic" or rarity.id == "legendary" or rarity.id == "mythic" then
         local chance = rarity.id == "epic" and 0.12 or (rarity.id == "legendary" and 0.45 or 0.75)
-        if rng:next_float() < chance then
+        if rng:next_float() < chance or guaranteed_effects then
             local rarity_rank = { common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5, mythic = 6 }
             local eligible = {}
             for _, effect in ipairs(Data.unique_effects) do
