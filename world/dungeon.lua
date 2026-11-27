@@ -12,7 +12,7 @@ function D.generate(seed,depth)
  local current=add("entrance")
  for i=1,4+math.min(depth,4) do
   current=add(i%3==0 and "elite" or "combat",current)
-  if i==2 then add("treasure",current) elseif i==3 then add("trap",current) elseif rng:next_float()<0.5 then add("combat",current) end
+  if i==2 then add("treasure",current) elseif i==3 then add("trap",current) elseif i < 4+math.min(depth,4) and rng:next_float()<0.5 then add("combat",current) end
  end
  -- Секретная ветвь расположена до босса, чтобы ритуал мог изменить бой с хранителем.
  local secret=add("secret",current,true)
