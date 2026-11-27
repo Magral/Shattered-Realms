@@ -578,7 +578,9 @@ do
   assert(L.walkable(layout,sx,sy))
   local claims={}
   local reward=S.claim(claims,g.seed,g.depth,g.altar,"altar",{},40)
-  assert(reward and reward.gold>0 and reward.essence>0)
+  assert(reward and reward.gold>0 and reward.essence>0 and reward.item and reward.item.rarity=="rare")
+  assert(not S.claim(claims,g.seed,g.depth,g.altar,"altar",{},40))
+  assert(not S.claim({},g.seed,g.depth,g.altar,"altar",{},0))
   local restored=Save.unpack(Save.pack({dungeon_claims=claims}))
   assert(not S.claim(restored.dungeon_claims,g.seed,g.depth,g.altar,"altar",{},40))
   assert(not S.claim(restored.dungeon_claims,g.seed,g.depth,g.altar,"altar",{},40))
