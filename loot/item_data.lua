@@ -1,0 +1,26 @@
+-- База предметов: типы экипировки и диапазоны базовых характеристик.
+local Data = {
+    bases = {
+        apprentice_wand = { name = "Ученический жезл", slot = "weapon", icon = "item_wand", attack = {2, 4}, defense = {0, 0}, max_hp = {0, 2}, haste = {0, 1} },
+        thornwood_staff = { name = "Посох терновника", slot = "weapon", icon = "item_wand", attack = {3, 5}, defense = {0, 0}, max_hp = {0, 0}, haste = {0, 0} },
+        forest_leather = { name = "Лесной кожаный доспех", slot = "armor", icon = "item_armor", attack = {0, 1}, defense = {1, 3}, max_hp = {2, 5}, haste = {0, 0} },
+        mossweave_robe = { name = "Мантия мшистой пряжи", slot = "armor", icon = "item_armor", attack = {0, 0}, defense = {2, 4}, max_hp = {4, 7}, haste = {0, 1} },
+        emerald_ring = { name = "Кольцо изумрудной чащи", slot = "accessory", icon = "item_ring", attack = {1, 2}, defense = {0, 1}, max_hp = {2, 4}, haste = {0, 1} },
+        spore_amulet = { name = "Амулет спорового света", slot = "accessory", icon = "item_ring", attack = {0, 1}, defense = {1, 2}, max_hp = {4, 8}, haste = {0, 0} }
+    },
+    rarities = {
+        { id = "common", name = "Обычный", weight = 55, multiplier = 1.00, affixes = 0 },
+        { id = "uncommon", name = "Необычный", weight = 25, multiplier = 1.18, affixes = 1 },
+        { id = "rare", name = "Редкий", weight = 12, multiplier = 1.42, affixes = 1 },
+        { id = "epic", name = "Эпический", weight = 5, multiplier = 1.78, affixes = 2 },
+        { id = "legendary", name = "Легендарный", weight = 2, multiplier = 2.25, affixes = 2 },
+        { id = "mythic", name = "Мифический", weight = 1, multiplier = 2.90, affixes = 3 }
+    },
+    affixes = {
+        { id = "focus", name = "Сосредоточения", stat = "attack", min = 1, max = 3 },
+        { id = "vitality", name = "Живучести", stat = "max_hp", min = 4, max = 10 },
+        { id = "guard", name = "Защиты", stat = "defense", min = 1, max = 3 },
+        { id = "haste", name = "Стремительности", stat = "haste", min = 1, max = 4 }
+    }
+}
+return Data

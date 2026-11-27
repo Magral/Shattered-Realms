@@ -78,3 +78,25 @@ animations {
   playback: PLAYBACK_NONE
   fps: 1
 }
+
+images { image: "/assets/item_wand.png" }
+images { image: "/assets/item_armor.png" }
+images { image: "/assets/item_ring.png" }
+animations {
+  id: "item_wand"
+  images { image: "/assets/item_wand.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "item_armor"
+  images { image: "/assets/item_armor.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "item_ring"
+  images { image: "/assets/item_ring.png" }
+  playback: PLAYBACK_NONE
+  fps: 1
+}

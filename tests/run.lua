@@ -129,3 +129,83 @@ assert(incoming_dps < 16, "суммарный теоретический уро�
 
 print(string.format("OK: RNG, 1000 диапазонов, 1681 изометрических преобразований, лес 225/101, движение/камера, 3 ИИ, урон, автовыбор, опыт, награды и баланс (%d попаданий)",
     hits))
+
+-- Процедурная экипировка: воспроизводимость, распределения, инвентарь и сохранения.
+local ItemData = require("loot.item_data")
+local ItemGenerator = require("loot.generator")
+local Equipment = require("loot.equipment")
+local Inventory = require("loot.inventory")
+local SaveData = require("loot.save_data")
+
+local generated_a = ItemGenerator.generate(481516, 3)
+local generated_b = ItemGenerator.generate(481516, 3)
+assert(generated_a.id == generated_b.id and generated_a.name == generated_b.name
+    and generated_a.rarity == generated_b.rarity and generated_a.attack == generated_b.attack
+    and generated_a.defense == generated_b.defense and generated_a.max_hp == generated_b.max_hp
+    and generated_a.haste == generated_b.haste, "одинаковый seed должен создавать одинаковый предмет")
+assert(#generated_a.affixes == ({ common = 0, uncommon = 1, rare = 1, epic = 2, legendary = 2, mythic = 3 })[generated_a.rarity],
+    "число аффиксов не соответствует редкости")
+
+local rarity_counts, base_counts, drop_count = {}, {}, 0
+for i = 1, 20000 do
+    local item = ItemGenerator.generate(i * 37 + 11, 1)
+    rarity_counts[item.rarity] = (rarity_counts[item.rarity] or 0) + 1
+    base_counts[item.base_id] = (base_counts[item.base_id] or 0) + 1
+    assert(item.attack >= 0 and item.defense >= 0 and item.max_hp >= 0 and item.haste >= 0 and item.haste <= 20,
+        "характеристики предмета вышли за безопасный диапазон")
+    local seen_affixes = {}
+    for _, affix in ipairs(item.affixes) do
+        assert(not seen_affixes[affix.id], "аффикс не должен повторяться на одном предмете")
+        seen_affixes[affix.id] = true
+        assert(affix.value >= 1 and affix.value <= 10, "значение аффикса некорректно")
+    end
+    if ItemGenerator.roll_drop(i, 1, 0.38) then drop_count = drop_count + 1 end
+end
+assert(#ItemData.rarities == 6, "должно быть шесть уровней редкости")
+for _, rarity in ipairs(ItemData.rarities) do
+    local actual = rarity_counts[rarity.id] or 0
+    local expected = 20000 * rarity.weight / 100
+    assert(math.abs(actual - expected) < math.max(35, expected * 0.12),
+        "распределение редкости слишком далеко от заданных весов: " .. rarity.id)
+end
+for base_id in pairs(ItemData.bases) do assert(base_counts[base_id] > 2500, "база предмета не появляется: " .. base_id) end
+assert(drop_count > 7000 and drop_count < 8200, "частота выпадения должна быть близка к 38%")
+
+local inventory, equipped = {}, {}
+local weapon = ItemGenerator.generate(9001, 1); weapon.slot = "weapon"
+local armor = ItemGenerator.generate(9002, 1); armor.slot = "armor"
+local accessory = ItemGenerator.generate(9003, 1); accessory.slot = "accessory"
+inventory = Inventory.add(inventory, weapon)
+inventory = Inventory.add(inventory, armor)
+inventory = Inventory.add(inventory, accessory)
+assert(#inventory == 3, "инвентарь должен принимать предметы")
+local comparison = Inventory.compare(weapon, equipped)
+assert(comparison.delta.attack == weapon.attack, "сравнение пустого слота должно показывать полные характеристики")
+inventory, equipped, _, ok = Inventory.equip(inventory, equipped, 1)
+assert(ok and equipped.weapon.id == weapon.id and #inventory == 2, "экипировка оружия должна удалять его из сумки")
+local after = Equipment.stats(equipped)
+assert(after.attack == weapon.attack and after.max_hp == weapon.max_hp, "характеристики экипировки должны суммироваться")
+local replacement = ItemGenerator.generate(9004, 1); replacement.slot = "weapon"
+inventory = Inventory.add(inventory, replacement)
+inventory, equipped, previous, ok = Inventory.equip(inventory, equipped, #inventory)
+assert(ok and equipped.weapon.id == replacement.id and previous.id == weapon.id,
+    "замена предмета должна возвращать старый предмет в сумку")
+assert(#inventory == 3, "после замены прежний предмет должен вернуться в сумку")
+local compared = Inventory.compare(replacement, equipped)
+assert(compared.delta.attack == 0, "сравнение надетого предмета должно давать нулевую разницу")
+
+local saved = SaveData.pack({ level = 4, xp = 17, gold = 23, essence = 5, hp = 91,
+    inventory = inventory, equipment = equipped })
+local restored = SaveData.unpack(saved)
+assert(restored and restored.level == 4 and restored.xp == 17 and restored.gold == 23
+    and restored.essence == 5 and #restored.inventory == #inventory
+    and restored.equipment.weapon.id == equipped.weapon.id,
+    "сохранение должно восстанавливать прогресс, сумку и экипировку")
+assert(SaveData.unpack({ version = 999 }) == nil, "неизвестная версия сохранения должна отклоняться")
+local full = {}
+for i = 1, Inventory.CAPACITY do full[i] = { id = tostring(i), slot = "weapon" } end
+local full_after, accepted = Inventory.add(full, weapon)
+assert(not accepted and #full_after == Inventory.CAPACITY, "инвентарь не должен превышать вместимость")
+
+print(string.format("OK: предметы 20k, 6 редкостей, 6 архетипов, дроп %.1f%%, инвентарь/сравнение/экипировка/сохранения",
+    drop_count / 200))

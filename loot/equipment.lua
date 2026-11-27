@@ -1,0 +1,30 @@
+-- Расчёт характеристик экипировки и безопасная замена предметов по слотам.
+local Equipment = {}
+local SLOTS = { weapon = true, armor = true, accessory = true }
+
+function Equipment.stats(equipment)
+    local result = { attack = 0, defense = 0, max_hp = 0, haste = 0 }
+    for slot, item in pairs(equipment or {}) do
+        assert(SLOTS[slot], "неизвестный слот экипировки: " .. tostring(slot))
+        if item then
+            for stat in pairs(result) do result[stat] = result[stat] + (item[stat] or 0) end
+        end
+    end
+    result.haste = math.min(30, result.haste)
+    return result
+end
+
+function Equipment.equip(equipment, item)
+    assert(item and SLOTS[item.slot], "предмет нельзя надеть в неизвестный слот")
+    local updated = {}
+    for slot, value in pairs(equipment or {}) do updated[slot] = value end
+    local previous = updated[item.slot]
+    updated[item.slot] = item
+    return updated, previous
+end
+
+function Equipment.valid_slot(slot)
+    return SLOTS[slot] == true
+end
+
+return Equipment

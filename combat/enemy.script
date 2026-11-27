@@ -25,9 +25,22 @@ end
 local function defeat(self)
     local position = go.get_position()
     local reward = Rewards.roll(self.kind, self.seed)
+    local item = reward.item
+    local affixes = {}
+    if item then
+        for _, affix in ipairs(item.affixes) do
+            affixes[#affixes + 1] = affix.name .. " +" .. affix.value
+        end
+    end
     msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
-        xp = reward.xp, gold = reward.gold, essence = reward.essence
+        xp = reward.xp, gold = reward.gold, essence = reward.essence,
+        item_id = item and item.id or nil, item_name = item and item.name or nil,
+        item_slot = item and item.slot or nil, icon = item and item.icon or nil,
+        rarity = item and item.rarity or nil, rarity_name = item and item.rarity_name or nil,
+        item_level = item and item.level or nil, item_attack = item and item.attack or nil,
+        item_defense = item and item.defense or nil, item_max_hp = item and item.max_hp or nil,
+        item_haste = item and item.haste or nil, affixes = item and table.concat(affixes, ", ") or nil
     })
     msg.post("/player#player", "enemy_removed", {})
     spawn_effect(self, position)

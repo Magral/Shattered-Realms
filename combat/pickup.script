@@ -1,4 +1,4 @@
--- Награда притягивается к герою, когда тот подходит достаточно близко.
+-- Награда с опытом/валютой и опциональным процедурным предметом.
 function init(self)
     self.age = 0
     self.xp, self.gold, self.essence = 0, 0, 0
@@ -7,18 +7,27 @@ end
 
 function on_message(self, message_id, message, sender)
     if message_id == hash("configure") then
-        self.xp = message.xp or 0
-        self.gold = message.gold or 0
-        self.essence = message.essence or 0
+        self.xp, self.gold, self.essence = message.xp or 0, message.gold or 0, message.essence or 0
+        self.item_id = message.item_id
+        if self.item_id then
+            self.item = {
+                id = message.item_id, name = message.item_name, slot = message.item_slot,
+                icon = message.icon, rarity = message.rarity, rarity_name = message.rarity_name,
+                level = message.item_level, attack = message.attack, defense = message.defense,
+                max_hp = message.max_hp, haste = message.haste, affixes = message.affixes
+            }
+            sprite.play_flipbook("#sprite", hash(self.item.icon or "loot_orb"))
+        else
+            sprite.play_flipbook("#sprite", hash("loot_orb"))
+        end
         self.configured = true
-        sprite.play_flipbook("#sprite", hash("loot_orb"))
     end
 end
 
 function update(self, dt)
     if not self.configured then return end
     self.age = self.age + dt
-    if self.age > 18 then go.delete(); return end
+    if self.age > 24 then go.delete(); return end
     local position = go.get_position()
     local hero = go.get_position("/player")
     local dx, dy = hero.x - position.x, hero.y - position.y
@@ -30,9 +39,15 @@ function update(self, dt)
         go.set_position(position)
     end
     if distance < 18 then
-        msg.post("/player#player", "collect_reward", {
-            xp = self.xp, gold = self.gold, essence = self.essence
-        })
+        local payload = { xp = self.xp, gold = self.gold, essence = self.essence }
+        if self.item then
+            payload.item_id, payload.item_name, payload.item_slot = self.item.id, self.item.name, self.item.slot
+            payload.icon, payload.rarity, payload.rarity_name = self.item.icon, self.item.rarity, self.item.rarity_name
+            payload.item_level, payload.item_attack = self.item.level, self.item.attack
+            payload.item_defense, payload.item_max_hp, payload.item_haste = self.item.defense, self.item.max_hp, self.item.haste
+            payload.affixes = self.item.affixes
+        end
+        msg.post("/player#player", "collect_reward", payload)
         go.delete()
     end
 end

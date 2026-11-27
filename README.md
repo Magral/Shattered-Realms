@@ -32,6 +32,7 @@
 - [Игровой дизайн](docs/GDD.md)
 - [Технический план](docs/TECHNICAL_DESIGN.md)
 - [Баланс первого боя](docs/COMBAT_BALANCE.md)
+- [Система предметов и добычи](loot/README.md)
 - [Дорожная карта](ROADMAP.md)
 
 ## Запуск
