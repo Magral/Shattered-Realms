@@ -16,10 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Получить исходный код
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Установить Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
@@ -41,5 +41,5 @@ jobs:
           test -d build/default
           find build/default -type f -size +0c -print -quit | grep -q .
           echo "Созданные файлы сборки:"
-          find build/default -maxdepth 2 -type f -printf '%p (%s байт)\\n' | sort
+          find build/default -maxdepth 2 -type f -printf '%p (%s байт)\n' | sort
           echo "Компиляция ресурсов Defold успешно завершена. SHA: $DEFOLD_SHA"
