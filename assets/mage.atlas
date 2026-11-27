@@ -1,0 +1,40 @@
+margin: 2
+inner_padding: 2
+extrude_borders: 1
+images {
+  image: "/assets/mage_01.png"
+}
+images {
+  image: "/assets/mage_02.png"
+}
+images {
+  image: "/assets/mage_03.png"
+}
+images {
+  image: "/assets/mage_04.png"
+}
+animations {
+  id: "idle"
+  images {
+    image: "/assets/mage_01.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "walk"
+  images {
+    image: "/assets/mage_01.png"
+  }
+  images {
+    image: "/assets/mage_02.png"
+  }
+  images {
+    image: "/assets/mage_03.png"
+  }
+  images {
+    image: "/assets/mage_04.png"
+  }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 7
+}

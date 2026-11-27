@@ -1,0 +1,17 @@
+-- Плавное следование ортографической камеры за персонажем.
+local FOLLOW_SPEED = 7.5
+
+function init(self)
+    self.target = vmath.vector3(0, 0, 0)
+    self.current = go.get_position()
+    camera.set_orthographic_mode("#camera", camera.ORTHO_MODE_AUTO_FIT)
+    go.set("#camera", "orthographic_zoom", 1.15)
+end
+
+function update(self, dt)
+    local target_position = go.get_position("/player")
+    local alpha = 1 - math.exp(-FOLLOW_SPEED * dt)
+    self.current = vmath.lerp(alpha, self.current, target_position)
+    self.current.z = go.get_position().z
+    go.set_position(self.current)
+end
