@@ -313,23 +313,21 @@ end
 
 function on_message(self, message_id, message, sender)
     if message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
-        local seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or 73421)))
-        self.expedition_seed=seed
-        self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or 1)))
-        self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or 1)))
-        self.dungeon_graph=Expedition.generate(seed,self.expedition_depth)
+        self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
+        self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
+        self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
+        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
         self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
         self.dungeon_layout=Layout.build(self.dungeon_graph)
         update_hud(self,nil)
     elseif message_id==hash("expedition_start") and not self.in_dungeon and not self.dead then
-        self.position.x,self.position.y=224,0
-        self.expedition_seed=math.max(1,math.min(2147483646,math.floor(message.seed or self.expedition_seed)))
-        self.expedition_depth=math.max(1,math.min(20,math.floor(message.depth or self.expedition_depth)))
-        self.expedition_curse_index=math.max(1,math.min(4,math.floor(message.curse or self.expedition_curse_index)))
+        self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
+        self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
+        self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
         self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
         self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
         self.dungeon_layout=Layout.build(self.dungeon_graph)
-        self.in_dungeon=false
+        self.position.x,self.position.y=224,0
         save_progress(self)
         update_hud(self,nil)
     elseif message_id == hash("move_input") then
