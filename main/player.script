@@ -30,7 +30,7 @@ local function inventory_description(self)
     local delta = comparison.delta
     local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
     local current = comparison.current and comparison.current.name or "Пусто"
-    local affixes = affix_text(item) .. (item.unique_name and ("\nУникальное свойство: " .. item.unique_name) or "")
+    local affixes = affix_text(item)
     return string.format("Сумка %d/%d · %d из %d\n%s\n%s · ур.%d · %s\nАТК %d (%s)  ЗАЩ %d (%s)\nЗДР +%d (%s)  Скор. +%d%% (%s)\nНадето: %s\n%s",
         #self.inventory, Inventory.CAPACITY, self.selected_index, #self.inventory,
         item.name, item.rarity_name, item.level, item.slot,

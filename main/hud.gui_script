@@ -76,7 +76,8 @@ local function place_nodes(self)
     gui.set_position(self.rarity_strip, vmath.vector3(left + 8, body_top - 8, 4))
     gui.set_size(self.rarity_strip, vmath.vector3(5, 26, 0))
     gui.set_position(self.item_info, vmath.vector3(left + 18, body_top - 42, 5))
-    gui.set_position(self.compare_info, vmath.vector3(left + 18, body_top - 176, 5))
+    gui.set_position(self.unique_label, vmath.vector3(left + 18, body_top - 158, 5))
+    gui.set_position(self.compare_info, vmath.vector3(left + 18, body_top - 188, 5))
     put_button(self, "item_prev", left + self.panel_w * 0.25, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
     put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
     put_button(self, "item_equip", self.panel_x, self.panel_y - self.panel_h * 0.5 + 26, math.min(180, self.panel_w - 30), 32)
@@ -176,6 +177,8 @@ function init(self)
     self.rarity_strip = box(0, 0, 5, 26, 4, rarity_color("common"))
     self.item_info = label(0, 0, "Подбирай добычу с противников.", 5, vmath.vector4(0.86, 0.89, 0.92, 1))
     gui.set_pivot(self.item_info, gui.PIVOT_NW)
+    self.unique_label = label(0, 0, "", 5, vmath.vector4(1, 0.73, 0.32, 1))
+    gui.set_pivot(self.unique_label, gui.PIVOT_NW)
     self.compare_info = label(0, 0, "", 5, vmath.vector4(0.72, 0.88, 0.76, 1))
     gui.set_pivot(self.compare_info, gui.PIVOT_NW)
     button(self, "item_prev", "Предыдущий", vmath.vector4(0.17, 0.22, 0.29, 1), 130, 32)
@@ -201,7 +204,7 @@ function init(self)
         button(self, key, id, vmath.vector4(0.14, 0.16, 0.19, 1), 400, 30)
     end
     self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text}
-    self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.compare_info,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
+    self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
     self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text}
     for _, key in ipairs(self.skill_row_keys) do table.insert(self.skill_nodes,self[key .. "_bg"]); table.insert(self.skill_nodes,self[key .. "_text"]) end
     self.hero_nodes = {self.hero_info}
@@ -233,6 +236,7 @@ function on_message(self, message_id, message, sender)
     gui.set_color(self.item_title, rarity_color(message.selected_rarity))
     gui.set_color(self.rarity_strip, rarity_color(message.selected_rarity))
     gui.set_text(self.item_info, message.inventory_text or "Подбирай добычу с противников.")
+    gui.set_text(self.unique_label, message.selected_unique and message.selected_unique ~= "" and ("УНИКАЛЬНОЕ СВОЙСТВО · " .. message.selected_unique) or "")
     gui.set_text(self.compare_info, message.comparison_text or "")
     gui.set_text(self.workshop_preview, message.workshop_preview or "Выбери предмет в сумке.")
     gui.set_text(self.hero_info, message.hero_text or "Характеристики героя")
