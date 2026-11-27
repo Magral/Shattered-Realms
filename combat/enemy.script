@@ -73,15 +73,20 @@ function on_message(self, message_id, message, sender)
         self.data = {}
         for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
         self.room=message.room
-        self.boss=message.boss and Boss.new(1) or nil
+        self.depth=message.depth or 1
+        self.boss=message.boss and Boss.new(self.depth,message.preferred) or nil
+        self.data.damage=math.floor(self.data.damage*(message.damage_scale or 1))
+        self.damage_scale=message.damage_scale or 1
         if message.elite then
-            local e=Boss.elite(self.seed,1)
+            local e=Boss.elite(self.seed,self.depth)
             self.data.hp=math.floor(self.data.hp*e.hp_multiplier)
             self.data.damage=math.floor(self.data.damage*e.damage_multiplier)
             self.data.speed=self.data.speed*e.speed_multiplier
             go.set_scale(1.35)
         end
         if self.boss then self.data.hp=self.boss.max_hp end
+        self.data.hp=math.floor(self.data.hp*(message.hp_scale or 1))
+        if self.boss then self.boss.max_hp=self.data.hp; self.boss.hp=self.data.hp end
         self.hp = self.data.hp
         self.max_hp = self.data.hp
         self.attack_timer = 0.65
@@ -147,13 +152,13 @@ function update(self, dt)
             if self.warning<=0 then
                 local a=self.pending
                 local hit=Boss.hit(a.kind,hero.x-self.aim.x,hero.y-self.aim.y)
-                if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor)}) end
+                if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor*self.damage_scale)}) end
                 clear_warning(self)
                 self.pending=nil
                 sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
             end
         elseif distance<250 and self.attack_timer<=0 then
-            self.pending=Boss.attack(self.boss,1)
+            self.pending=Boss.attack(self.boss,self.depth)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
             self.aim=self.pending.kind=="void_burst" and hero or position

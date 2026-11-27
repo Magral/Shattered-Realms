@@ -11,6 +11,7 @@ local Synergy = require("loot.synergy")
 local Specializations = require("progression.specializations")
 local Talents = require("progression.talents")
 local Dungeon = require("world.dungeon")
+local Expedition = require("world.expedition")
 local Layout = require("world.dungeon_layout")
 local Session = require("world.dungeon_session")
 local Iso = require("world.isometric")
@@ -193,7 +194,7 @@ function init(self)
     self.dead, self.respawn_timer = false, 0
     self.dungeon_claims = {}
     self.cleared_rooms={}
-    self.dungeon_graph = Dungeon.generate(73421,1)
+    self.dungeon_graph = Expedition.generate(73421,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
     sprite.play_flipbook("#sprite", hash("idle"))
@@ -242,6 +243,7 @@ function update(self, dt)
     if not self.in_dungeon and math.abs(self.position.x-224)<20 and math.abs(self.position.y)<20 then
         self.in_dungeon=true
         self.position.x,self.position.y=2000,0
+        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth})
     elseif self.in_dungeon then
         local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
         if self.locked_room and (not cell or cell.owner~=self.locked_room) then
@@ -263,8 +265,9 @@ function update(self, dt)
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
                 end
                 if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
-                    local reward=Session.claim(self.dungeon_claims,73421,1,id,r.kind,self.inventory,Inventory.CAPACITY)
+                    local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY)
                     if reward then
+                        Expedition.scale_reward(reward,self.dungeon_graph)
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
                         save_progress(self)
@@ -306,7 +309,11 @@ function update(self, dt)
 end
 
 function on_message(self, message_id, message, sender)
-    if message_id == hash("move_input") then
+    if message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
+        local seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or 73421)))
+        self.dungeon_graph=Expedition.generate(seed,tonumber(message.depth) or 1)
+        self.dungeon_layout=Layout.build(self.dungeon_graph)
+    elseif message_id == hash("move_input") then
         self.move_x, self.move_y = message.x or 0, message.y or 0
     elseif message_id == hash("dungeon_defeated") then
         if not self.dead and self.in_dungeon and self.locked_room==message.room then

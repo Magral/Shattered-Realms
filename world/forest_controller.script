@@ -1,7 +1,7 @@
 -- Процедурная лесная поляна и стартовая встреча.
 local Forest = require("world.forest_generator")
 local Encounter = require("world.encounter_generator")
-local Dungeon=require("world.dungeon")
+local Expedition=require("world.expedition")
 local Layout=require("world.dungeon_layout")
 local Iso=require("world.isometric")
 local WORLD_SEED = 73421
@@ -22,16 +22,43 @@ local function spawn_enemy(self, data)
     local instance = factory.create("#enemy_factory", position, vmath.quat())
     if instance then
         msg.post(msg.url(nil, instance, "enemy"), "configure", {
-            kind = data.kind, seed = data.seed, room=data.room, elite=data.elite, boss=data.boss
+            kind = data.kind, seed = data.seed, room=data.room, elite=data.elite, boss=data.boss, depth=data.depth, hp_scale=data.hp_scale, damage_scale=data.damage_scale, preferred=data.preferred
         })
         self.enemy_count = self.enemy_count + 1
         return instance
     end
 end
 
+local function build_dungeon(self,seed,depth)
+    for _,id in ipairs(self.dungeon_props or {}) do if go.exists(id) then go.delete(id) end end
+    self.dungeon_props={}
+    local graph=Expedition.generate(seed,depth)
+    local layout=Layout.build(graph)
+    self.layout=layout
+    self.graph=graph
+    for _,cell in pairs(layout.cells) do
+        local x,y=Iso.to_screen(cell.x,cell.y,64,32)
+        self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_floor",2000+x,y,-10)
+    end
+    for id,r in ipairs(layout.rooms) do
+        local x,y=Iso.to_screen(r.x,r.y,64,32)
+        if r.kind=="treasure" or r.kind=="trap" then
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or "dungeon_trap",2000+x,y,-0.5)
+        end
+    end
+    self.doors={}
+    for id,d in pairs(layout.doors) do
+        local x,y=Iso.to_screen(d.x,d.y,64,32)
+        self.doors[id]=spawn_sprite(self,"dungeon_door_open",2000+x,y,-0.6)
+        self.dungeon_props[#self.dungeon_props+1]=self.doors[id]
+    end
+end
+
 function init(self)
     self.spawned = 0
     self.active_rooms={}
+    self.doors={}
+    self.dungeon_props={}
     self.enemy_count = 0
     local map = Forest.generate(WORLD_SEED, 15, 15)
     for _, tile in ipairs(map.tiles) do
@@ -41,25 +68,6 @@ function init(self)
         spawn_sprite(self, prop.animation, prop.x, prop.y, prop.z)
     end
     spawn_sprite(self,"forest_ruin",224,0,-0.5)
-    local graph=Dungeon.generate(WORLD_SEED,1)
-    local layout=Layout.build(graph)
-    self.layout=layout
-    self.graph=graph
-    for _,cell in pairs(layout.cells) do
-        local x,y=Iso.to_screen(cell.x,cell.y,64,32)
-        spawn_sprite(self,"dungeon_floor",2000+x,y,-10)
-    end
-    for id,r in ipairs(layout.rooms) do
-        local x,y=Iso.to_screen(r.x,r.y,64,32)
-        if r.kind=="treasure" or r.kind=="trap" then
-            spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or "dungeon_trap",2000+x,y,-0.5)
-        end
-    end
-    self.doors={}
-    for id,d in pairs(layout.doors) do
-        local x,y=Iso.to_screen(d.x,d.y,64,32)
-        self.doors[id]=spawn_sprite(self,"dungeon_door_open",2000+x,y,-0.6)
-    end
     local encounter = Encounter.generate(ENCOUNTER_SEED)
     for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end
     print(string.format("Лес seed=%d: %d клеток, %d объектов, противников: %d",
@@ -67,13 +75,15 @@ function init(self)
 end
 
 function on_message(self,id,message)
-    if id==hash("dungeon_enter_room") then
+    if id==hash("dungeon_build") then
+        build_dungeon(self,message.seed,message.depth)
+    elseif id==hash("dungeon_enter_room") then
         local room=message.room
         if self.active_rooms[room] then return end
         local r=self.layout.rooms[room]
         if not r then return end
         local x,y=Iso.to_screen(r.x,r.y,64,32)
-        local instance=spawn_enemy(self,{x=2000+x+25,y=y,kind="forest_slime",seed=self.graph.rooms[room].seed,room=room,elite=r.kind=="elite",boss=r.kind=="boss"})
+        local instance=spawn_enemy(self,{x=2000+x+25,y=y,kind="forest_slime",seed=self.graph.rooms[room].seed,room=room,elite=r.kind=="elite",boss=r.kind=="boss",depth=self.graph.depth,hp_scale=self.graph.curse.hp*(r.kind=="boss" and self.graph.biome.hp or 1+0.15*(self.graph.depth-1)),damage_scale=self.graph.curse.damage*(r.kind=="boss" and self.graph.biome.damage or 1+0.08*(self.graph.depth-1)),preferred=self.graph.biome.attack})
         if instance then
             self.active_rooms[room]=instance
             for id,d in pairs(self.layout.doors) do

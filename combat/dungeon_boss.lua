@@ -8,9 +8,9 @@ function B.elite(seed, depth)
         speed_multiplier=kind=="swift" and 1.35 or 1,
         reward=20+5*depth}
 end
-function B.new(depth)
+function B.new(depth,preferred)
     local hp=180+45*depth
-    return {hp=hp,max_hp=hp,phase=1,clock=0,attack_index=0}
+    return {hp=hp,max_hp=hp,phase=1,clock=0,attack_index=0,preferred=preferred}
 end
 function B.damage(state, amount)
     state.hp=math.max(0,state.hp-math.max(0,amount))
@@ -26,6 +26,9 @@ function B.attack(state,depth)
     if state.hp<=0 then return nil end
     state.attack_index=state.attack_index+1
     local a=attacks[(state.attack_index-1)%state.phase+1]
+    if state.preferred and state.attack_index%2==1 then
+        for _,candidate in ipairs(attacks) do if candidate.kind==state.preferred then a=candidate; break end end
+    end
     return {kind=a.kind,warning=a.warning,damage=a.damage+2*depth,
         cooldown=3.8-state.phase*0.5}
 end
