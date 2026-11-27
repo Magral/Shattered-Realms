@@ -29,7 +29,7 @@ function Generator.generate(seed, level)
     local item = {
         id = string.format("loot_%d_%s", math.floor(math.abs(seed)), base_id),
         base_id = base_id, name = base.name .. " [" .. rarity.name .. "]",
-        slot = base.slot, icon = base.icon, rarity = rarity.id,
+        slot = base.slot, icon = base.icon, set_id = base.set_id, rarity = rarity.id,
         rarity_name = rarity.name, level = level,
         attack = scaled(rng:integer(base.attack[1], base.attack[2]), rarity.multiplier, level),
         defense = scaled(rng:integer(base.defense[1], base.defense[2]), rarity.multiplier, level),
