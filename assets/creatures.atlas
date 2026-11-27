@@ -100,3 +100,15 @@ animations {
   playback: PLAYBACK_NONE
   fps: 1
 }
+
+images { image: "/assets/dungeon_guardian.png" }
+animations { id: "dungeon_guardian" images { image: "/assets/dungeon_guardian.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/warning_slam.png" }
+animations { id: "warning_slam" images { image: "/assets/warning_slam.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/warning_spore_ring.png" }
+animations { id: "warning_spore_ring" images { image: "/assets/warning_spore_ring.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/warning_void_burst.png" }
+animations { id: "warning_void_burst" images { image: "/assets/warning_void_burst.png" } playback: PLAYBACK_NONE fps: 1 }

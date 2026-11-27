@@ -166,3 +166,18 @@ animations {
   playback: PLAYBACK_NONE
   fps: 1
 }
+
+images { image: "/assets/dungeon_floor.png" }
+animations { id: "dungeon_floor" images { image: "/assets/dungeon_floor.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_chest.png" }
+animations { id: "dungeon_chest" images { image: "/assets/dungeon_chest.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_trap.png" }
+animations { id: "dungeon_trap" images { image: "/assets/dungeon_trap.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_door_closed.png" }
+animations { id: "dungeon_door_closed" images { image: "/assets/dungeon_door_closed.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_door_open.png" }
+animations { id: "dungeon_door_open" images { image: "/assets/dungeon_door_open.png" } playback: PLAYBACK_NONE fps: 1 }
