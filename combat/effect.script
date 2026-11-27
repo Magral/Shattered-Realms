@@ -3,12 +3,16 @@ function init(self)
     self.age = 0
 end
 
+function on_message(self,id,message)
+    if id==hash("warning_duration") then self.duration=message.seconds; go.set_scale(1) end
+end
 function update(self, dt)
     self.age = self.age + dt
-    if self.age >= 0.24 then
+    if self.age >= (self.duration or 0.24) then
         go.delete()
         return
     end
+    if self.duration then return end
     local scale = 1.0 + self.age * 1.8
     go.set_scale(scale)
 end

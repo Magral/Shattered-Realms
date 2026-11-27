@@ -13,6 +13,7 @@ local function spawn_sprite(self, animation, x, y, z)
     if instance then
         sprite.play_flipbook(msg.url(nil, instance, "sprite"), hash(animation))
         self.spawned = self.spawned + 1
+        return instance
     end
 end
 
@@ -46,13 +47,18 @@ function init(self)
     self.graph=graph
     for _,cell in pairs(layout.cells) do
         local x,y=Iso.to_screen(cell.x,cell.y,64,32)
-        spawn_sprite(self,"forest_path",2000+x,y,-10)
+        spawn_sprite(self,"dungeon_floor",2000+x,y,-10)
     end
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
         if r.kind=="treasure" or r.kind=="trap" then
-            spawn_sprite(self,r.kind=="treasure" and "forest_ruin" or "forest_mushroom",2000+x,y,-0.5)
+            spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or "dungeon_trap",2000+x,y,-0.5)
         end
+    end
+    self.doors={}
+    for id,d in pairs(layout.doors) do
+        local x,y=Iso.to_screen(d.x,d.y,64,32)
+        self.doors[id]=spawn_sprite(self,"dungeon_door_open",2000+x,y,-0.6)
     end
     local encounter = Encounter.generate(ENCOUNTER_SEED)
     for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end
@@ -68,9 +74,17 @@ function on_message(self,id,message)
         if not r then return end
         local x,y=Iso.to_screen(r.x,r.y,64,32)
         local instance=spawn_enemy(self,{x=2000+x+25,y=y,kind="forest_slime",seed=self.graph.rooms[room].seed,room=room,elite=r.kind=="elite",boss=r.kind=="boss"})
-        if instance then self.active_rooms[room]=instance end
+        if instance then
+            self.active_rooms[room]=instance
+            for id,d in pairs(self.layout.doors) do
+                if id==room or d.parent==room then sprite.play_flipbook(msg.url(nil,self.doors[id],"sprite"),hash("dungeon_door_closed")) end
+            end
+        else msg.post("/player#player","dungeon_spawn_failed",{room=room}) end
+    elseif id==hash("dungeon_open_doors") then
+        for _,door in pairs(self.doors) do sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
     elseif id==hash("dungeon_reset") then
         for _,instance in pairs(self.active_rooms) do if go.exists(instance) then go.delete(instance) end end
         self.active_rooms={}
+        for _,door in pairs(self.doors) do sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
     end
 end

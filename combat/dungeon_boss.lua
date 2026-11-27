@@ -29,4 +29,10 @@ function B.attack(state,depth)
     return {kind=a.kind,warning=a.warning,damage=a.damage+2*depth,
         cooldown=3.8-state.phase*0.5}
 end
+function B.hit(kind,dx,dy)
+    local d=dx*dx+dy*dy
+    if kind=="slam" then return d<85^2 end
+    if kind=="spore_ring" then return d>55^2 and d<145^2 end
+    return kind=="void_burst" and d<65^2
+end
 return B

@@ -23,9 +23,15 @@ local function spawn_spore(self, player_position)
     })
 end
 
+local function clear_warning(self)
+    if self.warning_id and go.exists(self.warning_id) then go.delete(self.warning_id) end
+    self.warning_id=nil
+end
+function final(self) clear_warning(self) end
 local function defeat(self)
     if not self.configured then return end
     self.configured=false
+    clear_warning(self)
     if self.room then
         msg.post("/player#player","dungeon_defeated",{room=self.room})
     end
@@ -38,7 +44,7 @@ local function defeat(self)
             affixes[#affixes + 1] = affix.name .. " +" .. affix.value
         end
     end
-    if not self.boss then msg.post("/player#player", "enemy_defeated", {
+    if not self.room then msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
         xp = reward.xp, gold = reward.gold, essence = reward.essence,
         item_id = item and item.id or nil, item_name = item and item.name or nil,
@@ -75,7 +81,7 @@ function on_message(self, message_id, message, sender)
             self.data.speed=self.data.speed*e.speed_multiplier
             go.set_scale(1.35)
         end
-        if self.boss then self.data.hp=self.boss.max_hp; go.set_scale(2) end
+        if self.boss then self.data.hp=self.boss.max_hp end
         self.hp = self.data.hp
         self.max_hp = self.data.hp
         self.attack_timer = 0.65
@@ -86,7 +92,7 @@ function on_message(self, message_id, message, sender)
         self.burn_timer, self.burn_damage, self.burn_tick = 0, 0, 0
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
-        sprite.play_flipbook("#sprite", hash(self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
+        sprite.play_flipbook("#sprite", hash(self.boss and "dungeon_guardian" or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -140,8 +146,9 @@ function update(self, dt)
             self.warning=self.warning-dt
             if self.warning<=0 then
                 local a=self.pending
-                local hit= a.kind=="slam" and distance<85 or a.kind=="spore_ring" and distance>55 and distance<145 or a.kind=="void_burst" and (hero.x-self.aim.x)^2+(hero.y-self.aim.y)^2<65^2
+                local hit=Boss.hit(a.kind,hero.x-self.aim.x,hero.y-self.aim.y)
                 if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor)}) end
+                clear_warning(self)
                 self.pending=nil
                 sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
             end
@@ -149,9 +156,13 @@ function update(self, dt)
             self.pending=Boss.attack(self.boss,1)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
-            self.aim=hero
+            self.aim=self.pending.kind=="void_burst" and hero or position
             sprite.set_constant("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
-            spawn_effect(self,self.pending.kind=="void_burst" and hero or position)
+            self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
+            if self.warning_id then
+                sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..self.pending.kind))
+                msg.post(msg.url(nil,self.warning_id,"effect"),"warning_duration",{seconds=self.warning+0.2})
+            end
         end
     elseif distance <= self.data.aggro_range then
         if self.kind == "thorn_wolf" and self.dash_timer <= 0 and self.dash_remaining <= 0
