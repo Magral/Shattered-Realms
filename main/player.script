@@ -325,7 +325,8 @@ end
 function on_message(self, message_id, message, sender)
     if message_id==hash("altar_interact") and self.in_dungeon and self.near_altar then
         local room=self.near_altar
-        local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY)
+        local choice=message.choice=="cursed" and "cursed" or "blessing"
+        local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY,choice)
         if reward then
             Expedition.scale_reward(reward,self.dungeon_graph)
             self.inventory=select(1,Inventory.add(self.inventory,reward.item))

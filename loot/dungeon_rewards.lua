@@ -8,8 +8,9 @@ function R.boss(seed,depth)
     if item.slot=="weapon" or item.slot=="armor" then item.set_id="starweave" end
     return {gold=60+15*depth,essence=8+2*depth,item=item}
 end
-function R.altar(seed,depth)
+function R.altar(seed,depth,choice)
     local roll=math.abs(seed*1103515245+12345)%100
+    if choice=="blessing" then roll=70 elseif choice=="resonant" then roll=35 elseif choice=="cursed" then roll=10 end
     local item=Generator.generate(seed+7919,depth+1,roll<18 and "epic" or "rare")
     local reward={gold=25+8*depth,essence=5+2*depth,item=item,variant="blessing"}
     if roll<18 then
