@@ -247,6 +247,7 @@ function on_message(self, message_id, message, sender)
                 break
             end
         end
+        refresh_equipment(self, self.max_hp)
         save_progress(self); update_hud(self, nil)
     elseif message_id == hash("skill_cast") then
         if self.skill_cooldown <= 0 then
