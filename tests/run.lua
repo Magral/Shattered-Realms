@@ -277,3 +277,62 @@ for seed = 50001, 90000 do
 end
 assert(unique_found.forest_echo and unique_found.spore_heart and unique_found.starfall,
     "при достаточной выборке должны появляться все три уникальных эффекта")
+
+-- Этап 5: интерактивный выбор узлов, предпросмотр мастерской и адаптивные экраны.
+local Layout = require("ui.layout")
+local layout_cases = {
+    {320, 480}, {540, 960}, {960, 540}, {1440, 320}, {1280, 720}
+}
+for _, size in ipairs(layout_cases) do
+    local view = Layout.compute(size[1], size[2])
+    assert(view.panel_w <= size[1] - 20 and view.panel_h <= size[2] - 20,
+        "панель должна оставаться внутри безопасной области экрана")
+    assert(view.panel_x - view.panel_w / 2 >= 10 and view.panel_x + view.panel_w / 2 <= size[1] - 10,
+        "панель выходит за горизонтальные границы")
+    assert(view.panel_y - view.panel_h / 2 >= 10 and view.panel_y + view.panel_h / 2 <= size[2] - 10,
+        "панель выходит за вертикальные границы")
+    assert(view.joystick_radius >= 34 and view.joystick_radius <= 76,
+        "радиус джойстика не соответствует адаптивному диапазону")
+    assert(view.skill_row_h >= 22 and view.skill_row_h <= 34,
+        "высота узлов дерева навыков не адаптируется")
+end
+
+local preview_base = ItemGenerator.generate(998877, 4)
+local preview = Crafting.preview(preview_base)
+assert(preview and preview.item.level == preview_base.level + 1
+    and preview.gold == preview_base.level * 20
+    and preview.essence == math.ceil(preview_base.level / 2),
+    "предпросмотр мастерской должен показывать будущий уровень и точную цену")
+assert(preview_base.level == 4, "предпросмотр не должен менять предмет до подтверждения")
+local preview_result, preview_gold, preview_essence, preview_ok =
+    Crafting.upgrade(preview_base, 10000, 100)
+assert(preview_ok and preview_result.level == preview.item.level
+    and preview_result.attack == preview.item.attack
+    and preview_gold == 10000 - preview.gold
+    and preview_essence == 100 - preview.essence,
+    "подтверждённое улучшение должно совпадать с предпросмотром")
+
+local comparison_item = { slot = "weapon", attack = 8, defense = 2, max_hp = 12, haste = 3 }
+local comparison_current = { weapon = { slot = "weapon", attack = 5, defense = 3, max_hp = 8, haste = 1 } }
+local detailed = Inventory.compare(comparison_item, comparison_current)
+assert(detailed.before.attack == 5 and detailed.after.attack == 8
+    and detailed.delta.attack == 3 and detailed.delta.defense == -1
+    and detailed.delta.max_hp == 4 and detailed.delta.haste == 2 and not detailed.improves,
+    "расширенное сравнение должно учитывать все четыре характеристики и направление изменений")
+
+local selected_ranks, selected_points = { arcane_focus = 1, mana_surge = 1 }, 4
+local _, _, can_unlock_frost = SkillTree.unlock(selected_ranks, selected_points, "frost_nova")
+local _, _, can_unlock_starfire = SkillTree.unlock(selected_ranks, selected_points, "starfire")
+assert(can_unlock_frost and can_unlock_starfire,
+    "обе эволюции должны быть доступны как отдельные выбираемые узлы после базового заклинания")
+selected_ranks, selected_points = SkillTree.unlock(selected_ranks, selected_points, "frost_nova")
+assert(SkillTree.cast(selected_ranks, "frost_nova", 20).effect == "slow",
+    "выбранная эволюция должна сохранять свой боевой эффект")
+local selected_save = SaveData.pack({ level = 5, xp = 2, gold = 8, essence = 4, hp = 90,
+    inventory = {}, equipment = {}, skill_points = 3, skills = selected_ranks, active_skill = "frost_nova" })
+local selected_restore = SaveData.unpack(selected_save)
+assert(selected_save.version == 3 and selected_restore.active_skill == "frost_nova",
+    "версия 3 сохранения должна запоминать выбранную эволюцию")
+assert(SaveData.unpack({ version = 2, level = 2, inventory = {}, equipment = {} }) ~= nil,
+    "формат сохранения версии 2 должен мигрировать в версию 3")
+print("OK: интерактивные узлы и эволюции, предпросмотр мастерской, сравнение, адаптивные экраны и сохранение активного заклинания")

@@ -3,7 +3,7 @@ local Inventory = require("loot.inventory")
 local Equipment = require("loot.equipment")
 local SkillTree = require("progression.skill_tree")
 local Save = {}
-Save.VERSION = 2
+Save.VERSION = 3
 local function copy_item(item)
     if type(item) ~= "table" or type(item.id) ~= "string" or not Equipment.valid_slot(item.slot) then return nil end
     local affixes = {}
@@ -32,6 +32,7 @@ function Save.pack(state)
         essence = math.max(0, math.floor(state.essence or 0)), hp = math.max(1, math.floor(state.hp or 100)),
         skill_points = math.max(0, math.floor(state.skill_points or 0)),
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
+        active_skill = state.active_skill or "mana_surge",
         inventory = {}, equipment = {}
     }
     for i = 1, math.min(#(state.inventory or {}), Inventory.CAPACITY) do
@@ -45,8 +46,10 @@ function Save.pack(state)
     return data
 end
 function Save.unpack(data)
-    if type(data) ~= "table" or (data.version ~= 1 and data.version ~= Save.VERSION) then return nil end
+    if type(data) ~= "table" or (data.version ~= 1 and data.version ~= 2 and data.version ~= Save.VERSION) then return nil end
     local state = Save.pack(data)
+    local active = data.active_skill
+    if active and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
     state.hp = math.min(state.hp, 100 + Equipment.stats(state.equipment).max_hp)
     return state
 end

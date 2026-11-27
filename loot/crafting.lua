@@ -18,6 +18,16 @@ local function clone(item)
     end
     return out
 end
+function Crafting.preview(item)
+    if not item then return nil end
+    local cost_gold, cost_essence = 20 * item.level, math.max(1, math.ceil(item.level / 2))
+    local updated = clone(item)
+    updated.level = updated.level + 1
+    updated.attack = updated.attack + (updated.attack > 0 and 1 or 0)
+    updated.defense = updated.defense + (updated.defense > 0 and 1 or 0)
+    updated.max_hp = updated.max_hp + (updated.max_hp > 0 and 2 or 0)
+    return { item = updated, gold = cost_gold, essence = cost_essence }
+end
 function Crafting.upgrade(item, gold, essence)
     if not item then return nil, gold, essence, false, "missing" end
     local cost_gold, cost_essence = 20 * item.level, math.max(1, math.ceil(item.level / 2))

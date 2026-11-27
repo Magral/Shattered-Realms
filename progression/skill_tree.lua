@@ -2,13 +2,13 @@
 local Tree = {}
 Tree.MAX_POINTS = 30
 Tree.nodes = {
-    arcane_focus = { name = "Арканический фокус", kind = "passive", cost = 1, max_rank = 5, description = "+4% урона за ранг" },
-    quick_cast = { name = "Быстрое плетение", kind = "passive", cost = 1, max_rank = 5, requires = "arcane_focus", description = "+3% скорости атаки за ранг" },
-    ward = { name = "Рунный барьер", kind = "passive", cost = 1, max_rank = 5, description = "+3 защиты за ранг" },
-    mana_surge = { name = "Всплеск маны", kind = "active", cost = 2, max_rank = 1, requires = "arcane_focus", description = "Усиленный магический импульс" },
-    frost_nova = { name = "Ледяная звезда", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Мощный импульс с ослаблением врага" },
-    starfire = { name = "Звёздный огонь", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Критический всплеск урона" },
-    relic_bond = { name = "Связь с реликвией", kind = "passive", cost = 2, max_rank = 3, requires = "ward", description = "+5% силы экипировки за ранг" }
+    arcane_focus = { name = "Арканический фокус", kind = "passive", cost = 1, max_rank = 5, description = "+4% урона за ранг", position = 1 },
+    quick_cast = { name = "Быстрое плетение", kind = "passive", cost = 1, max_rank = 5, requires = "arcane_focus", description = "+3% скорости атаки за ранг", position = 2 },
+    ward = { name = "Рунный барьер", kind = "passive", cost = 1, max_rank = 5, description = "+3 защиты за ранг", position = 3 },
+    mana_surge = { name = "Всплеск маны", kind = "active", cost = 2, max_rank = 1, requires = "arcane_focus", description = "Усиленный магический импульс", position = 4 },
+    frost_nova = { name = "Ледяная звезда", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Мощный импульс с ослаблением врага", position = 5 },
+    starfire = { name = "Звёздный огонь", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Критический всплеск урона", position = 6 },
+    relic_bond = { name = "Связь с реликвией", kind = "passive", cost = 2, max_rank = 3, requires = "ward", description = "+5% силы экипировки за ранг", position = 7 }
 }
 Tree.evolutions = {
     mana_surge = { "frost_nova", "starfire" }
@@ -59,6 +59,10 @@ function Tree.cast(ranks, skill_id, base_damage)
     if skill_id == "frost_nova" then return { damage = damage * 2.8, cooldown = 12, effect = "slow" } end
     if skill_id == "starfire" then return { damage = damage * 3.6, cooldown = 15, effect = "critical" } end
     return nil, "not_active"
+end
+function Tree.can_unlock(ranks, points, id)
+    local updated, remaining, ok, reason = Tree.unlock(ranks, points, id)
+    return ok, reason, updated, remaining
 end
 function Tree.validate(ranks)
     for id, rank in pairs(ranks or {}) do
