@@ -12,8 +12,9 @@ local function place_nodes(self)
     gui.set_size(self.base, vmath.vector3(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, vmath.vector3(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.active then gui.set_position(self.knob, self.center) end
-    gui.set_position(self.stats, vmath.vector3(width - 18, height - 22, 2))
-    gui.set_position(self.target, vmath.vector3(width - 18, height - 82, 2))
+    gui.set_position(self.stats, vmath.vector3(width - 18, height - 20, 2))
+    gui.set_position(self.economy, vmath.vector3(width - 18, height - 42, 2))
+    gui.set_position(self.target, vmath.vector3(width - 18, height - 66, 2))
     self.last_width, self.last_height = width, height
 end
 
@@ -42,10 +43,14 @@ function init(self)
     gui.play_flipbook(self.knob, hash("joystick_knob"))
     self.active = false
 
-    self.stats = gui.new_text_node(vmath.vector3(0, 0, 2), "HP 100/100")
+    self.stats = gui.new_text_node(vmath.vector3(0, 0, 2), "HP 100/100 | Ур.1")
     gui.set_font(self.stats, "default")
     gui.set_color(self.stats, vmath.vector4(0.92, 0.97, 0.88, 1))
     gui.set_pivot(self.stats, gui.PIVOT_E)
+    self.economy = gui.new_text_node(vmath.vector3(0, 0, 2), "Опыт 0/30 | Монеты 0 | Эссенция 0")
+    gui.set_font(self.economy, "default")
+    gui.set_color(self.economy, vmath.vector4(0.88, 0.91, 0.84, 1))
+    gui.set_pivot(self.economy, gui.PIVOT_E)
     self.target = gui.new_text_node(vmath.vector3(0, 0, 2), "")
     gui.set_font(self.target, "default")
     gui.set_color(self.target, vmath.vector4(1, 0.86, 0.56, 1))
@@ -61,10 +66,10 @@ end
 
 function on_message(self, message_id, message, sender)
     if message_id == hash("hud_update") then
-        gui.set_text(self.stats, string.format(
-            "HP %d/%d   Ур. %d   Опыт %d/%d   Монеты %d   Эссенция %d",
-            message.hp, message.max_hp, message.level, message.xp,
-            message.next_xp, message.gold, message.essence))
+        gui.set_text(self.stats, string.format("HP %d/%d | Ур.%d",
+            message.hp, message.max_hp, message.level))
+        gui.set_text(self.economy, string.format("Опыт %d/%d | Монеты %d | Эссенция %d",
+            message.xp, message.next_xp, message.gold, message.essence))
         if message.target_title and message.target_title ~= "" then
             gui.set_text(self.target, string.format("%s  %d/%d",
                 message.target_title, message.target_hp, message.target_max_hp))
