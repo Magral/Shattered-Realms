@@ -74,6 +74,7 @@ function on_message(self, message_id, message, sender)
         for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
         self.room=message.room
         self.depth=message.depth or 1
+        self.preferred=message.preferred
         self.boss=message.boss and Boss.new(self.depth,message.preferred) or nil
         self.data.damage=math.floor(self.data.damage*(message.damage_scale or 1))
         self.damage_scale=message.damage_scale or 1
@@ -97,7 +98,7 @@ function on_message(self, message_id, message, sender)
         self.burn_timer, self.burn_damage, self.burn_tick = 0, 0, 0
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
-        sprite.play_flipbook("#sprite", hash(self.boss and "dungeon_guardian" or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
+        sprite.play_flipbook("#sprite", hash(self.boss and ({spore_ring="boss_crypt_warden",slam="boss_ash_colossus",void_burst="boss_void_oracle"})[self.preferred] or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)

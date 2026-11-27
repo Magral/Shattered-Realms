@@ -112,3 +112,12 @@ animations { id: "warning_spore_ring" images { image: "/assets/warning_spore_rin
 
 images { image: "/assets/warning_void_burst.png" }
 animations { id: "warning_void_burst" images { image: "/assets/warning_void_burst.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/boss_crypt_warden.png" }
+animations { id: "boss_crypt_warden" images { image: "/assets/boss_crypt_warden.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/boss_ash_colossus.png" }
+animations { id: "boss_ash_colossus" images { image: "/assets/boss_ash_colossus.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/boss_void_oracle.png" }
+animations { id: "boss_void_oracle" images { image: "/assets/boss_void_oracle.png" } playback: PLAYBACK_NONE fps: 1 }
