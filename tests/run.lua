@@ -148,7 +148,7 @@ assert(#generated_a.affixes == ({ common = 0, uncommon = 1, rare = 1, epic = 2, 
 
 local rarity_counts, base_counts, drop_count = {}, {}, 0
 for i = 1, 20000 do
-    local item = ItemGenerator.generate(i * 37 + 11, 1)
+    local item = ItemGenerator.generate(123456789 + i * 104729, 1)
     rarity_counts[item.rarity] = (rarity_counts[item.rarity] or 0) + 1
     base_counts[item.base_id] = (base_counts[item.base_id] or 0) + 1
     assert(item.attack >= 0 and item.defense >= 0 and item.max_hp >= 0 and item.haste >= 0 and item.haste <= 20,
@@ -159,7 +159,7 @@ for i = 1, 20000 do
         seen_affixes[affix.id] = true
         assert(affix.value >= 1 and affix.value <= 10, "значение аффикса некорректно")
     end
-    if ItemGenerator.roll_drop(i, 1, 0.38) then drop_count = drop_count + 1 end
+    if ItemGenerator.roll_drop(123456789 + i * 104729, 1, 0.38) then drop_count = drop_count + 1 end
 end
 assert(#ItemData.rarities == 6, "должно быть шесть уровней редкости")
 for _, rarity in ipairs(ItemData.rarities) do
