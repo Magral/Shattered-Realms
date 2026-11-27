@@ -563,3 +563,25 @@ for seed=1,100 do for curse=1,4 do
  assert(ExpeditionChoice.boss_stats(a).hp==ExpeditionChoice.boss_stats(b).hp)
 end end
 print("OK: 400 явных вариантов проклятия, согласованность сцены и героя")
+
+-- Секретная ветвь, алтарь и повторное получение после загрузки/смерти.
+do
+ local D=require("world.dungeon"); local L=require("world.dungeon_layout")
+ local S=require("world.dungeon_session"); local Save=require("loot.save_data")
+ for seed=1,500 do
+  local g=D.generate(seed,seed%20+1)
+  assert(g.rooms[g.secret].kind=="secret" and g.rooms[g.secret].hidden)
+  assert(g.rooms[g.altar].kind=="altar")
+  local layout=L.build(g)
+  assert(layout.rooms[g.secret].hidden and layout.doors[g.secret].hidden)
+  local sx,sy=Isometric.to_screen(layout.rooms[g.secret].x,layout.rooms[g.secret].y,64,32)
+  assert(L.walkable(layout,sx,sy))
+  local claims={}
+  local reward=S.claim(claims,g.seed,g.depth,g.altar,"altar",{},40)
+  assert(reward and reward.gold>0 and reward.essence>0)
+  local restored=Save.unpack(Save.pack({dungeon_claims=claims}))
+  assert(not S.claim(restored.dungeon_claims,g.seed,g.depth,g.altar,"altar",{},40))
+  assert(not S.claim(restored.dungeon_claims,g.seed,g.depth,g.altar,"altar",{},40))
+ end
+ print("OK: 500 секретных ветвей, алтари, повторный вход/смерть и однократные награды v3")
+end
