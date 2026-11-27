@@ -536,3 +536,18 @@ do
  end
  print("OK: 1000 планировок, непересечение комнат и связность всех клеток")
 end
+
+do
+ local B=require("combat.dungeon_boss")
+ assert(B.hit("slam",84,0) and not B.hit("slam",85,0))
+ assert(not B.hit("spore_ring",55,0) and B.hit("spore_ring",56,0) and not B.hit("spore_ring",145,0))
+ assert(B.hit("void_burst",0,64) and not B.hit("void_burst",0,65))
+ local S=require("progression.specializations")
+ local a=S.stats({arcane_path=3,arcane_mastery=2})
+ local s=S.stats({survival_path=3,survival_instinct=2})
+ local r=S.stats({relic_path=3,relic_resonance=2})
+ local m=S.stats({summoner_path=3,familiar_pack=2})
+ assert(math.abs(a.damage_multiplier-1.18)<0.001 and s.max_hp==40 and s.defense==5)
+ assert(math.abs(r.gear_multiplier-1.23)<0.001 and m.summon_damage>0.6 and m.summon_interval<3)
+ print("OK: границы телеграфов и четыре специализации")
+end

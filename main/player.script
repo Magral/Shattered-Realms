@@ -214,6 +214,7 @@ function update(self, dt)
             self.in_dungeon = false
             self.locked_room=nil
             self.cleared_rooms={}
+            self.enemies={}
             msg.post("/forest#forest_controller","dungeon_reset")
             self.trap_triggered = false
             self.hp = math.floor(self.max_hp * 0.6)
@@ -248,11 +249,13 @@ function update(self, dt)
         elseif self.position.x<1980 and math.abs(self.position.y)<20 then
             self.in_dungeon=false
             self.position.x,self.position.y=190,0
+            self.cleared_rooms={}; self.trap_triggered=false; self.enemies={}
+            msg.post("/forest#forest_controller","dungeon_reset")
         elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
             local old=go.get_position()
             self.position.x,self.position.y=old.x,old.y
         end
-        for id,r in ipairs(self.dungeon_layout.rooms) do
+        if self.in_dungeon then for id,r in ipairs(self.dungeon_layout.rooms) do
             local x,y=Iso.to_screen(r.x,r.y,64,32)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
@@ -273,6 +276,7 @@ function update(self, dt)
                     msg.post("#player","take_damage",{amount=12+3})
                 end
             end
+        end
         end
     end
     self.position.z = -0.8 + self.position.y * 0.001
@@ -305,7 +309,12 @@ function on_message(self, message_id, message, sender)
     if message_id == hash("move_input") then
         self.move_x, self.move_y = message.x or 0, message.y or 0
     elseif message_id == hash("dungeon_defeated") then
-        if self.locked_room==message.room then self.cleared_rooms[message.room]=true; self.locked_room=nil end
+        if not self.dead and self.in_dungeon and self.locked_room==message.room then
+            self.cleared_rooms[message.room]=true; self.locked_room=nil
+            msg.post("/forest#forest_controller","dungeon_open_doors")
+        end
+    elseif message_id==hash("dungeon_spawn_failed") then
+        if self.locked_room==message.room then self.locked_room=nil end
     elseif message_id == hash("enemy_position") then
         self.enemies[sender] = {
             x = message.x, y = message.y, hp = message.hp, max_hp = message.max_hp,
