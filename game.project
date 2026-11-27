@@ -2,7 +2,6 @@
 title = Shattered Realms
 version = 0.1.0
 write_log = 1
-title = Shattered Realms
 
 [bootstrap]
 main_collection = /main/main.collection
