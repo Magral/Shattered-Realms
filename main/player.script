@@ -197,7 +197,7 @@ function init(self)
     self.dungeon_claims = {}
     self.cleared_rooms={}
     self.expedition_seed,self.expedition_depth,self.expedition_curse_index=73421,1,1
-    self.dungeon_graph = Expedition.generate(73421,1)
+    self.dungeon_graph = Expedition.generate(73421,1,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
     sprite.play_flipbook("#sprite", hash("idle"))
@@ -246,7 +246,7 @@ function update(self, dt)
     if not self.in_dungeon and math.abs(self.position.x-224)<20 and math.abs(self.position.y)<20 then
         self.in_dungeon=true
         self.position.x,self.position.y=2000,0
-        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth})
+        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth,curse=self.expedition_curse_index})
     elseif self.in_dungeon then
         local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
         if self.locked_room and (not cell or cell.owner~=self.locked_room) then
@@ -279,7 +279,7 @@ function update(self, dt)
                     self.trap_triggered=true
                     local spec=Specializations.stats(self.specializations)
                     local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
-                    msg.post("#player","take_damage",{amount=12+3})
+                    msg.post("#player","take_damage",{amount=12+3*self.dungeon_graph.depth})
                 end
             end
         end
@@ -316,8 +316,7 @@ function on_message(self, message_id, message, sender)
         self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
         self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
         self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
-        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
-        self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
+        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
         self.dungeon_layout=Layout.build(self.dungeon_graph)
         update_hud(self,nil)
     elseif message_id==hash("expedition_start") and not self.in_dungeon and not self.dead then

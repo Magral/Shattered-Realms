@@ -13,12 +13,12 @@ E.curses={
  {id="fortified",hp=1.35,damage=1,reward=1.3},
  {id="doom",hp=1.2,damage=1.2,reward=1.5}
 }
-function E.generate(seed,depth)
+function E.generate(seed,depth,curse_index)
  local rng=Random.new(seed)
  local g=D.generate(seed,depth)
  local biome=E.biomes[rng:integer(1,#E.biomes)]
  local curse=E.curses[rng:integer(1,#E.curses)]
- g.biome=biome; g.curse=curse
+ g.biome=biome; g.curse=E.curses[curse_index] or curse
  for _,room in ipairs(g.rooms) do
     if room.kind=="treasure" then room.secret=true
     elseif room.kind=="trap" then room.event="altar" end

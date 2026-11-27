@@ -553,3 +553,13 @@ do
 end
 
 require("tests.expedition").run()
+
+-- Явный выбор проклятия одинаков для сцены и героя.
+local ExpeditionChoice=require("world.expedition")
+for seed=1,100 do for curse=1,4 do
+ local a=ExpeditionChoice.generate(seed,7,curse)
+ local b=ExpeditionChoice.generate(seed,7,curse)
+ assert(a.curse.id==ExpeditionChoice.curses[curse].id and a.curse.id==b.curse.id)
+ assert(ExpeditionChoice.boss_stats(a).hp==ExpeditionChoice.boss_stats(b).hp)
+end end
+print("OK: 400 явных вариантов проклятия, согласованность сцены и героя")

@@ -29,10 +29,10 @@ local function spawn_enemy(self, data)
     end
 end
 
-local function build_dungeon(self,seed,depth)
+local function build_dungeon(self,seed,depth,curse)
     for _,id in ipairs(self.dungeon_props or {}) do if go.exists(id) then go.delete(id) end end
     self.dungeon_props={}
-    local graph=Expedition.generate(seed,depth)
+    local graph=Expedition.generate(seed,depth,curse)
     local layout=Layout.build(graph)
     self.layout=layout
     self.graph=graph
@@ -76,7 +76,7 @@ end
 
 function on_message(self,id,message)
     if id==hash("dungeon_build") then
-        build_dungeon(self,message.seed,message.depth)
+        build_dungeon(self,message.seed,message.depth,message.curse)
     elseif id==hash("dungeon_enter_room") then
         local room=message.room
         if self.active_rooms[room] then return end
