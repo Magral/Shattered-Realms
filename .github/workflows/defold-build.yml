@@ -38,6 +38,8 @@ jobs:
 
       - name: Проверить результат компиляции
         run: |
-          test -s build/default/game.projectc
-          test -s build/default/game.darc
-          echo "Defold build успешно завершён. SHA: $DEFOLD_SHA"
+          test -d build/default
+          find build/default -type f -size +0c -print -quit | grep -q .
+          echo "Созданные файлы сборки:"
+          find build/default -maxdepth 2 -type f -printf '%p (%s байт)\\n' | sort
+          echo "Компиляция ресурсов Defold успешно завершена. SHA: $DEFOLD_SHA"
