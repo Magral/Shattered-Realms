@@ -587,3 +587,11 @@ do
  end
  print("OK: 500 секретных ветвей, алтари, повторный вход/смерть и однократные награды v3")
 end
+
+-- Неизвестный тип награды не должен падать и не должен занимать claim-ключ.
+do
+ local S=require("world.dungeon_session"); local claims={}
+ assert(S.claim(claims,1,1,99,"unknown",{},10)==nil)
+ assert(next(claims)==nil)
+ print("OK: неизвестный обработчик награды безопасно отклоняется")
+end
