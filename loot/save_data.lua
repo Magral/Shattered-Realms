@@ -37,6 +37,25 @@ local function copy_item(item)
         end)()
     }
 end
+local function copy_ritual(effect)
+    if type(effect)~="table" then return nil end
+    local id=effect.id
+    if id~="blessing_arcane" and id~="blessing_survival" and id~="blessing_relic" and id~="blessing_summoner" and id~="cursed_pact" then return nil end
+    local out={id=id,label=type(effect.label)=="string" and effect.label or "Ритуал",
+        affinity=effect.affinity,rooms_left=math.max(0,math.min(3,math.floor(tonumber(effect.rooms_left) or 0))),
+        damage_multiplier=math.max(1,math.min(1.2,tonumber(effect.damage_multiplier) or 1)),
+        defense_bonus=math.max(0,math.min(8,math.floor(tonumber(effect.defense_bonus) or 0))),
+        loot_multiplier=math.max(1,math.min(1.3,tonumber(effect.loot_multiplier) or 1)),
+        summon_multiplier=math.max(1,math.min(1.4,tonumber(effect.summon_multiplier) or 1))}
+    if type(effect.boss_curse)=="table" and effect.boss_curse.id=="blood_oath" then
+        out.boss_curse={id="blood_oath",hp_multiplier=1.12,damage_multiplier=1.18,reward_multiplier=1.35}
+    end
+    return out
+end
+local function copy_boss_curse(curse)
+    if type(curse)~="table" or curse.id~="blood_oath" then return nil end
+    return {id="blood_oath",hp_multiplier=1.12,damage_multiplier=1.18,reward_multiplier=1.35}
+end
 function Save.pack(state)
     local data = {
         version = Save.VERSION, level = math.max(1, math.floor(state.level or 1)),
@@ -46,6 +65,7 @@ function Save.pack(state)
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
         specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
         active_skill = state.active_skill or "mana_surge",
+        ritual_effect = copy_ritual(state.ritual_effect), boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
     if type(state.dungeon_claims)=="table" then
