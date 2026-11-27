@@ -1,6 +1,8 @@
--- Создаёт процедурную лесную поляну из настоящих Defold game object instances.
+-- Процедурная лесная поляна и стартовая встреча.
 local Forest = require("world.forest_generator")
+local Encounter = require("world.encounter_generator")
 local WORLD_SEED = 73421
+local ENCOUNTER_SEED = 20261127
 
 local function spawn_sprite(self, animation, x, y, z)
     local instance = factory.create("#prop_factory",
@@ -11,8 +13,20 @@ local function spawn_sprite(self, animation, x, y, z)
     end
 end
 
+local function spawn_enemy(self, data)
+    local position = vmath.vector3(data.x, data.y, -0.72 + data.y * 0.001)
+    local instance = factory.create("#enemy_factory", position, vmath.quat())
+    if instance then
+        msg.post(msg.url(nil, instance, "enemy"), "configure", {
+            kind = data.kind, seed = data.seed
+        })
+        self.enemy_count = self.enemy_count + 1
+    end
+end
+
 function init(self)
     self.spawned = 0
+    self.enemy_count = 0
     local map = Forest.generate(WORLD_SEED, 15, 15)
     for _, tile in ipairs(map.tiles) do
         spawn_sprite(self, tile.animation, tile.x, tile.y, -10)
@@ -20,6 +34,8 @@ function init(self)
     for _, prop in ipairs(map.props) do
         spawn_sprite(self, prop.animation, prop.x, prop.y, prop.z)
     end
-    print(string.format("Shattered Realms: лес seed=%d, клеток=%d, объектов=%d",
-        map.seed, #map.tiles, #map.props))
+    local encounter = Encounter.generate(ENCOUNTER_SEED)
+    for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end
+    print(string.format("Лес seed=%d: %d клеток, %d объектов, противников: %d",
+        map.seed, #map.tiles, #map.props, self.enemy_count))
 end

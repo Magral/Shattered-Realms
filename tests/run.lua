@@ -5,6 +5,12 @@ local Isometric = require("world.isometric")
 local Forest = require("world.forest_generator")
 local Movement = require("world.movement")
 local CameraSmoothing = require("world.camera_smoothing")
+local EnemyData = require("combat.enemy_data")
+local EnemyAI = require("combat.enemy_ai")
+local Combat = require("combat.combat")
+local Progression = require("combat.progression")
+local Rewards = require("combat.rewards")
+local Encounter = require("world.encounter_generator")
 
 local function near(a, b, epsilon)
     return math.abs(a - b) <= (epsilon or 0.000001)
@@ -56,5 +62,70 @@ assert(cx > 0 and cx < 100 and cy > 0 and cy < 50, "камера должна п
 local nx, ny = CameraSmoothing.step(cx, cy, 100, 50, 1, 6.8)
 assert(nx > cx and nx < 100 and ny > cy and ny < 50, "камера должна продолжать плавное следование")
 
-print(string.format("OK: seed RNG, 1000 диапазонов, 1681 изометрических преобразований, лес %d клеток / %d объектов, движение и камера",
-    #forest_a.tiles, #forest_a.props))
+-- Три вида противников имеют разные параметры и тактики.
+local slime, wolf, shaman = EnemyData.get("forest_slime"), EnemyData.get("thorn_wolf"), EnemyData.get("spore_shaman")
+assert(slime.hp < wolf.hp and wolf.speed > slime.speed, "волк должен быть быстрее и выносливее слизня")
+assert(shaman.preferred_range > shaman.attack_range - 70, "шаман должен удерживать дистанцию")
+local sx, sy, ss = EnemyAI.step("forest_slime", 100, 0, 100, slime, 0)
+assert(sx == 1 and sy == 0 and ss == slime.speed, "слизень должен преследовать героя")
+local wx, wy, ws = EnemyAI.step("thorn_wolf", 100, 0, 100, wolf, 0.2)
+assert(wx == 1 and wy == 0 and ws == wolf.dash_speed, "волк должен выполнять ускоренный рывок")
+local rx, ry, rs = EnemyAI.step("spore_shaman", 40, 0, 40, shaman, 0)
+assert(rx == -1 and ry == 0 and rs > 0, "шаман должен отступать при сближении")
+local hx, hy, hs = EnemyAI.step("spore_shaman", 158, 0, 158, shaman, 0)
+assert(hx == 0 and hy == 0 and hs == 0, "шаман должен удерживать дистанцию")
+
+-- Урон не может опустить здоровье ниже нуля.
+local hp, dealt, dead = Combat.apply_damage(12, 20)
+assert(hp == 0 and dealt == 12 and dead, "смерть противника должна корректно фиксироваться")
+hp, dealt, dead = Combat.apply_damage(32, 16)
+assert(hp == 16 and dealt == 16 and not dead, "обычное попадание должно снимать заданный урон")
+
+local target = Combat.nearest_target({
+    far = { x = 90, y = 0, hp = 20 },
+    near = { x = 30, y = 0, hp = 10 },
+    dead = { x = 5, y = 0, hp = 0 }
+}, 0, 0, 100)
+assert(target and target.url == "near" and near(target.distance, 30),
+    "автовыбор должен брать ближайшую живую цель")
+
+local xp, level, gained = Progression.add_xp(0, 1, 30)
+assert(xp == 0 and level == 2 and gained == 1, "30 опыта должны повышать первый уровень")
+xp, level, gained = Progression.add_xp(25, 1, 20)
+assert(xp == 15 and level == 2 and gained == 1, "остаток опыта должен переноситься при повышении уровня")
+assert(Progression.required_xp(2) == 48, "стоимость следующего уровня должна возрастать")
+
+for _, kind in ipairs(EnemyData.all()) do
+    local reward_a = Rewards.roll(kind, 9123)
+    local reward_b = Rewards.roll(kind, 9123)
+    assert(reward_a.xp == reward_b.xp and reward_a.gold == reward_b.gold
+        and reward_a.essence == reward_b.essence, "награды должны быть воспроизводимы")
+    assert(reward_a.xp > 0 and reward_a.gold >= 1 and reward_a.gold <= 4
+        and (reward_a.essence == 0 or reward_a.essence == 1), "награда вне допустимого баланса")
+end
+
+local encounter_a = Encounter.generate(20261127)
+local encounter_b = Encounter.generate(20261127)
+assert(#encounter_a == 3, "стартовая встреча должна содержать три вида врагов")
+local seen = {}
+for i, enemy in ipairs(encounter_a) do
+    assert(enemy.kind == encounter_b[i].kind and enemy.x == encounter_b[i].x
+        and enemy.y == encounter_b[i].y, "стартовая встреча должна быть детерминированной")
+    seen[enemy.kind] = true
+    assert(math.sqrt(enemy.x * enemy.x + enemy.y * enemy.y) > 90,
+        "противник не должен появляться прямо на маге")
+end
+assert(seen.forest_slime and seen.thorn_wolf and seen.spore_shaman,
+    "в стартовой встрече должен присутствовать каждый тип противника")
+
+-- Проверка грубого темпа боя: три противника требуют 2/3/3 попаданий.
+local hits = math.ceil(slime.hp / 16) + math.ceil(wolf.hp / 16) + math.ceil(shaman.hp / 16)
+local kill_time = hits * 0.88
+local incoming_dps = slime.damage / slime.attack_cooldown
+    + wolf.damage / wolf.attack_cooldown
+    + shaman.damage / shaman.attack_cooldown
+assert(hits == 8 and kill_time < 8, "начальный бой должен завершаться за разумное число атак")
+assert(incoming_dps < 16, "суммарный теоретический урон трёх врагов не должен превышать 16 DPS")
+
+print(string.format("OK: RNG, 1000 диапазонов, 1681 изометрических преобразований, лес 225/101, движение/камера, 3 ИИ, урон, автовыбор, опыт, награды и баланс (%d попаданий)",
+    hits))

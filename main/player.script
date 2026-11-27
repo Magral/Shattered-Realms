@@ -1,5 +1,11 @@
--- Движение в экранной плоскости уже спроецированного изометрического мира.
+-- Управление магом, автоматический выбор цели, атака и развитие.
 local Movement = require("world.movement")
+local Combat = require("combat.combat")
+local Progression = require("combat.progression")
+local ATTACK_RANGE = 248
+local ATTACK_DAMAGE = 16
+local ATTACK_COOLDOWN = 0.88
+local PROJECTILE_SPEED = 390
 local MOVE_SPEED = 142
 
 local function play(self, animation)
@@ -9,16 +15,82 @@ local function play(self, animation)
     end
 end
 
+local function update_hud(self, target)
+    local target_data = target and target.data or nil
+    msg.post("/hud#hud", "hud_update", {
+        hp = self.hp, max_hp = self.max_hp, level = self.level,
+        xp = self.xp, next_xp = Progression.required_xp(self.level),
+        gold = self.gold, essence = self.essence,
+        target_title = target_data and target_data.title or "",
+        target_hp = target_data and target_data.hp or 0,
+        target_max_hp = target_data and target_data.max_hp or 0
+    })
+end
+
+local function launch_attack(self, target)
+    local position = go.get_position()
+    local projectile = factory.create("#projectile_factory",
+        vmath.vector3(position.x, position.y + 12, position.z + 0.2), vmath.quat())
+    if not projectile then return end
+    msg.post(msg.url(nil, projectile, "projectile"), "launch", {
+        target = target.url,
+        target_x = target.data.x,
+        target_y = target.data.y,
+        damage = ATTACK_DAMAGE,
+        speed = PROJECTILE_SPEED,
+        visual = "magic_bolt"
+    })
+end
+
+local function spawn_reward(self, message)
+    local pickup = factory.create("#pickup_factory",
+        vmath.vector3(message.x, message.y, -0.45 + message.y * 0.001), vmath.quat())
+    if pickup then
+        msg.post(msg.url(nil, pickup, "pickup"), "configure", {
+            xp = message.xp, gold = message.gold, essence = message.essence
+        })
+    end
+end
+
 function init(self)
     self.move_x, self.move_y = 0, 0
     self.animation = "idle"
     self.position = go.get_position()
+    self.spawn_position = vmath.vector3(self.position.x, self.position.y, self.position.z)
+    self.hp, self.max_hp = 100, 100
+    self.level, self.xp = 1, 0
+    self.gold, self.essence = 0, 0
+    self.enemies = {}
+    self.attack_timer = 0.45
+    self.invulnerable = 0
+    self.elapsed = 0
+    self.hud_timer = 0
+    self.dead = false
+    self.respawn_timer = 0
     play(self, "idle")
+    update_hud(self, nil)
 end
 
 function update(self, dt)
-    local moving = math.abs(self.move_x) + math.abs(self.move_y) > 0.015
-    if moving then
+    self.elapsed = self.elapsed + dt
+    self.attack_timer = math.max(0, self.attack_timer - dt)
+    self.invulnerable = math.max(0, self.invulnerable - dt)
+    self.hud_timer = self.hud_timer - dt
+
+    if self.dead then
+        self.respawn_timer = self.respawn_timer - dt
+        if self.respawn_timer <= 0 then
+            self.dead = false
+            self.hp = math.floor(self.max_hp * 0.6)
+            self.position = vmath.vector3(self.spawn_position.x, self.spawn_position.y, self.spawn_position.z)
+            go.set_position(self.position)
+            self.invulnerable = 1.2
+            update_hud(self, nil)
+        end
+        return
+    end
+
+    if math.abs(self.move_x) + math.abs(self.move_y) > 0.015 then
         local dx, dy = Movement.displacement(self.move_x, self.move_y, MOVE_SPEED, dt)
         self.position.x = self.position.x + dx
         self.position.y = self.position.y + dy
@@ -28,11 +100,60 @@ function update(self, dt)
     end
     self.position.z = -0.8 + self.position.y * 0.001
     go.set_position(self.position)
+
+    for url, enemy in pairs(self.enemies) do
+        if self.elapsed - enemy.last_seen > 0.85 or enemy.hp <= 0 then
+            self.enemies[url] = nil
+        end
+    end
+
+    local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
+    if target and self.attack_timer <= 0 then
+        launch_attack(self, target)
+        self.attack_timer = ATTACK_COOLDOWN
+    end
+    if self.hud_timer <= 0 then
+        update_hud(self, target)
+        self.hud_timer = 0.18
+    end
 end
 
 function on_message(self, message_id, message, sender)
     if message_id == hash("move_input") then
-        self.move_x = message.x or 0
-        self.move_y = message.y or 0
+        self.move_x, self.move_y = message.x or 0, message.y or 0
+    elseif message_id == hash("enemy_position") then
+        self.enemies[sender] = {
+            x = message.x, y = message.y, hp = message.hp,
+            max_hp = message.max_hp, kind = message.kind,
+            title = ({
+                forest_slime = "Лесной слизень",
+                thorn_wolf = "Шипастый волк",
+                spore_shaman = "Споровый шаман"
+            })[message.kind] or "Противник",
+            last_seen = self.elapsed, url = sender
+        }
+    elseif message_id == hash("enemy_removed") then
+        self.enemies[sender] = nil
+    elseif message_id == hash("enemy_defeated") then
+        spawn_reward(self, message)
+    elseif message_id == hash("collect_reward") then
+        local gained
+        self.xp, self.level, gained = Progression.add_xp(self.xp, self.level, message.xp or 0)
+        self.gold = self.gold + (message.gold or 0)
+        self.essence = self.essence + (message.essence or 0)
+        if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15) end
+        update_hud(self, nil)
+        print(string.format("Награда: +%d опыта, +%d монет, +%d эссенции",
+            message.xp or 0, message.gold or 0, message.essence or 0))
+    elseif message_id == hash("take_damage") and not self.dead and self.invulnerable <= 0 then
+        self.hp = math.max(0, self.hp - (message.amount or 0))
+        self.invulnerable = 0.42
+        if self.hp <= 0 then
+            self.dead = true
+            self.respawn_timer = 2.0
+            self.move_x, self.move_y = 0, 0
+            print("Маг повержен. Возрождение через 2 секунды.")
+        end
+        update_hud(self, nil)
     end
 end

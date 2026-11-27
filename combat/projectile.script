@@ -1,0 +1,40 @@
+-- Универсальный магический снаряд: визуально летит к точке и применяет урон при попадании.
+function init(self)
+    self.active = false
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("launch") then
+        self.target = message.target
+        self.target_position = vmath.vector3(message.target_x, message.target_y, go.get_position().z)
+        self.damage = message.damage
+        self.speed = message.speed or 360
+        self.age = 0
+        self.active = true
+        sprite.play_flipbook("#sprite", hash(message.visual or "magic_bolt"))
+    end
+end
+
+function update(self, dt)
+    if not self.active then return end
+    self.age = self.age + dt
+    local position = go.get_position()
+    local delta = self.target_position - position
+    local distance = vmath.length(delta)
+    local step = self.speed * dt
+    if distance <= step + 7 or self.age > 2.5 then
+        go.set_position(self.target_position)
+        if self.target then
+            msg.post(self.target, "take_damage", { amount = self.damage })
+        end
+        local effect = factory.create("#effect_factory", self.target_position, vmath.quat())
+        if effect then
+            sprite.play_flipbook(msg.url(nil, effect, "sprite"), hash("hit_spark"))
+        end
+        go.delete()
+        return
+    end
+    if distance > 0 then
+        go.set_position(position + delta / distance * step)
+    end
+end

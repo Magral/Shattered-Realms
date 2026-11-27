@@ -1,0 +1,4 @@
+tile_set: "/assets/creatures.atlas"
+default_animation: "forest_slime"
+material: "/builtins/materials/sprite.material"
+blend_mode: BLEND_MODE_ALPHA

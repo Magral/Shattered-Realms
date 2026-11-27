@@ -1,0 +1,109 @@
+-- ИИ лесного противника, здоровье, атаки и награда за победу.
+local Data = require("combat.enemy_data")
+local AI = require("combat.enemy_ai")
+local Combat = require("combat.combat")
+local Rewards = require("combat.rewards")
+
+local function spawn_effect(self, position)
+    local effect = factory.create("#effect_factory", position, vmath.quat())
+    if effect then sprite.play_flipbook(msg.url(nil, effect, "sprite"), hash("hit_spark")) end
+end
+
+local function spawn_spore(self, player_position)
+    local projectile = factory.create("#projectile_factory", go.get_position(), vmath.quat())
+    if not projectile then return end
+    msg.post(msg.url(nil, projectile, "projectile"), "launch", {
+        target = msg.url("/player#player"),
+        target_x = player_position.x,
+        target_y = player_position.y,
+        damage = self.data.damage,
+        speed = self.data.projectile_speed,
+        visual = "spore_bolt"
+    })
+end
+
+local function defeat(self)
+    local position = go.get_position()
+    local reward = Rewards.roll(self.kind, self.seed)
+    msg.post("/player#player", "enemy_defeated", {
+        kind = self.kind, x = position.x, y = position.y,
+        xp = reward.xp, gold = reward.gold, essence = reward.essence
+    })
+    msg.post("/player#player", "enemy_removed", {})
+    spawn_effect(self, position)
+    go.delete()
+end
+
+function init(self)
+    self.configured = false
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("configure") then
+        self.kind = message.kind
+        self.seed = message.seed or 1
+        self.data = Data.get(self.kind)
+        self.hp = self.data.hp
+        self.max_hp = self.data.hp
+        self.attack_timer = 0.65
+        self.dash_timer = 1.0
+        self.dash_remaining = 0
+        self.report_timer = 0
+        self.configured = true
+        sprite.play_flipbook("#sprite", hash(self.kind))
+    elseif message_id == hash("take_damage") and self.configured then
+        local hp, dealt, dead = Combat.apply_damage(self.hp, message.amount or 0)
+        self.hp = hp
+        spawn_effect(self, go.get_position())
+        if dead then
+            defeat(self)
+        end
+    end
+end
+
+function update(self, dt)
+    if not self.configured then return end
+    self.attack_timer = self.attack_timer - dt
+    self.dash_timer = self.dash_timer - dt
+    self.dash_remaining = math.max(0, self.dash_remaining - dt)
+    self.report_timer = self.report_timer - dt
+
+    local position = go.get_position()
+    local hero = go.get_position("/player")
+    local dx, dy = hero.x - position.x, hero.y - position.y
+    local distance = math.sqrt(dx * dx + dy * dy)
+
+    if distance <= self.data.aggro_range then
+        if self.kind == "thorn_wolf" and self.dash_timer <= 0 and self.dash_remaining <= 0
+            and distance > self.data.attack_range and distance < 245 then
+            self.dash_remaining = self.data.dash_duration
+            self.dash_timer = self.data.dash_cooldown
+        end
+
+        local mx, my, speed, should_melee = AI.step(
+            self.kind, dx, dy, distance, self.data, self.dash_remaining)
+        if speed > 0 then
+            position.x = position.x + mx * speed * dt
+            position.y = position.y + my * speed * dt
+            position.z = -0.72 + position.y * 0.001
+            go.set_position(position)
+        end
+
+        if should_melee and self.attack_timer <= 0 then
+            msg.post("/player#player", "take_damage", { amount = self.data.damage })
+            self.attack_timer = self.data.attack_cooldown
+        elseif self.kind == "spore_shaman" and distance <= self.data.attack_range
+            and self.attack_timer <= 0 then
+            spawn_spore(self, hero)
+            self.attack_timer = self.data.attack_cooldown
+        end
+    end
+
+    if self.report_timer <= 0 then
+        msg.post("/player#player", "enemy_position", {
+            x = position.x, y = position.y, hp = self.hp,
+            max_hp = self.max_hp, kind = self.kind
+        })
+        self.report_timer = 0.14
+    end
+end

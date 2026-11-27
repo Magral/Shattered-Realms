@@ -1,4 +1,4 @@
--- Адаптивный виртуальный джойстик. Координаты GUI и касаний — экранные.
+-- Адаптивный HUD: виртуальный джойстик, здоровье, опыт, добыча и цель.
 local function clamp(value, low, high)
     return math.max(low, math.min(high, value))
 end
@@ -12,6 +12,8 @@ local function place_nodes(self)
     gui.set_size(self.base, vmath.vector3(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, vmath.vector3(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.active then gui.set_position(self.knob, self.center) end
+    gui.set_position(self.stats, vmath.vector3(width - 18, height - 22, 2))
+    gui.set_position(self.target, vmath.vector3(width - 18, height - 82, 2))
     self.last_width, self.last_height = width, height
 end
 
@@ -39,12 +41,34 @@ function init(self)
     gui.set_texture(self.knob, "controls")
     gui.play_flipbook(self.knob, hash("joystick_knob"))
     self.active = false
+
+    self.stats = gui.new_text_node(vmath.vector3(0, 0, 2), "Здоровье 100/100")
+    gui.set_color(self.stats, vmath.vector4(0.92, 0.97, 0.88, 1))
+    gui.set_pivot(self.stats, gui.PIVOT_E)
+    self.target = gui.new_text_node(vmath.vector3(0, 0, 2), "")
+    gui.set_color(self.target, vmath.vector4(1, 0.86, 0.56, 1))
+    gui.set_pivot(self.target, gui.PIVOT_E)
     place_nodes(self)
 end
 
 function update(self, dt)
     if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then
         place_nodes(self)
+    end
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("hud_update") then
+        gui.set_text(self.stats, string.format(
+            "HP %d/%d   Ур. %d   Опыт %d/%d   Монеты %d   Эссенция %d",
+            message.hp, message.max_hp, message.level, message.xp,
+            message.next_xp, message.gold, message.essence))
+        if message.target_title and message.target_title ~= "" then
+            gui.set_text(self.target, string.format("%s  %d/%d",
+                message.target_title, message.target_hp, message.target_max_hp))
+        else
+            gui.set_text(self.target, "")
+        end
     end
 end
 

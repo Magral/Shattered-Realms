@@ -1,0 +1,14 @@
+-- Короткий визуальный эффект попадания.
+function init(self)
+    self.age = 0
+end
+
+function update(self, dt)
+    self.age = self.age + dt
+    if self.age >= 0.24 then
+        go.delete()
+        return
+    end
+    local scale = 1.0 + self.age * 1.8
+    go.set_scale(scale)
+end

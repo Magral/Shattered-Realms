@@ -1,0 +1,80 @@
+margin: 2
+inner_padding: 2
+extrude_borders: 1
+images {
+  image: "/assets/forest_slime.png"
+}
+images {
+  image: "/assets/forest_wolf.png"
+}
+images {
+  image: "/assets/forest_shaman.png"
+}
+images {
+  image: "/assets/magic_bolt.png"
+}
+images {
+  image: "/assets/spore_bolt.png"
+}
+images {
+  image: "/assets/hit_spark.png"
+}
+images {
+  image: "/assets/loot_orb.png"
+}
+animations {
+  id: "forest_slime"
+  images {
+    image: "/assets/forest_slime.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_wolf"
+  images {
+    image: "/assets/forest_wolf.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_shaman"
+  images {
+    image: "/assets/forest_shaman.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "magic_bolt"
+  images {
+    image: "/assets/magic_bolt.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "spore_bolt"
+  images {
+    image: "/assets/spore_bolt.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "hit_spark"
+  images {
+    image: "/assets/hit_spark.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "loot_orb"
+  images {
+    image: "/assets/loot_orb.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}

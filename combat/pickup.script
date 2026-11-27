@@ -1,0 +1,38 @@
+-- Награда притягивается к герою, когда тот подходит достаточно близко.
+function init(self)
+    self.age = 0
+    self.xp, self.gold, self.essence = 0, 0, 0
+    self.configured = false
+end
+
+function on_message(self, message_id, message, sender)
+    if message_id == hash("configure") then
+        self.xp = message.xp or 0
+        self.gold = message.gold or 0
+        self.essence = message.essence or 0
+        self.configured = true
+        sprite.play_flipbook("#sprite", hash("loot_orb"))
+    end
+end
+
+function update(self, dt)
+    if not self.configured then return end
+    self.age = self.age + dt
+    if self.age > 18 then go.delete(); return end
+    local position = go.get_position()
+    local hero = go.get_position("/player")
+    local dx, dy = hero.x - position.x, hero.y - position.y
+    local distance = math.sqrt(dx * dx + dy * dy)
+    if distance < 150 and distance > 0 then
+        local step = math.min(distance, 230 * dt)
+        position.x = position.x + dx / distance * step
+        position.y = position.y + dy / distance * step
+        go.set_position(position)
+    end
+    if distance < 18 then
+        msg.post("/player#player", "collect_reward", {
+            xp = self.xp, gold = self.gold, essence = self.essence
+        })
+        go.delete()
+    end
+end
