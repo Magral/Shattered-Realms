@@ -30,8 +30,8 @@ local function place_nodes(self)
     gui.set_position(self.bag_button, vmath.vector3(width - 72, height - 104, 3))
     gui.set_size(self.bag_button, vmath.vector3(112, 36, 0))
     gui.set_position(self.bag_label, vmath.vector3(width - 72, height - 104, 4))
-    gui.set_position(self.panel, vmath.vector3(width - 166, height - 260, 2))
-    gui.set_size(self.panel, vmath.vector3(310, 190, 0))
+    gui.set_position(self.panel, vmath.vector3(width - 166, height - 290, 2))
+    gui.set_size(self.panel, vmath.vector3(330, 270, 0))
     gui.set_position(self.inventory_info, vmath.vector3(width - 306, height - 185, 4))
     gui.set_size(self.inventory_info, vmath.vector3(278, 126, 0))
     gui.set_position(self.next_button, vmath.vector3(width - 238, height - 334, 4))
@@ -40,6 +40,16 @@ local function place_nodes(self)
     gui.set_position(self.equip_button, vmath.vector3(width - 96, height - 334, 4))
     gui.set_size(self.equip_button, vmath.vector3(116, 34, 0))
     gui.set_position(self.equip_label, vmath.vector3(width - 96, height - 334, 5))
+    gui.set_position(self.upgrade_button, vmath.vector3(width - 245, height - 372, 4))
+    gui.set_position(self.upgrade_label, vmath.vector3(width - 245, height - 372, 5))
+    gui.set_position(self.salvage_button, vmath.vector3(width - 125, height - 372, 4))
+    gui.set_position(self.salvage_label, vmath.vector3(width - 125, height - 372, 5))
+    gui.set_position(self.reforge_button, vmath.vector3(width - 245, height - 410, 4))
+    gui.set_position(self.reforge_label, vmath.vector3(width - 245, height - 410, 5))
+    gui.set_position(self.skill_button, vmath.vector3(width - 72, height - 148, 3))
+    gui.set_position(self.skill_label, vmath.vector3(width - 72, height - 148, 4))
+    gui.set_position(self.unlock_button, vmath.vector3(width - 72, height - 190, 3))
+    gui.set_position(self.unlock_label, vmath.vector3(width - 72, height - 190, 4))
     self.last_width, self.last_height = width, height
 end
 local function update_stick(self, x, y)
@@ -75,7 +85,17 @@ function init(self)
     self.next_label = text_node(0, 0, "Следующий", 5, vmath.vector4(1, 1, 1, 1))
     self.equip_button = box_node(0, 0, 116, 34, 4, vmath.vector4(0.27, 0.32, 0.17, 1))
     self.equip_label = text_node(0, 0, "Надеть", 5, vmath.vector4(1, 1, 1, 1))
-    self.panel_nodes = { self.panel, self.inventory_info, self.next_button, self.next_label, self.equip_button, self.equip_label }
+    self.upgrade_button = box_node(0, 0, 104, 30, 4, vmath.vector4(0.28, 0.23, 0.12, 1))
+    self.upgrade_label = text_node(0, 0, "Улучшить", 5, vmath.vector4(1, 1, 1, 1))
+    self.salvage_button = box_node(0, 0, 104, 30, 4, vmath.vector4(0.32, 0.14, 0.12, 1))
+    self.salvage_label = text_node(0, 0, "Разобрать", 5, vmath.vector4(1, 1, 1, 1))
+    self.reforge_button = box_node(0, 0, 104, 30, 4, vmath.vector4(0.22, 0.18, 0.34, 1))
+    self.reforge_label = text_node(0, 0, "Перековать", 5, vmath.vector4(1, 1, 1, 1))
+    self.skill_button = box_node(0, 0, 112, 34, 3, vmath.vector4(0.20, 0.16, 0.34, 0.96))
+    self.skill_label = text_node(0, 0, "Заклинание", 4, vmath.vector4(1, 0.9, 0.7, 1))
+    self.unlock_button = box_node(0, 0, 112, 34, 3, vmath.vector4(0.16, 0.28, 0.25, 0.96))
+    self.unlock_label = text_node(0, 0, "Развить", 4, vmath.vector4(0.9, 1, 0.9, 1))
+    self.panel_nodes = { self.panel, self.inventory_info, self.next_button, self.next_label, self.equip_button, self.equip_label, self.upgrade_button, self.upgrade_label, self.salvage_button, self.salvage_label, self.reforge_button, self.reforge_label }
     set_panel(self, false)
     place_nodes(self)
 end
@@ -89,7 +109,8 @@ function on_message(self, message_id, message, sender)
         if message.target_title and message.target_title ~= "" then gui.set_text(self.target, string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp))
         else gui.set_text(self.target, "") end
         gui.set_text(self.bag_label, string.format("Сумка (%d)", message.inventory_count or 0))
-        gui.set_text(self.inventory_info, message.inventory_text or "Инвентарь пуст")
+        gui.set_text(self.inventory_info, (message.inventory_text or "Инвентарь пуст") .. "\\n" .. (message.unique_text or ""))
+        gui.set_text(self.unlock_label, string.format("Развить (%d)", message.skill_points or 0))
     end
 end
 function on_input(self, action_id, action)
@@ -98,6 +119,11 @@ function on_input(self, action_id, action)
         if gui.pick_node(self.bag_button, action.x, action.y) then set_panel(self, not self.bag_open); return true end
         if self.bag_open and gui.pick_node(self.next_button, action.x, action.y) then msg.post("/player#player", "inventory_next", {}); return true end
         if self.bag_open and gui.pick_node(self.equip_button, action.x, action.y) then msg.post("/player#player", "inventory_equip", {}); return true end
+        if self.bag_open and gui.pick_node(self.upgrade_button, action.x, action.y) then msg.post("/player#player", "item_upgrade", {}); return true end
+        if self.bag_open and gui.pick_node(self.salvage_button, action.x, action.y) then msg.post("/player#player", "item_salvage", {}); return true end
+        if self.bag_open and gui.pick_node(self.reforge_button, action.x, action.y) then msg.post("/player#player", "item_reforge", {}); return true end
+        if gui.pick_node(self.skill_button, action.x, action.y) then msg.post("/player#player", "skill_cast", {}); return true end
+        if gui.pick_node(self.unlock_button, action.x, action.y) then msg.post("/player#player", "skill_unlock_next", {}); return true end
         if not self.active and gui.pick_node(self.base, action.x, action.y) then self.active = true; update_stick(self, action.x, action.y); return true end
     elseif self.active and action.released then
         self.active = false; gui.set_position(self.knob, self.center); msg.post("/player#player", "move_input", { x = 0, y = 0 }); return true

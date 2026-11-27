@@ -16,6 +16,11 @@ local Data = {
         { id = "legendary", name = "Легендарный", weight = 2, multiplier = 2.25, affixes = 2 },
         { id = "mythic", name = "Мифический", weight = 1, multiplier = 2.90, affixes = 3 }
     },
+    unique_effects = {
+        { id = "forest_echo", name = "Эхо чащи", min_rarity = "epic", weight = 45 },
+        { id = "spore_heart", name = "Сердце спор", min_rarity = "legendary", weight = 35 },
+        { id = "starfall", name = "Звездопад", min_rarity = "mythic", weight = 20 }
+    },
     affixes = {
         { id = "focus", name = "Сосредоточения", stat = "attack", min = 1, max = 3 },
         { id = "vitality", name = "Живучести", stat = "max_hp", min = 4, max = 10 },

@@ -40,7 +40,8 @@ local function defeat(self)
         rarity = item and item.rarity or nil, rarity_name = item and item.rarity_name or nil,
         item_level = item and item.level or nil, item_attack = item and item.attack or nil,
         item_defense = item and item.defense or nil, item_max_hp = item and item.max_hp or nil,
-        item_haste = item and item.haste or nil, affixes = item and table.concat(affixes, ", ") or nil
+        item_haste = item and item.haste or nil, affixes = item and item.affixes or nil,
+        unique_effect = item and item.unique_effect or nil, unique_name = item and item.unique_name or nil
     })
     msg.post("/player#player", "enemy_removed", {})
     spawn_effect(self, position)
@@ -62,8 +63,12 @@ function on_message(self, message_id, message, sender)
         self.dash_timer = 1.0
         self.dash_remaining = 0
         self.report_timer = 0
+        self.slow_timer, self.slow_factor = 0, 1
         self.configured = true
         sprite.play_flipbook("#sprite", hash(self.kind))
+    elseif message_id == hash("apply_slow") and self.configured then
+        self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
+        self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
     elseif message_id == hash("take_damage") and self.configured then
         local hp, dealt, dead = Combat.apply_damage(self.hp, message.amount or 0)
         self.hp = hp
@@ -80,6 +85,8 @@ function update(self, dt)
     self.dash_timer = self.dash_timer - dt
     self.dash_remaining = math.max(0, self.dash_remaining - dt)
     self.report_timer = self.report_timer - dt
+    self.slow_timer = math.max(0, (self.slow_timer or 0) - dt)
+    if self.slow_timer <= 0 then self.slow_factor = 1 end
 
     local position = go.get_position()
     local hero = go.get_position("/player")
@@ -96,8 +103,8 @@ function update(self, dt)
         local mx, my, speed, should_melee = AI.step(
             self.kind, dx, dy, distance, self.data, self.dash_remaining)
         if speed > 0 then
-            position.x = position.x + mx * speed * dt
-            position.y = position.y + my * speed * dt
+            position.x = position.x + mx * speed * (self.slow_factor or 1) * dt
+            position.y = position.y + my * speed * (self.slow_factor or 1) * dt
             position.z = -0.72 + position.y * 0.001
             go.set_position(position)
         end

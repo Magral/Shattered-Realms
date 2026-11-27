@@ -209,3 +209,71 @@ assert(not accepted and #full_after == Inventory.CAPACITY, "инвентарь �
 
 print(string.format("OK: предметы 20k, 6 редкостей, 6 архетипов, дроп %.1f%%, инвентарь/сравнение/экипировка/сохранения",
     drop_count / 200))
+
+-- Дерево навыков, эволюции, редкие эффекты и экономика ремесла.
+local SkillTree = require("progression.skill_tree")
+local Crafting = require("loot.crafting")
+local Synergy = require("loot.synergy")
+
+local ranks, points = {}, 10
+local _, _, ok, reason = SkillTree.unlock(ranks, points, "quick_cast")
+assert(not ok and reason == "prerequisite", "ветка должна требовать предварительное открытие узла")
+ranks, points, ok = SkillTree.unlock(ranks, points, "arcane_focus")
+assert(ok and ranks.arcane_focus == 1 and points == 9, "первый пассивный навык должен открываться за очко")
+ranks, points, ok = SkillTree.unlock(ranks, points, "quick_cast")
+assert(ok and ranks.quick_cast == 1 and points == 8, "быстрое плетение должно открываться после фокуса")
+ranks, points, ok = SkillTree.unlock(ranks, points, "mana_surge")
+assert(ok and ranks.mana_surge == 1 and points == 6, "активный всплеск маны должен требовать два очка")
+local cast = SkillTree.cast(ranks, "mana_surge", 20)
+assert(cast and cast.damage == 44 and cast.cooldown == 8, "урон и перезарядка базового активного навыка")
+assert(SkillTree.cast(ranks, "frost_nova", 20) == nil, "закрытая эволюция не должна применяться")
+ranks, points, ok = SkillTree.unlock(ranks, points, "frost_nova")
+assert(ok and SkillTree.validate(ranks), "эволюция ледяной звезды должна открываться после всплеска")
+local skill_stats = SkillTree.stats(ranks)
+assert(near(skill_stats.damage_multiplier, 1.04) and skill_stats.haste == 3, "пассивные бонусы навыков рассчитаны неверно")
+assert(not SkillTree.validate({ frost_nova = 1 }), "нельзя загружать навык без родительского узла")
+
+local base_item = ItemGenerator.generate(77701, 2)
+local upgraded, gold_left, essence_left, upgraded_ok = Crafting.upgrade(base_item, 1000, 100)
+assert(upgraded_ok and upgraded.level == base_item.level + 1 and gold_left < 1000 and essence_left < 100,
+    "улучшение должно повышать уровень и расходовать ресурсы")
+local _, _, _, rejected_ok = Crafting.upgrade(base_item, 0, 0)
+assert(not rejected_ok, "улучшение без ресурсов должно отклоняться")
+local salvage, salvaged = Crafting.salvage(base_item)
+assert(salvaged and salvage.gold >= 1 and salvage.essence >= 1, "разбор должен возвращать ресурсы")
+local reforge_base = ItemGenerator.generate(77702, 5)
+local reforged, essence_after, reforged_ok = Crafting.reforge(reforge_base, 771, 100)
+assert(reforged_ok and essence_after < 100, "перековка должна расходовать эссенцию")
+local reforged_again = Crafting.reforge(reforge_base, 771, 100)
+assert(reforged_again.attack == reforged.attack and #reforged_again.affixes == #reforged.affixes,
+    "перековка должна воспроизводиться по seed")
+local denied, same_essence, denied_ok = Crafting.reforge(reforge_base, 772, 0)
+assert(denied == reforge_base and same_essence == 0 and not denied_ok,
+    "перековка без эссенции не должна менять предмет")
+
+local unique_item = { id = "unique", slot = "weapon", attack = 4, unique_effect = "forest_echo" }
+local gear_effect = Synergy.stats({ weapon = unique_item, armor = { slot = "armor" } }, { arcane_focus = 1 })
+assert(gear_effect.damage_multiplier > 1.18 and #gear_effect.effects == 2,
+    "уникальный эффект и синергия навыка с комплектом должны суммироваться")
+
+local persisted = SaveData.pack({ level = 3, xp = 5, gold = 20, essence = 9, hp = 80,
+    inventory = { reforged }, equipment = { weapon = unique_item }, skill_points = 2, skills = ranks })
+local loaded = SaveData.unpack(persisted)
+assert(loaded and loaded.skill_points == 2 and loaded.skills.frost_nova == 1
+    and loaded.equipment.weapon.unique_effect == "forest_echo",
+    "сохранение должно сохранять дерево навыков и уникальные свойства")
+assert(SaveData.unpack({ version = 1, level = 2, inventory = {}, equipment = {} }) ~= nil,
+    "старое сохранение версии 1 должно мигрировать без потери базового прогресса")
+print("OK: дерево навыков, эволюции, активное заклинание, ремесло, уникальные эффекты, синергии и миграция сохранений")
+
+local unique_found = {}
+for seed = 50001, 90000 do
+    local item = ItemGenerator.generate(seed * 17, 1)
+    if item.unique_effect then
+        unique_found[item.unique_effect] = true
+        assert(item.rarity == "epic" or item.rarity == "legendary" or item.rarity == "mythic",
+            "уникальные эффекты не должны появляться на обычных и необычных предметах")
+    end
+end
+assert(unique_found.forest_echo and unique_found.spore_heart and unique_found.starfall,
+    "при достаточной выборке должны появляться все три уникальных эффекта")

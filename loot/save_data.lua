@@ -1,13 +1,19 @@
--- Версионированная и проверяемая структура постоянного сохранения.
+-- Версионированное сохранение экипировки и развития персонажа.
 local Inventory = require("loot.inventory")
 local Equipment = require("loot.equipment")
+local SkillTree = require("progression.skill_tree")
 local Save = {}
-Save.VERSION = 1
-
+Save.VERSION = 2
 local function copy_item(item)
     if type(item) ~= "table" or type(item.id) ~= "string" or not Equipment.valid_slot(item.slot) then return nil end
     local affixes = {}
-    if type(item.affixes) == "table" or type(item.affixes) == "string" then affixes = item.affixes end
+    if type(item.affixes) == "table" then
+        for i, affix in ipairs(item.affixes) do
+            if type(affix) == "table" then
+                affixes[i] = { id = affix.id, name = affix.name, stat = affix.stat, value = math.max(0, math.floor(tonumber(affix.value) or 0)) }
+            end
+        end
+    end
     return {
         id = item.id, base_id = item.base_id, name = item.name, slot = item.slot,
         icon = item.icon, rarity = item.rarity, rarity_name = item.rarity_name,
@@ -16,18 +22,16 @@ local function copy_item(item)
         defense = math.max(0, math.floor(tonumber(item.defense) or 0)),
         max_hp = math.max(0, math.floor(tonumber(item.max_hp) or 0)),
         haste = math.max(0, math.floor(tonumber(item.haste) or 0)),
-        affixes = affixes
+        affixes = affixes, unique_effect = item.unique_effect, unique_name = item.unique_name
     }
 end
-
 function Save.pack(state)
     local data = {
-        version = Save.VERSION,
-        level = math.max(1, math.floor(state.level or 1)),
-        xp = math.max(0, math.floor(state.xp or 0)),
-        gold = math.max(0, math.floor(state.gold or 0)),
-        essence = math.max(0, math.floor(state.essence or 0)),
-        hp = math.max(1, math.floor(state.hp or 100)),
+        version = Save.VERSION, level = math.max(1, math.floor(state.level or 1)),
+        xp = math.max(0, math.floor(state.xp or 0)), gold = math.max(0, math.floor(state.gold or 0)),
+        essence = math.max(0, math.floor(state.essence or 0)), hp = math.max(1, math.floor(state.hp or 100)),
+        skill_points = math.max(0, math.floor(state.skill_points or 0)),
+        skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
         inventory = {}, equipment = {}
     }
     for i = 1, math.min(#(state.inventory or {}), Inventory.CAPACITY) do
@@ -40,12 +44,10 @@ function Save.pack(state)
     end
     return data
 end
-
 function Save.unpack(data)
-    if type(data) ~= "table" or data.version ~= Save.VERSION then return nil end
+    if type(data) ~= "table" or (data.version ~= 1 and data.version ~= Save.VERSION) then return nil end
     local state = Save.pack(data)
     state.hp = math.min(state.hp, 100 + Equipment.stats(state.equipment).max_hp)
     return state
 end
-
 return Save

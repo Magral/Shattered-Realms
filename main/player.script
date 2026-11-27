@@ -5,6 +5,9 @@ local Progression = require("combat.progression")
 local Inventory = require("loot.inventory")
 local Equipment = require("loot.equipment")
 local SaveData = require("loot.save_data")
+local SkillTree = require("progression.skill_tree")
+local Crafting = require("loot.crafting")
+local Synergy = require("loot.synergy")
 
 local ATTACK_RANGE = 248
 local BASE_ATTACK = 16
@@ -27,7 +30,7 @@ local function inventory_description(self)
     local delta = comparison.delta
     local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
     local current = comparison.current and comparison.current.name or "Пусто"
-    local affixes = affix_text(item)
+    local affixes = affix_text(item) .. (item.unique_name and ("\\nУникальное свойство: " .. item.unique_name) or "")
     return string.format("Сумка %d/%d · %d из %d\n%s\n%s · ур.%d · %s\nАТК %d (%s)  ЗАЩ %d (%s)\nЗДР +%d (%s)  Скор. +%d%% (%s)\nНадето: %s\n%s",
         #self.inventory, Inventory.CAPACITY, self.selected_index, #self.inventory,
         item.name, item.rarity_name, item.level, item.slot,
@@ -39,7 +42,8 @@ end
 local function save_progress(self)
     local data = SaveData.pack({
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
-        hp = self.hp, inventory = self.inventory, equipment = self.equipment
+        hp = self.hp, inventory = self.inventory, equipment = self.equipment,
+        skill_points = self.skill_points, skills = self.skills
     })
     local ok, err = sys.save(SAVE_KEY, data)
     if not ok then print("Не удалось сохранить прогресс: " .. tostring(err)) end
@@ -51,7 +55,8 @@ local function restore_progress(self)
     if not state then return end
     self.level, self.xp, self.gold, self.essence = state.level, state.xp, state.gold, state.essence
     self.inventory, self.equipment = state.inventory, state.equipment
-    self.max_hp = 100 + Equipment.stats(self.equipment).max_hp
+    self.skill_points, self.skills = state.skill_points or 0, state.skills or {}
+    self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp
     self.hp = math.min(state.hp, self.max_hp)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
 end
@@ -65,7 +70,8 @@ local function update_hud(self, target)
         target_title = target_data and target_data.title or "",
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
-        inventory_count = #self.inventory, inventory_text = inventory_description(self)
+        inventory_count = #self.inventory, inventory_text = inventory_description(self),
+        skill_points = self.skill_points, unique_text = table.concat(Synergy.stats(self.equipment, self.skills).effects, "\n")
     })
 end
 
@@ -74,10 +80,12 @@ local function launch_attack(self, target)
     local projectile = factory.create("#projectile_factory",
         vmath.vector3(position.x, position.y + 12, position.z + 0.2), vmath.quat())
     if not projectile then return end
-    local stats = Equipment.stats(self.equipment)
+    local stats = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier)
+    local skill_stats = SkillTree.stats(self.skills)
+    local synergy = Synergy.stats(self.equipment, self.skills)
     msg.post(msg.url(nil, projectile, "projectile"), "launch", {
         target = target.url, target_x = target.data.x, target_y = target.data.y,
-        damage = BASE_ATTACK + stats.attack, speed = PROJECTILE_SPEED, visual = "magic_bolt"
+        damage = math.floor((BASE_ATTACK + stats.attack) * skill_stats.damage_multiplier * synergy.damage_multiplier), speed = PROJECTILE_SPEED, visual = "magic_bolt"
     })
 end
 
@@ -98,8 +106,8 @@ local function spawn_reward(self, message)
 end
 
 local function refresh_equipment(self, previous_max)
-    local stats = Equipment.stats(self.equipment)
-    self.max_hp = 100 + stats.max_hp
+    local stats = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier)
+    self.max_hp = 100 + stats.max_hp + Synergy.stats(self.equipment, self.skills).max_hp
     if previous_max and self.max_hp > previous_max then
         self.hp = math.min(self.max_hp, self.hp + self.max_hp - previous_max)
     else
@@ -114,6 +122,8 @@ function init(self)
     self.spawn_position = vmath.vector3(self.position.x, self.position.y, self.position.z)
     self.hp, self.max_hp = 100, 100
     self.level, self.xp, self.gold, self.essence = 1, 0, 0, 0
+    self.skill_points, self.skills = 0, {}
+    self.active_skill, self.skill_cooldown = "mana_surge", 0
     self.inventory, self.equipment = {}, {}
     self.selected_index = 1
     self.enemies = {}
@@ -128,6 +138,7 @@ end
 function update(self, dt)
     self.elapsed = self.elapsed + dt
     self.attack_timer = math.max(0, self.attack_timer - dt)
+    self.skill_cooldown = math.max(0, self.skill_cooldown - dt)
     self.invulnerable = math.max(0, self.invulnerable - dt)
     self.hud_timer = self.hud_timer - dt
 
@@ -165,7 +176,10 @@ function update(self, dt)
     local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
     if target and self.attack_timer <= 0 then
         launch_attack(self, target)
-        local haste = Equipment.stats(self.equipment).haste
+        local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier)
+        local skills = SkillTree.stats(self.skills)
+        local synergy = Synergy.stats(self.equipment, self.skills)
+        local haste = math.min(30, gear.haste + skills.haste + synergy.haste)
         self.attack_timer = ATTACK_COOLDOWN * (1 - haste / 100)
     end
     if self.hud_timer <= 0 then update_hud(self, target); self.hud_timer = 0.18 end
@@ -192,14 +206,15 @@ function on_message(self, message_id, message, sender)
         self.xp, self.level, gained = Progression.add_xp(self.xp, self.level, message.xp or 0)
         self.gold = self.gold + (message.gold or 0)
         self.essence = self.essence + (message.essence or 0)
-        if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15) end
+        if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15); self.skill_points = self.skill_points + gained end
         if message.item_id then
             local item = {
                 id = message.item_id, name = message.item_name, slot = message.item_slot,
                 icon = message.icon, rarity = message.rarity, rarity_name = message.rarity_name,
                 level = message.item_level or 1, attack = message.item_attack or 0,
                 defense = message.item_defense or 0, max_hp = message.item_max_hp or 0,
-                haste = message.item_haste or 0, affixes = message.affixes or ""
+                haste = message.item_haste or 0, affixes = message.affixes or {},
+                unique_effect = message.unique_effect, unique_name = message.unique_name
             }
             local added
             self.inventory, added = Inventory.add(self.inventory, item)
@@ -221,8 +236,46 @@ function on_message(self, message_id, message, sender)
             print("Предмет экипирован.")
             update_hud(self, nil)
         end
+    elseif message_id == hash("skill_unlock_next") then
+        local order = { "arcane_focus", "quick_cast", "ward", "mana_surge", "frost_nova", "starfire", "relic_bond" }
+        for _, id in ipairs(order) do
+            local updated, points, ok = SkillTree.unlock(self.skills, self.skill_points, id)
+            if ok then
+                self.skills, self.skill_points = updated, points
+                if id == "mana_surge" or id == "frost_nova" or id == "starfire" then self.active_skill = id end
+                print("Навык открыт: " .. SkillTree.nodes[id].name)
+                break
+            end
+        end
+        save_progress(self); update_hud(self, nil)
+    elseif message_id == hash("skill_cast") then
+        if self.skill_cooldown <= 0 then
+            local skill_id = self.active_skill
+            if skill_id ~= "frost_nova" and skill_id ~= "starfire" then skill_id = "mana_surge" end
+            local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier)
+            local passive = SkillTree.stats(self.skills)
+            local synergy = Synergy.stats(self.equipment, self.skills)
+            local skill = SkillTree.cast(self.skills, skill_id, math.floor((BASE_ATTACK + gear.attack) * passive.damage_multiplier * synergy.damage_multiplier))
+            if skill then
+                local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
+                if target then msg.post(target.url, "take_damage", { amount = math.floor(skill.damage) })
+                    if skill.effect == "slow" then msg.post(target.url, "apply_slow", { duration = 3.0, factor = 0.55 }) end; self.skill_cooldown = skill.cooldown end
+            end
+        end
+    elseif message_id == hash("item_upgrade") then
+        local item = self.inventory[self.selected_index]
+        local updated, gold, essence, ok = Crafting.upgrade(item, self.gold, self.essence)
+        if ok then self.inventory[self.selected_index] = updated; self.gold, self.essence = gold, essence; save_progress(self); update_hud(self, nil) end
+    elseif message_id == hash("item_salvage") then
+        local item = self.inventory[self.selected_index]
+        local reward, ok = Crafting.salvage(item)
+        if ok then table.remove(self.inventory, self.selected_index); self.gold = self.gold + reward.gold; self.essence = self.essence + reward.essence; self.selected_index = math.max(1, math.min(self.selected_index, #self.inventory)); save_progress(self); update_hud(self, nil) end
+    elseif message_id == hash("item_reforge") then
+        local item = self.inventory[self.selected_index]
+        local updated, essence, ok = Crafting.reforge(item, math.floor(self.elapsed * 100000) + self.level, self.essence)
+        if ok then self.inventory[self.selected_index] = updated; self.essence = essence; save_progress(self); update_hud(self, nil) end
     elseif message_id == hash("take_damage") and not self.dead and self.invulnerable <= 0 then
-        local defense = Equipment.stats(self.equipment).defense
+        local defense = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier).defense + SkillTree.stats(self.skills).defense + Synergy.stats(self.equipment, self.skills).defense
         local incoming = math.max(1, (message.amount or 0) - defense)
         self.hp = math.max(0, self.hp - incoming)
         self.invulnerable = 0.42

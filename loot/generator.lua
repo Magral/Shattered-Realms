@@ -47,6 +47,28 @@ function Generator.generate(seed, level)
         item[affix.stat] = item[affix.stat] + amount
         item.affixes[#item.affixes + 1] = { id = affix.id, name = affix.name, stat = affix.stat, value = amount }
     end
+    if rarity.id == "epic" or rarity.id == "legendary" or rarity.id == "mythic" then
+        local chance = rarity.id == "epic" and 0.12 or (rarity.id == "legendary" and 0.35 or 0.70)
+        if rng:next_float() < chance then
+            local eligible = {}
+            for _, effect in ipairs(Data.unique_effects) do
+                if (effect.min_rarity == "epic" and rarity.id ~= "common")
+                    or (effect.min_rarity == "legendary" and (rarity.id == "legendary" or rarity.id == "mythic"))
+                    or (effect.min_rarity == "mythic" and rarity.id == "mythic") then
+                    eligible[#eligible + 1] = effect
+                end
+            end
+            if #eligible > 0 then
+                local total = 0
+                for _, effect in ipairs(eligible) do total = total + effect.weight end
+                local roll = rng:integer(1, total)
+                for _, effect in ipairs(eligible) do
+                    roll = roll - effect.weight
+                    if roll <= 0 then item.unique_effect = effect.id; item.unique_name = effect.name; break end
+                end
+            end
+        end
+    end
     return item
 end
 
