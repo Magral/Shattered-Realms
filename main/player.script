@@ -322,7 +322,6 @@ function update(self, dt)
                         if r.kind=="boss" then
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
                             self.ritual_effect=Rituals.advance(self.ritual_effect,"boss")
-                            save_progress(self)
                         end
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
