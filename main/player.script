@@ -192,6 +192,7 @@ function init(self)
     self.elapsed, self.hud_timer = 0, 0
     self.dead, self.respawn_timer = false, 0
     self.dungeon_claims = {}
+    self.cleared_rooms={}
     self.dungeon_graph = Dungeon.generate(73421,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
@@ -211,6 +212,9 @@ function update(self, dt)
         if self.respawn_timer <= 0 then
             self.dead = false
             self.in_dungeon = false
+            self.locked_room=nil
+            self.cleared_rooms={}
+            msg.post("/forest#forest_controller","dungeon_reset")
             self.trap_triggered = false
             self.hp = math.floor(self.max_hp * 0.6)
             self.position = vmath.vector3(self.spawn_position.x, self.spawn_position.y, self.spawn_position.z)
@@ -238,7 +242,10 @@ function update(self, dt)
         self.in_dungeon=true
         self.position.x,self.position.y=2000,0
     elseif self.in_dungeon then
-        if self.position.x<1980 and math.abs(self.position.y)<20 then
+        local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
+        if self.locked_room and (not cell or cell.owner~=self.locked_room) then
+            local old=go.get_position(); self.position.x,self.position.y=old.x,old.y
+        elseif self.position.x<1980 and math.abs(self.position.y)<20 then
             self.in_dungeon=false
             self.position.x,self.position.y=190,0
         elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
@@ -248,8 +255,12 @@ function update(self, dt)
         for id,r in ipairs(self.dungeon_layout.rooms) do
             local x,y=Iso.to_screen(r.x,r.y,64,32)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
-                if r.kind=="treasure" then
-                    local reward=Session.claim(self.dungeon_claims,73421,1,id,"treasure",self.inventory,Inventory.CAPACITY)
+                if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
+                    self.locked_room=id
+                    msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
+                end
+                if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
+                    local reward=Session.claim(self.dungeon_claims,73421,1,id,r.kind,self.inventory,Inventory.CAPACITY)
                     if reward then
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
@@ -293,6 +304,8 @@ end
 function on_message(self, message_id, message, sender)
     if message_id == hash("move_input") then
         self.move_x, self.move_y = message.x or 0, message.y or 0
+    elseif message_id == hash("dungeon_defeated") then
+        if self.locked_room==message.room then self.cleared_rooms[message.room]=true; self.locked_room=nil end
     elseif message_id == hash("enemy_position") then
         self.enemies[sender] = {
             x = message.x, y = message.y, hp = message.hp, max_hp = message.max_hp,

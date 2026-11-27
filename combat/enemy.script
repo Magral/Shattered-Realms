@@ -3,6 +3,7 @@ local Data = require("combat.enemy_data")
 local AI = require("combat.enemy_ai")
 local Combat = require("combat.combat")
 local Rewards = require("combat.rewards")
+local Boss = require("combat.dungeon_boss")
 
 local function spawn_effect(self, position)
     local effect = factory.create("#effect_factory", position, vmath.quat())
@@ -23,6 +24,11 @@ local function spawn_spore(self, player_position)
 end
 
 local function defeat(self)
+    if not self.configured then return end
+    self.configured=false
+    if self.room then
+        msg.post("/player#player","dungeon_defeated",{room=self.room})
+    end
     local position = go.get_position()
     local reward = Rewards.roll(self.kind, self.seed)
     local item = reward.item
@@ -32,7 +38,7 @@ local function defeat(self)
             affixes[#affixes + 1] = affix.name .. " +" .. affix.value
         end
     end
-    msg.post("/player#player", "enemy_defeated", {
+    if not self.boss then msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
         xp = reward.xp, gold = reward.gold, essence = reward.essence,
         item_id = item and item.id or nil, item_name = item and item.name or nil,
@@ -44,6 +50,7 @@ local function defeat(self)
         unique_effect = item and item.unique_effect or nil, unique_name = item and item.unique_name or nil,
         unique_effects = item and item.unique_effects or nil, set_id = item and item.set_id or nil
     })
+    end
     msg.post("/player#player", "enemy_removed", {})
     spawn_effect(self, position)
     go.delete()
@@ -57,7 +64,18 @@ function on_message(self, message_id, message, sender)
     if message_id == hash("configure") then
         self.kind = message.kind
         self.seed = message.seed or 1
-        self.data = Data.get(self.kind)
+        self.data = {}
+        for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
+        self.room=message.room
+        self.boss=message.boss and Boss.new(1) or nil
+        if message.elite then
+            local e=Boss.elite(self.seed,1)
+            self.data.hp=math.floor(self.data.hp*e.hp_multiplier)
+            self.data.damage=math.floor(self.data.damage*e.damage_multiplier)
+            self.data.speed=self.data.speed*e.speed_multiplier
+            go.set_scale(1.35)
+        end
+        if self.boss then self.data.hp=self.boss.max_hp; go.set_scale(2) end
         self.hp = self.data.hp
         self.max_hp = self.data.hp
         self.attack_timer = 0.65
@@ -68,7 +86,7 @@ function on_message(self, message_id, message, sender)
         self.burn_timer, self.burn_damage, self.burn_tick = 0, 0, 0
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
-        sprite.play_flipbook("#sprite", hash(self.kind))
+        sprite.play_flipbook("#sprite", hash(self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -115,7 +133,27 @@ function update(self, dt)
     local dx, dy = hero.x - position.x, hero.y - position.y
     local distance = math.sqrt(dx * dx + dy * dy)
 
-    if distance <= self.data.aggro_range then
+    if self.boss then
+        self.boss.hp=self.hp
+        Boss.damage(self.boss,0)
+        if self.pending then
+            self.warning=self.warning-dt
+            if self.warning<=0 then
+                local a=self.pending
+                local hit= a.kind=="slam" and distance<85 or a.kind=="spore_ring" and distance>55 and distance<145 or a.kind=="void_burst" and (hero.x-self.aim.x)^2+(hero.y-self.aim.y)^2<65^2
+                if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor)}) end
+                self.pending=nil
+                sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
+            end
+        elseif distance<250 and self.attack_timer<=0 then
+            self.pending=Boss.attack(self.boss,1)
+            self.warning=self.pending.warning
+            self.attack_timer=self.pending.cooldown+self.warning
+            self.aim=hero
+            sprite.set_constant("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
+            spawn_effect(self,self.pending.kind=="void_burst" and hero or position)
+        end
+    elseif distance <= self.data.aggro_range then
         if self.kind == "thorn_wolf" and self.dash_timer <= 0 and self.dash_remaining <= 0
             and distance > self.data.attack_range and distance < 245 then
             self.dash_remaining = self.data.dash_duration

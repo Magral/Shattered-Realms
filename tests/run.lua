@@ -511,3 +511,28 @@ do
  assert(not S.claim(restored.dungeon_claims,1,1,2,"treasure",{},40))
  print("OK: геометрия 1000 подземелий и защита наград v3")
 end
+
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ for seed=1,1000 do
+    local g=D.generate(seed,seed%20+1)
+    local l=L.build(g)
+    local counts={}
+    for _,c in pairs(l.cells) do if c.owner then counts[c.owner]=(counts[c.owner] or 0)+1 end end
+    for id,r in ipairs(l.rooms) do assert(counts[id]==25,"пересечение комнат") end
+    local seen={}
+    local queue={l.cells["0:0"]}
+    seen["0:0"]=true
+    local i=1
+    while queue[i] do
+        local c=queue[i]; i=i+1
+        for _,d in ipairs({{1,0},{-1,0},{0,1},{0,-1}}) do
+            local k=(c.x+d[1])..":"..(c.y+d[2])
+            if l.cells[k] and not seen[k] then seen[k]=true; queue[#queue+1]=l.cells[k] end
+        end
+    end
+    for k in pairs(l.cells) do assert(seen[k],"разрыв коридора") end
+ end
+ print("OK: 1000 планировок, непересечение комнат и связность всех клеток")
+end

@@ -21,14 +21,16 @@ local function spawn_enemy(self, data)
     local instance = factory.create("#enemy_factory", position, vmath.quat())
     if instance then
         msg.post(msg.url(nil, instance, "enemy"), "configure", {
-            kind = data.kind, seed = data.seed
+            kind = data.kind, seed = data.seed, room=data.room, elite=data.elite, boss=data.boss
         })
         self.enemy_count = self.enemy_count + 1
+        return instance
     end
 end
 
 function init(self)
     self.spawned = 0
+    self.active_rooms={}
     self.enemy_count = 0
     local map = Forest.generate(WORLD_SEED, 15, 15)
     for _, tile in ipairs(map.tiles) do
@@ -40,6 +42,8 @@ function init(self)
     spawn_sprite(self,"forest_ruin",224,0,-0.5)
     local graph=Dungeon.generate(WORLD_SEED,1)
     local layout=Layout.build(graph)
+    self.layout=layout
+    self.graph=graph
     for _,cell in pairs(layout.cells) do
         local x,y=Iso.to_screen(cell.x,cell.y,64,32)
         spawn_sprite(self,"forest_path",2000+x,y,-10)
@@ -54,4 +58,19 @@ function init(self)
     for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end
     print(string.format("Лес seed=%d: %d клеток, %d объектов, противников: %d",
         map.seed, #map.tiles, #map.props, self.enemy_count))
+end
+
+function on_message(self,id,message)
+    if id==hash("dungeon_enter_room") then
+        local room=message.room
+        if self.active_rooms[room] then return end
+        local r=self.layout.rooms[room]
+        if not r then return end
+        local x,y=Iso.to_screen(r.x,r.y,64,32)
+        local instance=spawn_enemy(self,{x=2000+x+25,y=y,kind="forest_slime",seed=self.graph.rooms[room].seed,room=room,elite=r.kind=="elite",boss=r.kind=="boss"})
+        if instance then self.active_rooms[room]=instance end
+    elseif id==hash("dungeon_reset") then
+        for _,instance in pairs(self.active_rooms) do if go.exists(instance) then go.delete(instance) end end
+        self.active_rooms={}
+    end
 end
