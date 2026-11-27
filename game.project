@@ -4,7 +4,7 @@ version = 0.1.0
 write_log = 1
 
 [bootstrap]
-main_collection = /main/a.collection 
+main_collection = /main/a.collectionc
 
 [display]
 width = 960
@@ -12,7 +12,7 @@ height = 540
 high_dpi = 1
 
 [input]
-game_binding = /input/game.input_binding
+game_binding = /input/game.input_bindingc
 
 [physics]
 type = 2D
