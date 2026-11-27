@@ -12,12 +12,17 @@ function T.run()
     assert(g.biome.id==again.biome.id and g.curse.id==again.curse.id)
     seen[g.biome.id]=true
     local stats=E.boss_stats(g)
+    assert(B.attack(B.new(g.depth,g.biome.attack),g.depth).kind==g.biome.attack)
+    local claims={}
+    local Session=require("world.dungeon_session")
+    assert(Session.claim(claims,g.seed,g.depth,g.boss,"boss",{},40))
+    assert(not Session.claim(claims,g.seed,g.depth,g.boss,"boss",{},40))
     local reward=E.scale_reward(R.boss(g.seed,g.depth),g)
     assert(reward.gold>=60+15*g.depth)
     for i,build in ipairs(builds) do
         local s=Spec.stats(build)
         local hp=100+s.max_hp
-        local boss=B.new(g.depth); boss.hp=stats.hp; boss.max_hp=stats.hp
+        local boss=B.new(g.depth,g.biome.attack); boss.hp=stats.hp; boss.max_hp=stats.hp
         local damage=math.floor((16+8*s.gear_multiplier)*s.damage_multiplier)
         local turn=0
         while hp>0 and boss.hp>0 and turn<100 do
