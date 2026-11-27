@@ -1,0 +1,5 @@
+script: "/main/hud.gui_script"
+textures {
+  name: "controls"
+  texture: "/assets/controls.atlas"
+}

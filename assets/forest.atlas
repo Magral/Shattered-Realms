@@ -1,0 +1,168 @@
+margin: 2
+inner_padding: 2
+extrude_borders: 1
+images {
+  image: "/assets/forest_grass_a.png"
+}
+images {
+  image: "/assets/forest_grass_b.png"
+}
+images {
+  image: "/assets/forest_moss.png"
+}
+images {
+  image: "/assets/forest_path.png"
+}
+images {
+  image: "/assets/forest_mound.png"
+}
+images {
+  image: "/assets/forest_oak.png"
+}
+images {
+  image: "/assets/forest_pine.png"
+}
+images {
+  image: "/assets/forest_birch.png"
+}
+images {
+  image: "/assets/forest_bush.png"
+}
+images {
+  image: "/assets/forest_rock.png"
+}
+images {
+  image: "/assets/forest_stump.png"
+}
+images {
+  image: "/assets/forest_flower.png"
+}
+images {
+  image: "/assets/forest_mushroom.png"
+}
+images {
+  image: "/assets/forest_log.png"
+}
+images {
+  image: "/assets/forest_ruin.png"
+}
+animations {
+  id: "forest_grass_a"
+  images {
+    image: "/assets/forest_grass_a.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_grass_b"
+  images {
+    image: "/assets/forest_grass_b.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_moss"
+  images {
+    image: "/assets/forest_moss.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_path"
+  images {
+    image: "/assets/forest_path.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_mound"
+  images {
+    image: "/assets/forest_mound.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_oak"
+  images {
+    image: "/assets/forest_oak.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_pine"
+  images {
+    image: "/assets/forest_pine.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_birch"
+  images {
+    image: "/assets/forest_birch.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_bush"
+  images {
+    image: "/assets/forest_bush.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_rock"
+  images {
+    image: "/assets/forest_rock.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_stump"
+  images {
+    image: "/assets/forest_stump.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_flower"
+  images {
+    image: "/assets/forest_flower.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_mushroom"
+  images {
+    image: "/assets/forest_mushroom.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_log"
+  images {
+    image: "/assets/forest_log.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "forest_ruin"
+  images {
+    image: "/assets/forest_ruin.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}

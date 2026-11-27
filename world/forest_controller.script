@@ -1,0 +1,25 @@
+-- Создаёт процедурную лесную поляну из настоящих Defold game object instances.
+local Forest = require("world.forest_generator")
+local WORLD_SEED = 73421
+
+local function spawn_sprite(self, animation, x, y, z)
+    local instance = factory.create("#prop_factory",
+        vmath.vector3(x, y, z or -10), vmath.quat())
+    if instance then
+        sprite.play_flipbook(msg.url(nil, instance, "sprite"), hash(animation))
+        self.spawned = self.spawned + 1
+    end
+end
+
+function init(self)
+    self.spawned = 0
+    local map = Forest.generate(WORLD_SEED, 15, 15)
+    for _, tile in ipairs(map.tiles) do
+        spawn_sprite(self, tile.animation, tile.x, tile.y, -10)
+    end
+    for _, prop in ipairs(map.props) do
+        spawn_sprite(self, prop.animation, prop.x, prop.y, prop.z)
+    end
+    print(string.format("Shattered Realms: лес seed=%d, клеток=%d, объектов=%d",
+        map.seed, #map.tiles, #map.props))
+end

@@ -1,0 +1,25 @@
+margin: 2
+inner_padding: 2
+extrude_borders: 1
+images {
+  image: "/assets/joystick_base.png"
+}
+images {
+  image: "/assets/joystick_knob.png"
+}
+animations {
+  id: "joystick_base"
+  images {
+    image: "/assets/joystick_base.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}
+animations {
+  id: "joystick_knob"
+  images {
+    image: "/assets/joystick_knob.png"
+  }
+  playback: PLAYBACK_NONE
+  fps: 1
+}

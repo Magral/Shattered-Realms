@@ -1,0 +1,4 @@
+tile_set: "/assets/forest.atlas"
+default_animation: "forest_grass_a"
+material: "/builtins/materials/sprite.material"
+blend_mode: BLEND_MODE_ALPHA
