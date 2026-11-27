@@ -2,6 +2,8 @@
 local Inventory = require("loot.inventory")
 local Equipment = require("loot.equipment")
 local SkillTree = require("progression.skill_tree")
+local Specializations = require("progression.specializations")
+local Synergy = require("loot.synergy")
 local Save = {}
 Save.VERSION = 3
 local function copy_item(item)
@@ -22,7 +24,17 @@ local function copy_item(item)
         defense = math.max(0, math.floor(tonumber(item.defense) or 0)),
         max_hp = math.max(0, math.floor(tonumber(item.max_hp) or 0)),
         haste = math.max(0, math.floor(tonumber(item.haste) or 0)),
-        affixes = affixes, unique_effect = item.unique_effect, unique_name = item.unique_name
+        affixes = affixes, set_id = item.set_id, unique_effect = item.unique_effect, unique_name = item.unique_name,
+        unique_effects = (function()
+            local effects = {}
+            for i, effect in ipairs(item.unique_effects or {}) do
+                if type(effect) == "table" and type(effect.id) == "string" then
+                    effects[#effects + 1] = { id = effect.id, name = effect.name or effect.id }
+                end
+            end
+            if #effects == 0 and item.unique_effect then effects[1] = { id = item.unique_effect, name = item.unique_name or item.unique_effect } end
+            return effects
+        end)()
     }
 end
 function Save.pack(state)
@@ -32,6 +44,7 @@ function Save.pack(state)
         essence = math.max(0, math.floor(state.essence or 0)), hp = math.max(1, math.floor(state.hp or 100)),
         skill_points = math.max(0, math.floor(state.skill_points or 0)),
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
+        specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
         active_skill = state.active_skill or "mana_surge",
         inventory = {}, equipment = {}
     }
@@ -50,7 +63,11 @@ function Save.unpack(data)
     local state = Save.pack(data)
     local active = data.active_skill
     if active and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
-    state.hp = math.min(state.hp, 100 + Equipment.stats(state.equipment).max_hp)
+    local skill_stats = SkillTree.stats(state.skills)
+    local spec_stats = Specializations.stats(state.specializations)
+    local synergy = Synergy.stats(state.equipment, state.skills)
+    state.hp = math.min(state.hp, 100 + Equipment.stats(state.equipment,
+        skill_stats.gear_multiplier * spec_stats.gear_multiplier).max_hp + spec_stats.max_hp + synergy.max_hp)
     return state
 end
 return Save

@@ -8,10 +8,12 @@ Tree.nodes = {
     mana_surge = { name = "Всплеск маны", kind = "active", cost = 2, max_rank = 1, requires = "arcane_focus", description = "Усиленный магический импульс", position = 4 },
     frost_nova = { name = "Ледяная звезда", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Мощный импульс с ослаблением врага", position = 5 },
     starfire = { name = "Звёздный огонь", kind = "active", cost = 2, max_rank = 1, requires = "mana_surge", description = "Критический всплеск урона", position = 6 },
+    ember_lance = { name = "Пылающее копьё", kind = "active", cost = 3, max_rank = 1, requires = "mana_surge", description = "Урон и периодическое горение", position = 8 },
+    void_orb = { name = "Сфера пустоты", kind = "active", cost = 3, max_rank = 1, requires = "mana_surge", description = "Тяжёлый удар и ослабление цели", position = 9 },
     relic_bond = { name = "Связь с реликвией", kind = "passive", cost = 2, max_rank = 3, requires = "ward", description = "+5% силы экипировки за ранг", position = 7 }
 }
 Tree.evolutions = {
-    mana_surge = { "frost_nova", "starfire" }
+    mana_surge = { "frost_nova", "starfire", "ember_lance", "void_orb" }
 }
 local function copy(source)
     local out = {}
@@ -58,6 +60,8 @@ function Tree.cast(ranks, skill_id, base_damage)
     if skill_id == "mana_surge" then return { damage = damage * 2.2, cooldown = 8, effect = "surge" } end
     if skill_id == "frost_nova" then return { damage = damage * 2.8, cooldown = 12, effect = "slow" } end
     if skill_id == "starfire" then return { damage = damage * 3.6, cooldown = 15, effect = "critical" } end
+    if skill_id == "ember_lance" then return { damage = damage * 2.7, cooldown = 10, effect = "burn" } end
+    if skill_id == "void_orb" then return { damage = damage * 4.0, cooldown = 18, effect = "weaken" } end
     return nil, "not_active"
 end
 function Tree.can_unlock(ranks, points, id)

@@ -336,3 +336,111 @@ assert(selected_save.version == 3 and selected_restore.active_skill == "frost_no
 assert(SaveData.unpack({ version = 2, level = 2, inventory = {}, equipment = {} }) ~= nil,
     "формат сохранения версии 2 должен мигрировать в версию 3")
 print("OK: интерактивные узлы и эволюции, предпросмотр мастерской, сравнение, адаптивные экраны и сохранение активного заклинания")
+
+-- Этап 6: специализации, таланты, новые эволюции, комплекты и многосвойственная добыча.
+local Specializations = require("progression.specializations")
+local Talents = require("progression.talents")
+local Synergy = require("loot.synergy")
+
+local branches = { arcane_path = 1, survival_path = 2, relic_path = 1, summoner_path = 2 }
+assert(Specializations.validate(branches), "четыре ветви специализации должны принимать корректные ранги")
+local branch_stats = Specializations.stats(branches)
+assert(near(branch_stats.damage_multiplier, 1.04)
+    and branch_stats.max_hp == 20 and branch_stats.defense == 2
+    and near(branch_stats.gear_multiplier, 1.05)
+    and near(branch_stats.summon_damage, 0.30)
+    and near(branch_stats.summon_interval, 3.8),
+    "пассивные таланты ветвей должны соответствовать таблице баланса")
+
+local advanced = Specializations.stats({ arcane_path = 1, arcane_mastery = 2,
+    survival_path = 1, survival_instinct = 2, relic_path = 1, relic_resonance = 2,
+    summoner_path = 1, familiar_pack = 2 })
+assert(near(advanced.damage_multiplier, 1.10) and advanced.max_hp == 20
+    and advanced.defense == 3 and near(advanced.gear_multiplier, 1.13)
+    and near(advanced.summon_damage, 0.35) and near(advanced.summon_interval, 3.65),
+    "углублённые таланты должны корректно усиливать каждую специализацию")
+assert(not Specializations.validate({ arcane_mastery = 1 }),
+    "углублённый талант не должен сохраняться без базовой специализации")
+
+local derived = Talents.calculate(branches)
+assert(near(derived.spell_power, 0.04) and derived.vitality == 20
+    and derived.armor == 2 and near(derived.relic_power, 0.05)
+    and near(derived.familiar_power, 0.30),
+    "расчёт производных талантов должен совпадать с бонусами специализаций")
+local new_branches, points_left, branch_ok = Specializations.unlock({}, 4, "summoner_path")
+assert(branch_ok and new_branches.summoner_path == 1 and points_left == 2,
+    "открытие специализации должно списывать ровно два очка")
+assert(not select(3, Specializations.unlock(new_branches, 1, "summoner_path")),
+    "нельзя повышать специализацию без достаточного количества очков")
+assert(Specializations.respec_cost(1) == 125 and Specializations.respec_cost(10) == 350,
+    "цена сброса должна масштабироваться с уровнем персонажа")
+
+local evolutions = { arcane_focus = 1, mana_surge = 1, ember_lance = 1, void_orb = 1 }
+local ember = SkillTree.cast(evolutions, "ember_lance", 20)
+local void = SkillTree.cast(evolutions, "void_orb", 20)
+assert(near(ember.damage, 54) and ember.cooldown == 10 and ember.effect == "burn",
+    "Пылающее копьё должно наносить 270% урона с периодическим горением")
+assert(near(void.damage, 80) and void.cooldown == 18 and void.effect == "weaken",
+    "Сфера пустоты должна наносить 400% урона и ослаблять цель")
+assert(#SkillTree.evolutions.mana_surge == 4,
+    "базовое заклинание должно иметь четыре альтернативные эволюции")
+
+local set_bonus = Synergy.stats({
+    weapon = { set_id = "forest_warden" },
+    armor = { set_id = "forest_warden" }
+}, {})
+assert(set_bonus.defense == 4 and #set_bonus.effects == 1,
+    "две части комплекта Стража чащи должны давать +4 защиты")
+local spore_set = Synergy.stats({
+    weapon = { set_id = "spore_coven" },
+    armor = { set_id = "spore_coven" }
+}, {})
+assert(spore_set.max_hp == 15, "две части Ковена спор должны давать +15 здоровья")
+local star_set = Synergy.stats({
+    weapon = { set_id = "starweave" },
+    accessory = { set_id = "starweave" }
+}, {})
+assert(star_set.haste == 4, "две части Звёздного плетения должны давать +4% скорости атаки")
+
+local legendary_item
+for seed = 1, 12000 do
+    local candidate = ItemGenerator.generate(seed * 7919, 8)
+    if candidate.rarity == "legendary" and #(candidate.unique_effects or {}) == 2 then
+        legendary_item = candidate
+        break
+    end
+end
+assert(legendary_item, "генератор должен создавать легендарные предметы с двумя уникальными свойствами")
+assert(legendary_item.set_id and legendary_item.unique_effect == legendary_item.unique_effects[1].id,
+    "легендарный предмет должен сохранять принадлежность комплекту и совместимость со старым полем уникального эффекта")
+local unique_seen = {}
+for _, effect in ipairs(legendary_item.unique_effects) do
+    assert(not unique_seen[effect.id], "уникальные свойства не должны повторяться на одном предмете")
+    unique_seen[effect.id] = true
+end
+local mythic_item
+for seed = 1, 20000 do
+    local candidate = ItemGenerator.generate(seed * 3571, 10)
+    if candidate.rarity == "mythic" and #(candidate.unique_effects or {}) == 3 then mythic_item = candidate; break end
+end
+assert(mythic_item, "мифические предметы должны уметь получать три уникальных свойства")
+
+local legacy_v3 = SaveData.unpack({ version = 3, level = 3, gold = 40, essence = 2,
+    inventory = {}, equipment = {}, skills = {}, skill_points = 0 })
+assert(legacy_v3 and legacy_v3.specializations and next(legacy_v3.specializations) == nil,
+    "старое сохранение версии 3 без специализаций должно загружаться без потери прогресса")
+local expanded_save = SaveData.pack({ level = 8, xp = 5, gold = 900, essence = 12, hp = 110,
+    skill_points = 2, skills = evolutions, specializations = branches, active_skill = "ember_lance",
+    inventory = { legendary_item }, equipment = { weapon = legendary_item } })
+local expanded_restore = SaveData.unpack(expanded_save)
+assert(expanded_save.version == 3 and expanded_restore.active_skill == "ember_lance"
+    and expanded_restore.specializations.summoner_path == 2,
+    "расширенное сохранение должно оставаться версии 3 и восстанавливать выбранную эволюцию и специализации")
+local restored_item = expanded_restore.inventory[1]
+assert(restored_item.set_id == legendary_item.set_id
+    and #restored_item.unique_effects == 2
+    and restored_item.unique_effects[2].id == legendary_item.unique_effects[2].id,
+    "сохранение должно восстанавливать комплект и все уникальные свойства предмета")
+local spent = SkillTree.points_spent(evolutions) + Specializations.points_spent(branches)
+assert(spent == 21, "возврат очков при сбросе должен учитывать ранги и стоимость обеих систем")
+print("OK: специализации и таланты, четыре эволюции, комплекты, легендарные свойства, сброс и совместимость сохранений v3")

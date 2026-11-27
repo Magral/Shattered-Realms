@@ -1,12 +1,12 @@
 -- База предметов: типы экипировки и диапазоны базовых характеристик.
 local Data = {
     bases = {
-        apprentice_wand = { name = "Ученический жезл", slot = "weapon", icon = "item_wand", attack = {2, 4}, defense = {0, 0}, max_hp = {0, 2}, haste = {0, 1} },
-        thornwood_staff = { name = "Посох терновника", slot = "weapon", icon = "item_wand", attack = {3, 5}, defense = {0, 0}, max_hp = {0, 0}, haste = {0, 0} },
-        forest_leather = { name = "Лесной кожаный доспех", slot = "armor", icon = "item_armor", attack = {0, 1}, defense = {1, 3}, max_hp = {2, 5}, haste = {0, 0} },
-        mossweave_robe = { name = "Мантия мшистой пряжи", slot = "armor", icon = "item_armor", attack = {0, 0}, defense = {2, 4}, max_hp = {4, 7}, haste = {0, 1} },
-        emerald_ring = { name = "Кольцо изумрудной чащи", slot = "accessory", icon = "item_ring", attack = {1, 2}, defense = {0, 1}, max_hp = {2, 4}, haste = {0, 1} },
-        spore_amulet = { name = "Амулет спорового света", slot = "accessory", icon = "item_ring", attack = {0, 1}, defense = {1, 2}, max_hp = {4, 8}, haste = {0, 0} }
+        apprentice_wand = { name = "Ученический жезл", slot = "weapon", icon = "item_wand", set_id = "forest_warden", attack = {2, 4}, defense = {0, 0}, max_hp = {0, 2}, haste = {0, 1} },
+        thornwood_staff = { name = "Посох терновника", slot = "weapon", icon = "item_wand", set_id = "spore_coven", attack = {3, 5}, defense = {0, 0}, max_hp = {0, 0}, haste = {0, 0} },
+        forest_leather = { name = "Лесной кожаный доспех", slot = "armor", icon = "item_armor", set_id = "forest_warden", attack = {0, 1}, defense = {1, 3}, max_hp = {2, 5}, haste = {0, 0} },
+        mossweave_robe = { name = "Мантия мшистой пряжи", slot = "armor", icon = "item_armor", set_id = "spore_coven", attack = {0, 0}, defense = {2, 4}, max_hp = {4, 7}, haste = {0, 1} },
+        emerald_ring = { name = "Кольцо изумрудной чащи", slot = "accessory", icon = "item_ring", set_id = "starweave", attack = {1, 2}, defense = {0, 1}, max_hp = {2, 4}, haste = {0, 1} },
+        spore_amulet = { name = "Амулет спорового света", slot = "accessory", icon = "item_ring", set_id = "starweave", attack = {0, 1}, defense = {1, 2}, max_hp = {4, 8}, haste = {0, 0} }
     },
     rarities = {
         { id = "common", name = "Обычный", weight = 55, multiplier = 1.00, affixes = 0 },
@@ -19,7 +19,10 @@ local Data = {
     unique_effects = {
         { id = "forest_echo", name = "Эхо чащи", min_rarity = "epic", weight = 45 },
         { id = "spore_heart", name = "Сердце спор", min_rarity = "legendary", weight = 35 },
-        { id = "starfall", name = "Звездопад", min_rarity = "mythic", weight = 20 }
+        { id = "starfall", name = "Звездопад", min_rarity = "mythic", weight = 20 },
+        { id = "ember_soul", name = "Пылающая душа", min_rarity = "legendary", weight = 25 },
+        { id = "void_tether", name = "Узы пустоты", min_rarity = "legendary", weight = 20 },
+        { id = "ancient_bark", name = "Древняя кора", min_rarity = "legendary", weight = 20 }
     },
     affixes = {
         { id = "focus", name = "Сосредоточения", stat = "attack", min = 1, max = 3 },

@@ -48,24 +48,32 @@ function Generator.generate(seed, level)
         item.affixes[#item.affixes + 1] = { id = affix.id, name = affix.name, stat = affix.stat, value = amount }
     end
     if rarity.id == "epic" or rarity.id == "legendary" or rarity.id == "mythic" then
-        local chance = rarity.id == "epic" and 0.12 or (rarity.id == "legendary" and 0.35 or 0.70)
+        local chance = rarity.id == "epic" and 0.12 or (rarity.id == "legendary" and 0.45 or 0.75)
         if rng:next_float() < chance then
+            local rarity_rank = { common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5, mythic = 6 }
             local eligible = {}
             for _, effect in ipairs(Data.unique_effects) do
-                if (effect.min_rarity == "epic" and rarity.id ~= "common")
-                    or (effect.min_rarity == "legendary" and (rarity.id == "legendary" or rarity.id == "mythic"))
-                    or (effect.min_rarity == "mythic" and rarity.id == "mythic") then
-                    eligible[#eligible + 1] = effect
-                end
+                if rarity_rank[rarity.id] >= rarity_rank[effect.min_rarity] then eligible[#eligible + 1] = effect end
             end
-            if #eligible > 0 then
+            item.unique_effects = {}
+            local effect_count = rarity.id == "epic" and 1 or (rarity.id == "legendary" and 2 or 3)
+            for pick = 1, effect_count do
+                if #eligible == 0 then break end
                 local total = 0
                 for _, effect in ipairs(eligible) do total = total + effect.weight end
                 local roll = rng:integer(1, total)
-                for _, effect in ipairs(eligible) do
+                for index, effect in ipairs(eligible) do
                     roll = roll - effect.weight
-                    if roll <= 0 then item.unique_effect = effect.id; item.unique_name = effect.name; break end
+                    if roll <= 0 then
+                        item.unique_effects[#item.unique_effects + 1] = { id = effect.id, name = effect.name }
+                        table.remove(eligible, index)
+                        break
+                    end
                 end
+            end
+            if item.unique_effects[1] then
+                item.unique_effect = item.unique_effects[1].id
+                item.unique_name = item.unique_effects[1].name
             end
         end
     end

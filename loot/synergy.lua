@@ -3,15 +3,25 @@ local Synergy = {}
 function Synergy.stats(equipment, ranks)
     equipment, ranks = equipment or {}, ranks or {}
     local out = { attack = 0, defense = 0, max_hp = 0, haste = 0, damage_multiplier = 1, effects = {} }
-    local count = 0
+    local count, sets = 0, {}
     for _, item in pairs(equipment) do
         if item then
             count = count + 1
-            if item.unique_effect == "forest_echo" then out.damage_multiplier = out.damage_multiplier * 1.08; out.effects[#out.effects + 1] = "Эхо чащи: +8% урона" end
-            if item.unique_effect == "spore_heart" then out.max_hp = out.max_hp + 12; out.effects[#out.effects + 1] = "Сердце спор: +12 здоровья" end
-            if item.unique_effect == "starfall" then out.haste = out.haste + 5; out.effects[#out.effects + 1] = "Звездопад: +5% скорости атаки" end
+            if item.set_id then sets[item.set_id] = (sets[item.set_id] or 0) + 1 end
+            local effects = item.unique_effects or (item.unique_effect and {{id=item.unique_effect,name=item.unique_name}} or {})
+            for _, unique in ipairs(effects) do
+                if unique.id == "forest_echo" then out.damage_multiplier = out.damage_multiplier * 1.08; out.effects[#out.effects + 1] = "Эхо чащи: +8% урона" end
+                if unique.id == "spore_heart" then out.max_hp = out.max_hp + 12; out.effects[#out.effects + 1] = "Сердце спор: +12 здоровья" end
+                if unique.id == "starfall" then out.haste = out.haste + 5; out.effects[#out.effects + 1] = "Звездопад: +5% скорости атаки" end
+                if unique.id == "ember_soul" then out.damage_multiplier = out.damage_multiplier * 1.06; out.effects[#out.effects + 1] = "Пылающая душа: +6% урона" end
+                if unique.id == "void_tether" then out.attack = out.attack + 4; out.effects[#out.effects + 1] = "Узы пустоты: +4 атаки" end
+                if unique.id == "ancient_bark" then out.defense = out.defense + 4; out.max_hp = out.max_hp + 8; out.effects[#out.effects + 1] = "Древняя кора: +4 защиты и +8 здоровья" end
+            end
         end
     end
+    if (sets.forest_warden or 0) >= 2 then out.defense = out.defense + 4; out.effects[#out.effects + 1] = "Страж чащи (2): +4 защиты" end
+    if (sets.spore_coven or 0) >= 2 then out.max_hp = out.max_hp + 15; out.effects[#out.effects + 1] = "Ковен спор (2): +15 здоровья" end
+    if (sets.starweave or 0) >= 2 then out.haste = out.haste + 4; out.effects[#out.effects + 1] = "Звёздное плетение (2): +4% скорости атаки" end
     if count >= 2 and (ranks.arcane_focus or 0) > 0 then
         out.damage_multiplier = out.damage_multiplier * 1.10
         out.effects[#out.effects + 1] = "Арканический комплект: +10% урона"

@@ -1,6 +1,7 @@
 -- Адаптивный RPG-интерфейс: сумка, дерево навыков, герой и мастерская.
 local SkillTree = require("progression.skill_tree")
 local Layout = require("ui.layout")
+local Specializations = require("progression.specializations")
 local function clamp(v, lo, hi) return math.max(lo, math.min(hi, v)) end
 local function box(x, y, w, h, z, color)
     local n = gui.new_box_node(vmath.vector3(x, y, z), vmath.vector3(w, h, 0))
@@ -87,15 +88,16 @@ local function place_nodes(self)
     put_button(self, "forge_reforge", self.panel_x, self.panel_y - self.panel_h * 0.5 + 24, math.min(190, self.panel_w - 30), 34)
     gui.set_position(self.skill_detail, vmath.vector3(left + 18, self.panel_y - self.panel_h * 0.5 + (layout.compact and 78 or 88), 5))
     put_button(self, "skill_unlock", self.panel_x - math.min(92, self.panel_w * 0.22), self.panel_y - self.panel_h * 0.5 + (layout.compact and 28 or 35), math.min(174, self.panel_w * 0.43), 30)
-    put_button(self, "skill_activate", self.panel_x + math.min(92, self.panel_w * 0.22), self.panel_y - self.panel_h * 0.5 + (layout.compact and 28 or 35), math.min(174, self.panel_w * 0.43), 30)
+    put_button(self, "skill_activate", self.panel_x + math.min(92, self.panel_w * 0.22), self.panel_y - self.panel_h * 0.5 + (layout.compact and 48 or 52), math.min(174, self.panel_w * 0.43), 28)
+    put_button(self, "skill_respec", self.panel_x, self.panel_y - self.panel_h * 0.5 + 16, math.min(210, self.panel_w - 40), 26)
     gui.set_position(self.hero_info, vmath.vector3(left + 18, body_top - 12, 5))
-    self.skill_row_h = 28
-    local node_w = (self.panel_w - 38) * 0.5
+    self.skill_row_h = 26
+    local node_w = (self.panel_w - 46) / 3
     for i, key in ipairs(self.skill_row_keys) do
-        local col = (i - 1) % 2
-        local row = math.floor((i - 1) / 2)
-        local x = left + 12 + col * (node_w + 8) + node_w * 0.5
-        local y = body_top - 24 - row * (layout.compact and 24 or 32)
+        local col = (i - 1) % 3
+        local row = math.floor((i - 1) / 3)
+        local x = left + 12 + col * (node_w + 5) + node_w * 0.5
+        local y = body_top - 22 - row * (layout.compact and 24 or 28)
         gui.set_position(self[key .. "_bg"], vmath.vector3(x, y, 4))
         gui.set_size(self[key .. "_bg"], vmath.vector3(node_w, self.skill_row_h, 0))
         gui.set_pivot(self[key .. "_text"], gui.PIVOT_W)
@@ -116,33 +118,50 @@ local function node_ranks(self)
         arcane_focus = self.ranks.arcane_focus or 0, quick_cast = self.ranks.quick_cast or 0,
         ward = self.ranks.ward or 0, mana_surge = self.ranks.mana_surge or 0,
         frost_nova = self.ranks.frost_nova or 0, starfire = self.ranks.starfire or 0,
-        relic_bond = self.ranks.relic_bond or 0
+        relic_bond = self.ranks.relic_bond or 0,
+        ember_lance = self.ranks.ember_lance or 0, void_orb = self.ranks.void_orb or 0
     }
 end
 local function refresh_skills(self)
     local ranks = node_ranks(self)
     for i, id in ipairs(self.skill_ids) do
-        local node = SkillTree.nodes[id]
-        local rank = ranks[id] or 0
-        local status = rank > 0 and (rank >= node.max_rank and "✓" or "Ранг " .. rank) or "Закрыт"
-        local available = SkillTree.can_unlock(ranks, self.skill_points, id)
-        local suffix = available and " · доступен" or ""
-        gui.set_text(self[self.skill_row_keys[i] .. "_text"], string.format("%s  %s/%s%s", node.name, rank, node.max_rank, suffix))
+        local spec_node = Specializations.nodes[id]
+        local node = spec_node or SkillTree.nodes[id]
+        local rank = spec_node and (self.specializations[id] or 0) or (ranks[id] or 0)
+        local available
+        if spec_node then
+            local _, _, ok = Specializations.unlock(self.specializations, self.skill_points, id)
+            available = ok
+        else
+            local _, _, ok = SkillTree.unlock(ranks, self.skill_points, id)
+            available = ok
+        end
+        gui.set_text(self[self.skill_row_keys[i] .. "_text"], string.format("%s %d/%d%s",
+            node.name, rank, node.max_rank, available and " +" or ""))
         gui.set_color(self[self.skill_row_keys[i] .. "_bg"], id == self.selected_skill and vmath.vector4(0.28, 0.34, 0.48, 1) or
             (rank > 0 and vmath.vector4(0.13, 0.30, 0.22, 1) or vmath.vector4(0.14, 0.16, 0.19, 1)))
     end
-    local node = SkillTree.nodes[self.selected_skill]
-    local rank = ranks[self.selected_skill] or 0
-    local available, reason = SkillTree.can_unlock(ranks, self.skill_points, self.selected_skill)
-    local requirement = node.requires and ("Требуется: " .. SkillTree.nodes[node.requires].name) or "Начальный узел"
-    gui.set_text(self.skill_detail, string.format("%s · %s\n%s · Цена %d · Ранг %d/%d\n%s · Очки: %d",
-        node.name, node.description, node.kind == "active" and "Активный" or "Пассивный",
-        node.cost, rank, node.max_rank, requirement, self.skill_points))
+    local spec_node = Specializations.nodes[self.selected_skill]
+    local node = spec_node or SkillTree.nodes[self.selected_skill]
+    local rank = spec_node and (self.specializations[self.selected_skill] or 0) or (ranks[self.selected_skill] or 0)
+    local available, reason
+    if spec_node then
+        local _, _, ok, why = Specializations.unlock(self.specializations, self.skill_points, self.selected_skill)
+        available, reason = ok, why
+    else
+        available, reason = SkillTree.can_unlock(ranks, self.skill_points, self.selected_skill)
+    end
+    local requirement = node.requires and ("Требуется: " .. SkillTree.nodes[node.requires].name) or
+        (spec_node and "Ветка специализации" or "Начальный узел")
+    gui.set_text(self.skill_detail, string.format("%s · %s\nЦена %d · Ранг %d/%d\n%s · Очки: %d",
+        node.name, node.description, node.cost, rank, node.max_rank, requirement, self.skill_points))
     gui.set_text(self.skill_unlock_text, available and (rank > 0 and "Повысить" or "Открыть") or
         (reason == "max_rank" and "Максимум" or reason == "prerequisite" and "Нет требования" or "Не хватает очков"))
-    gui.set_text(self.skill_activate_text, node.kind == "active" and rank > 0 and
+    local active = not spec_node and node.kind == "active" and rank > 0
+    gui.set_text(self.skill_activate_text, active and
         (self.active_skill == self.selected_skill and "Выбрано" or "Использовать") or "Пассивный навык")
-    gui.set_color(self.skill_activate_bg, node.kind == "active" and rank > 0 and vmath.vector4(0.22, 0.40, 0.30, 1) or vmath.vector4(0.18, 0.20, 0.22, 1))
+    gui.set_color(self.skill_activate_bg, active and vmath.vector4(0.22, 0.40, 0.30, 1) or vmath.vector4(0.18, 0.20, 0.22, 1))
+    gui.set_text(self.skill_respec_text, "Сброс · " .. tostring(self.respec_cost) .. " золота")
 end
 function init(self)
     msg.post(".", "acquire_input_focus")
@@ -156,7 +175,7 @@ function init(self)
     self.stick_active, self.panel_open, self.page = false, false, "bag"
     self.ranks, self.skill_points, self.active_skill = {}, 0, "mana_surge"
     self.selected_skill = "arcane_focus"
-    self.skill_ids = {"arcane_focus", "quick_cast", "ward", "mana_surge", "frost_nova", "starfire", "relic_bond"}
+    self.skill_ids = {"arcane_focus", "quick_cast", "ward", "mana_surge", "frost_nova", "starfire", "ember_lance", "void_orb", "relic_bond", "arcane_path", "survival_path", "relic_path", "summoner_path", "arcane_mastery", "survival_instinct", "relic_resonance", "familiar_pack"}
     self.skill_row_keys = {}
     self.stats = label(0, 0, "HP 100/100 · Ур.1", 2, vmath.vector4(0.92, 0.97, 0.88, 1))
     gui.set_pivot(self.stats, gui.PIVOT_E)
@@ -193,6 +212,8 @@ function init(self)
     gui.set_pivot(self.skill_detail, gui.PIVOT_NW)
     button(self, "skill_unlock", "Открыть", vmath.vector4(0.25, 0.35, 0.22, 1), 174, 34)
     button(self, "skill_activate", "Использовать", vmath.vector4(0.22, 0.38, 0.28, 1), 174, 34)
+    button(self, "skill_respec", "Сброс навыков", vmath.vector4(0.35, 0.16, 0.16, 1), 210, 26)
+    self.respec_cost = 125
     self.skill_unlock_text, self.skill_activate_text = self.skill_unlock_text, self.skill_activate_text
     gui.set_text(self.skill_unlock_text, "Открыть")
     gui.set_text(self.skill_activate_text, "Использовать")
@@ -205,7 +226,7 @@ function init(self)
     end
     self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text}
     self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
-    self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text}
+    self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text,self.skill_respec_bg,self.skill_respec_text}
     for _, key in ipairs(self.skill_row_keys) do table.insert(self.skill_nodes,self[key .. "_bg"]); table.insert(self.skill_nodes,self[key .. "_text"]) end
     self.hero_nodes = {self.hero_info}
     self.forge_nodes = {self.workshop_preview,self.forge_upgrade_bg,self.forge_upgrade_text,self.forge_salvage_bg,self.forge_salvage_text,self.forge_reforge_bg,self.forge_reforge_text}
@@ -226,6 +247,8 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     self.skill_points, self.active_skill = message.skill_points or 0, message.active_skill or "mana_surge"
+    self.respec_cost = message.respec_cost or 125
+    self.specializations = { arcane_path = message.spec_arcane or 0, survival_path = message.spec_survival or 0, relic_path = message.spec_relic or 0, summoner_path = message.spec_summoner or 0, arcane_mastery = message.spec_arcane_mastery or 0, survival_instinct = message.spec_survival_instinct or 0, relic_resonance = message.spec_relic_resonance or 0, familiar_pack = message.spec_familiar_pack or 0 }
     self.ranks = {
         arcane_focus = message.skill_arcane_focus or 0, quick_cast = message.skill_quick_cast or 0,
         ward = message.skill_ward or 0, mana_surge = message.skill_mana_surge or 0,
@@ -268,8 +291,12 @@ function on_input(self, action_id, action)
                 for i, key in ipairs(self.skill_row_keys) do
                     if gui.pick_node(self[key .. "_bg"], action.x, action.y) then self.selected_skill = self.skill_ids[i]; refresh_skills(self); return true end
                 end
-                if gui.pick_node(self.skill_unlock_bg, action.x, action.y) then msg.post("/player#player","skill_unlock_selected",{node_id=self.selected_skill}); return true end
+                if gui.pick_node(self.skill_unlock_bg, action.x, action.y) then
+                    local action_name = Specializations.nodes[self.selected_skill] and "specialization_unlock" or "skill_unlock_selected"
+                    msg.post("/player#player",action_name,{node_id=self.selected_skill}); return true
+                end
                 if gui.pick_node(self.skill_activate_bg, action.x, action.y) then msg.post("/player#player","skill_select_active",{node_id=self.selected_skill}); return true end
+                if gui.pick_node(self.skill_respec_bg, action.x, action.y) then msg.post("/player#player","skill_respec",{}); return true end
             end
             return true
         end

@@ -16,7 +16,7 @@ local function spawn_spore(self, player_position)
         target = msg.url("/player#player"),
         target_x = player_position.x,
         target_y = player_position.y,
-        damage = self.data.damage,
+        damage = math.max(1, math.floor(self.data.damage * (self.weaken_factor or 1))),
         speed = self.data.projectile_speed,
         visual = "spore_bolt"
     })
@@ -41,7 +41,8 @@ local function defeat(self)
         item_level = item and item.level or nil, item_attack = item and item.attack or nil,
         item_defense = item and item.defense or nil, item_max_hp = item and item.max_hp or nil,
         item_haste = item and item.haste or nil, affixes = item and item.affixes or nil,
-        unique_effect = item and item.unique_effect or nil, unique_name = item and item.unique_name or nil
+        unique_effect = item and item.unique_effect or nil, unique_name = item and item.unique_name or nil,
+        unique_effects = item and item.unique_effects or nil, set_id = item and item.set_id or nil
     })
     msg.post("/player#player", "enemy_removed", {})
     spawn_effect(self, position)
@@ -64,11 +65,20 @@ function on_message(self, message_id, message, sender)
         self.dash_remaining = 0
         self.report_timer = 0
         self.slow_timer, self.slow_factor = 0, 1
+        self.burn_timer, self.burn_damage, self.burn_tick = 0, 0, 0
+        self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
         sprite.play_flipbook("#sprite", hash(self.kind))
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
+    elseif message_id == hash("apply_burn") and self.configured then
+        self.burn_timer = math.max(self.burn_timer, message.duration or 4)
+        self.burn_damage = math.max(self.burn_damage, message.damage or 1)
+        self.burn_tick = 0
+    elseif message_id == hash("apply_weaken") and self.configured then
+        self.weaken_timer = math.max(self.weaken_timer, message.duration or 5)
+        self.weaken_factor = math.min(self.weaken_factor, message.factor or 0.7)
     elseif message_id == hash("take_damage") and self.configured then
         local hp, dealt, dead = Combat.apply_damage(self.hp, message.amount or 0)
         self.hp = hp
@@ -87,6 +97,18 @@ function update(self, dt)
     self.report_timer = self.report_timer - dt
     self.slow_timer = math.max(0, (self.slow_timer or 0) - dt)
     if self.slow_timer <= 0 then self.slow_factor = 1 end
+    self.weaken_timer = math.max(0, (self.weaken_timer or 0) - dt)
+    if self.weaken_timer <= 0 then self.weaken_factor = 1 end
+    self.burn_timer = math.max(0, (self.burn_timer or 0) - dt)
+    if self.burn_timer > 0 then
+        self.burn_tick = self.burn_tick - dt
+        if self.burn_tick <= 0 then
+            local hp, _, dead = Combat.apply_damage(self.hp, self.burn_damage)
+            self.hp = hp
+            self.burn_tick = 1
+            if dead then defeat(self); return end
+        end
+    end
 
     local position = go.get_position()
     local hero = go.get_position("/player")
@@ -110,7 +132,7 @@ function update(self, dt)
         end
 
         if should_melee and self.attack_timer <= 0 then
-            msg.post("/player#player", "take_damage", { amount = self.data.damage })
+            msg.post("/player#player", "take_damage", { amount = math.max(1, math.floor(self.data.damage * (self.weaken_factor or 1))) })
             self.attack_timer = self.data.attack_cooldown
         elseif self.kind == "spore_shaman" and distance <= self.data.attack_range
             and self.attack_timer <= 0 then

@@ -11,11 +11,11 @@ function on_message(self, message_id, message, sender)
         self.item_id = message.item_id
         if self.item_id then
             self.item = {
-                id = message.item_id, name = message.item_name, slot = message.item_slot,
+                id = message.item_id, name = message.item_name, slot = message.item_slot, set_id = message.set_id,
                 icon = message.icon, rarity = message.rarity, rarity_name = message.rarity_name,
                 level = message.item_level, attack = message.attack, defense = message.defense,
                 max_hp = message.max_hp, haste = message.haste, affixes = message.affixes,
-                unique_effect = message.unique_effect, unique_name = message.unique_name
+                unique_effect = message.unique_effect, unique_name = message.unique_name, unique_effects = message.unique_effects
             }
             sprite.play_flipbook("#sprite", hash(self.item.icon or "loot_orb"))
         else
@@ -48,6 +48,7 @@ function update(self, dt)
             payload.item_defense, payload.item_max_hp, payload.item_haste = self.item.defense, self.item.max_hp, self.item.haste
             payload.affixes = self.item.affixes
             payload.unique_effect, payload.unique_name = self.item.unique_effect, self.item.unique_name
+            payload.set_id, payload.unique_effects = self.item.set_id, self.item.unique_effects
         end
         msg.post("/player#player", "collect_reward", payload)
         go.delete()
