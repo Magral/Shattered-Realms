@@ -43,7 +43,7 @@ local function build_dungeon(self,seed,depth,curse)
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
         if r.kind=="treasure" or r.kind=="trap" or r.kind=="altar" then
-            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or (r.kind=="altar" and "dungeon_chest" or "dungeon_trap"),2000+x,y,-0.5)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or (r.kind=="altar" and "dungeon_altar" or "dungeon_trap"),2000+x,y,-0.5)
         end
     end
     self.doors={}

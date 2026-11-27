@@ -181,3 +181,6 @@ animations { id: "dungeon_door_closed" images { image: "/assets/dungeon_door_clo
 
 images { image: "/assets/dungeon_door_open.png" }
 animations { id: "dungeon_door_open" images { image: "/assets/dungeon_door_open.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_altar.png" }
+animations { id: "dungeon_altar" images { image: "/assets/dungeon_altar.png" } playback: PLAYBACK_NONE fps: 1 }
