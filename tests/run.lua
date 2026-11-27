@@ -605,3 +605,19 @@ do
  assert(S.claim({},98231,8,17,"altar",{},0)==nil)
  print("OK: интерактивная награда алтаря, повторное действие и полный инвентарь")
 end
+
+-- Варианты ритуалов алтаря детерминированы и имеют ограниченную цену.
+do
+ local R=require("loot.dungeon_rewards");local seen={blessing=0,resonant=0,cursed=0}
+ for seed=1,3000 do
+  local depth=seed%20+1;local a=R.altar(seed,depth);local b=R.altar(seed,depth)
+  assert(a.variant==b.variant and a.gold==b.gold and a.essence==b.essence)
+  assert(a.item.id==b.item.id and a.item.name==b.item.name)
+  assert(a.gold==25+8*depth and a.essence>=5+2*depth)
+  assert(a.variant=="blessing" or a.variant=="resonant" or a.variant=="cursed")
+  if a.variant=="cursed" then assert(a.hp_cost>=1 and a.hp_cost<=25 and a.item.rarity=="epic") else assert(a.hp_cost==nil) end
+  seen[a.variant]=seen[a.variant]+1
+ end
+ for _,n in pairs(seen) do assert(n>0) end
+ print("OK: 3000 ритуалов алтаря, детерминизм, баланс и цена проклятия")
+end
