@@ -1,0 +1,13 @@
+function init(self)
+    msg.post(".", "acquire_input_focus")
+    self.elapsed = 0
+    print("Shattered Realms: технический прототип запущен")
+end
+
+function update(self, dt)
+    self.elapsed = self.elapsed + dt
+end
+
+function on_input(self, action_id, action)
+    -- Управление будет подключено в следующем подэтапе после настройки экранных зон.
+end
