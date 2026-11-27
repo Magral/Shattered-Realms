@@ -595,3 +595,13 @@ do
  assert(next(claims)==nil)
  print("OK: неизвестный обработчик награды безопасно отклоняется")
 end
+
+-- Алтарь выдаёт награду только по явному действию, повторное действие безопасно.
+do
+ local S=require("world.dungeon_session");local claims={}
+ local reward=S.claim(claims,98231,8,17,"altar",{},40)
+ assert(reward and reward.gold==25+8*8 and reward.essence==5+2*8)
+ assert(S.claim(claims,98231,8,17,"altar",{},40)==nil)
+ assert(S.claim({},98231,8,17,"altar",{},0)==nil)
+ print("OK: интерактивная награда алтаря, повторное действие и полный инвентарь")
+end
