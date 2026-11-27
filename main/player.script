@@ -81,6 +81,8 @@ local function update_hud(self, target)
         target_title = target_data and target_data.title or "",
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
+        expedition_seed=self.expedition_seed or 73421, expedition_depth=self.expedition_depth or 1,
+        expedition_biome=self.dungeon_graph.biome.name, expedition_curse_index=self.expedition_curse_index or 1,
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
@@ -194,6 +196,7 @@ function init(self)
     self.dead, self.respawn_timer = false, 0
     self.dungeon_claims = {}
     self.cleared_rooms={}
+    self.expedition_seed,self.expedition_depth,self.expedition_curse_index=73421,1,1
     self.dungeon_graph = Expedition.generate(73421,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
@@ -311,8 +314,24 @@ end
 function on_message(self, message_id, message, sender)
     if message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
         local seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or 73421)))
-        self.dungeon_graph=Expedition.generate(seed,tonumber(message.depth) or 1)
+        self.expedition_seed=seed
+        self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or 1)))
+        self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or 1)))
+        self.dungeon_graph=Expedition.generate(seed,self.expedition_depth)
+        self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
         self.dungeon_layout=Layout.build(self.dungeon_graph)
+        update_hud(self,nil)
+    elseif message_id==hash("expedition_start") and not self.in_dungeon and not self.dead then
+        self.position.x,self.position.y=224,0
+        self.expedition_seed=math.max(1,math.min(2147483646,math.floor(message.seed or self.expedition_seed)))
+        self.expedition_depth=math.max(1,math.min(20,math.floor(message.depth or self.expedition_depth)))
+        self.expedition_curse_index=math.max(1,math.min(4,math.floor(message.curse or self.expedition_curse_index)))
+        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
+        self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
+        self.dungeon_layout=Layout.build(self.dungeon_graph)
+        self.in_dungeon=false
+        save_progress(self)
+        update_hud(self,nil)
     elseif message_id == hash("move_input") then
         self.move_x, self.move_y = message.x or 0, message.y or 0
     elseif message_id == hash("dungeon_defeated") then

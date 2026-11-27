@@ -29,6 +29,7 @@ local function show_page(self, page)
     for _, n in ipairs(self.skill_nodes) do gui.set_enabled(n, page == "skills") end
     for _, n in ipairs(self.hero_nodes) do gui.set_enabled(n, page == "hero") end
     for _, n in ipairs(self.forge_nodes) do gui.set_enabled(n, page == "forge") end
+    for _, n in ipairs(self.expedition_nodes) do gui.set_enabled(n, page == "expedition") end
     for _, n in ipairs(self.tab_nodes) do gui.set_enabled(n, self.panel_open) end
     gui.set_enabled(self.panel, self.panel_open)
     gui.set_enabled(self.title, self.panel_open)
@@ -68,8 +69,8 @@ local function place_nodes(self)
     gui.set_position(self.close_bg, vmath.vector3(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 4))
     gui.set_position(self.close_text, vmath.vector3(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 5))
     local left, top = layout.left, layout.top
-    local tab_w = (self.panel_w - 24) / 4
-    for i, key in ipairs({"tab_bag", "tab_skills", "tab_hero", "tab_forge"}) do
+    local tab_w = (self.panel_w - 24) / 5
+    for i, key in ipairs({"tab_bag", "tab_skills", "tab_hero", "tab_forge", "tab_expedition"}) do
         put_button(self, key, left + 12 + tab_w * (i - 0.5), top - 52, tab_w - 4, 32)
     end
     local body_top = top - 82
@@ -103,6 +104,11 @@ local function place_nodes(self)
         gui.set_pivot(self[key .. "_text"], gui.PIVOT_W)
         gui.set_position(self[key .. "_text"], vmath.vector3(x - node_w * 0.5 + 8, y, 5))
     end
+    put_button(self,"exp_seed",self.panel_x,self.panel_y+45,math.min(240,self.panel_w-36),32)
+    put_button(self,"exp_depth",self.panel_x,self.panel_y+5,math.min(240,self.panel_w-36),32)
+    put_button(self,"exp_curse",self.panel_x,self.panel_y-35,math.min(240,self.panel_w-36),32)
+    put_button(self,"exp_start",self.panel_x,self.panel_y-self.panel_h*.5+40,math.min(240,self.panel_w-36),34)
+    gui.set_position(self.expedition_info,vmath.vector3(self.panel_x- self.panel_w*.5+18,self.panel_y+105,5))
     self.last_width, self.last_height = width, height
 end
 local function update_stick(self, x, y)
@@ -224,14 +230,22 @@ function init(self)
         self.skill_row_keys[i] = key
         button(self, key, id, vmath.vector4(0.14, 0.16, 0.19, 1), 400, 30)
     end
-    self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text}
+    button(self,"tab_expedition","Поход",vmath.vector4(0.19,0.28,0.34,1),80,32)
+    self.expedition_seed,self.expedition_depth,self.expedition_curse=73421,1,1
+    self.expedition_info=label(0,0,"Экспедиция",5,vmath.vector4(.9,.9,.95,1));gui.set_pivot(self.expedition_info,gui.PIVOT_NW)
+    button(self,"exp_seed","Seed − / +",vmath.vector4(.17,.22,.29,1),240,32)
+    button(self,"exp_depth","Глубина − / +",vmath.vector4(.17,.22,.29,1),240,32)
+    button(self,"exp_curse","Сменить проклятие",vmath.vector4(.3,.2,.35,1),240,32)
+    button(self,"exp_start","Начать экспедицию",vmath.vector4(.24,.38,.22,1),240,34)
+    self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text,self.tab_expedition_bg,self.tab_expedition_text}
     self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
     self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text,self.skill_respec_bg,self.skill_respec_text}
     for _, key in ipairs(self.skill_row_keys) do table.insert(self.skill_nodes,self[key .. "_bg"]); table.insert(self.skill_nodes,self[key .. "_text"]) end
     self.hero_nodes = {self.hero_info}
     self.forge_nodes = {self.workshop_preview,self.forge_upgrade_bg,self.forge_upgrade_text,self.forge_salvage_bg,self.forge_salvage_text,self.forge_reforge_bg,self.forge_reforge_text}
+    self.expedition_nodes={self.expedition_info,self.exp_seed_bg,self.exp_seed_text,self.exp_depth_bg,self.exp_depth_text,self.exp_curse_bg,self.exp_curse_text,self.exp_start_bg,self.exp_start_text}
     self.panel_nodes = {self.panel,self.title,self.close_bg,self.close_text}
-    for _, group in ipairs({self.tab_nodes,self.bag_nodes,self.skill_nodes,self.hero_nodes,self.forge_nodes}) do
+    for _, group in ipairs({self.tab_nodes,self.bag_nodes,self.skill_nodes,self.hero_nodes,self.forge_nodes,self.expedition_nodes}) do
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
     end
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
@@ -247,6 +261,11 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     self.skill_points, self.active_skill = message.skill_points or 0, message.active_skill or "mana_surge"
+    self.expedition_seed=message.expedition_seed or self.expedition_seed
+    self.expedition_depth=message.expedition_depth or self.expedition_depth
+    self.expedition_biome=message.expedition_biome or "—"
+    self.expedition_curse=message.expedition_curse_index or self.expedition_curse
+    gui.set_text(self.expedition_info,string.format("SEED: %d\nГЛУБИНА: %d / 20\nБИОМ: %s\nПроклятие: %d\nНаграды растут с риском",self.expedition_seed,self.expedition_depth,self.expedition_biome,self.expedition_curse))
     self.respec_cost = message.respec_cost or 125
     self.specializations = { arcane_path = message.spec_arcane or 0, survival_path = message.spec_survival or 0, relic_path = message.spec_relic or 0, summoner_path = message.spec_summoner or 0, arcane_mastery = message.spec_arcane_mastery or 0, survival_instinct = message.spec_survival_instinct or 0, relic_resonance = message.spec_relic_resonance or 0, familiar_pack = message.spec_familiar_pack or 0 }
     self.ranks = {
@@ -279,6 +298,7 @@ function on_input(self, action_id, action)
             if gui.pick_node(self.tab_skills_bg, action.x, action.y) then show_page(self,"skills"); refresh_skills(self); return true end
             if gui.pick_node(self.tab_hero_bg, action.x, action.y) then show_page(self,"hero"); return true end
             if gui.pick_node(self.tab_forge_bg, action.x, action.y) then show_page(self,"forge"); return true end
+            if gui.pick_node(self.tab_expedition_bg,action.x,action.y) then show_page(self,"expedition");return true end
             if self.page == "bag" then
                 if gui.pick_node(self.item_prev_bg, action.x, action.y) then msg.post("/player#player","inventory_prev",{}); return true end
                 if gui.pick_node(self.item_next_bg, action.x, action.y) then msg.post("/player#player","inventory_next",{}); return true end
@@ -287,6 +307,11 @@ function on_input(self, action_id, action)
                 if gui.pick_node(self.forge_upgrade_bg, action.x, action.y) then msg.post("/player#player","item_upgrade",{}); return true end
                 if gui.pick_node(self.forge_salvage_bg, action.x, action.y) then msg.post("/player#player","item_salvage",{}); return true end
                 if gui.pick_node(self.forge_reforge_bg, action.x, action.y) then msg.post("/player#player","item_reforge",{}); return true end
+            elseif self.page=="expedition" then
+                if gui.pick_node(self.exp_seed_bg,action.x,action.y) then self.expedition_seed=self.expedition_seed+7919;if self.expedition_seed>2147483646 then self.expedition_seed=1 end;msg.post("/player#player","expedition_select",{seed=self.expedition_seed,depth=self.expedition_depth,curse=self.expedition_curse});return true end
+                if gui.pick_node(self.exp_depth_bg,action.x,action.y) then self.expedition_depth=self.expedition_depth%20+1;msg.post("/player#player","expedition_select",{seed=self.expedition_seed,depth=self.expedition_depth,curse=self.expedition_curse});return true end
+                if gui.pick_node(self.exp_curse_bg,action.x,action.y) then self.expedition_curse=self.expedition_curse%4+1;msg.post("/player#player","expedition_select",{seed=self.expedition_seed,depth=self.expedition_depth,curse=self.expedition_curse});return true end
+                if gui.pick_node(self.exp_start_bg,action.x,action.y) then msg.post("/player#player","expedition_start",{seed=self.expedition_seed,depth=self.expedition_depth,curse=self.expedition_curse});self.panel_open=false;show_page(self,self.page);return true end
             elseif self.page == "skills" then
                 for i, key in ipairs(self.skill_row_keys) do
                     if gui.pick_node(self[key .. "_bg"], action.x, action.y) then self.selected_skill = self.skill_ids[i]; refresh_skills(self); return true end
