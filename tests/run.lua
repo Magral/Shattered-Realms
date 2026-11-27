@@ -640,3 +640,20 @@ do
  assert(other and other.variant=="cursed")
  print("OK: выбор двух ритуалов, цена риска и уникальность награды")
 end
+
+-- Специализации меняют экономику алтаря без нарушения гарантий ритуала.
+do
+ local R=require("loot.dungeon_rewards")
+ local arc=R.altar(4321,10,"blessing",{arcane_path=2})
+ local base=R.altar(4321,10,"blessing",{})
+ local surv=R.altar(4321,10,"cursed",{survival_path=2})
+ local cursed=R.altar(4321,10,"cursed",{})
+ local relic=R.altar(4321,10,"blessing",{relic_path=2})
+ local summon=R.altar(4321,10,"blessing",{summoner_path=2})
+ assert(arc.affinity=="arcane" and arc.essence>base.essence)
+ assert(surv.affinity=="survival" and surv.hp_cost<cursed.hp_cost)
+ assert(relic.affinity=="relic" and relic.gold>base.gold)
+ assert(summon.affinity=="summoner" and summon.item.summon_affinity==true and summon.essence>base.essence)
+ for _,r in ipairs({arc,surv,relic,summon}) do assert(r.item and r.gold>0 and r.essence>0) end
+ print("OK: четыре специализации влияют на алтарные ритуалы")
+end
