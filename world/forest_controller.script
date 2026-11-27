@@ -42,14 +42,14 @@ local function build_dungeon(self,seed,depth,curse)
     end
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
-        if r.kind=="treasure" or r.kind=="trap" then
-            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or "dungeon_trap",2000+x,y,-0.5)
+        if r.kind=="treasure" or r.kind=="trap" or r.kind=="altar" then
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or (r.kind=="altar" and "dungeon_chest" or "dungeon_trap"),2000+x,y,-0.5)
         end
     end
     self.doors={}
     for id,d in pairs(layout.doors) do
         local x,y=Iso.to_screen(d.x,d.y,64,32)
-        self.doors[id]=spawn_sprite(self,"dungeon_door_open",2000+x,y,-0.6)
+        self.doors[id]=spawn_sprite(self,d.hidden and "dungeon_door_closed" or "dungeon_door_open",2000+x,y,-0.6)
         self.dungeon_props[#self.dungeon_props+1]=self.doors[id]
     end
 end
@@ -90,6 +90,9 @@ function on_message(self,id,message)
                 if id==room or d.parent==room then sprite.play_flipbook(msg.url(nil,self.doors[id],"sprite"),hash("dungeon_door_closed")) end
             end
         else msg.post("/player#player","dungeon_spawn_failed",{room=room}) end
+    elseif id==hash("dungeon_reveal_secret") then
+        local door=self.doors[message.room]
+        if door and go.exists(door) then sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
     elseif id==hash("dungeon_open_doors") then
         for _,door in pairs(self.doors) do sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
     elseif id==hash("dungeon_reset") then
