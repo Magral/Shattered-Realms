@@ -621,3 +621,22 @@ do
  for _,n in pairs(seen) do assert(n>0) end
  print("OK: 3000 ритуалов алтаря, детерминизм, баланс и цена проклятия")
 end
+
+-- Игрок выбирает безопасное благословение или рискованный проклятый дар.
+do
+ local R=require("loot.dungeon_rewards");local S=require("world.dungeon_session")
+ for depth=1,20 do
+  local safe=R.altar(12345,depth,"blessing")
+  local risk=R.altar(12345,depth,"cursed")
+  assert(safe.variant=="blessing" and safe.hp_cost==nil)
+  assert(risk.variant=="cursed" and risk.hp_cost>=1 and risk.hp_cost<=25)
+  assert(risk.item.rarity=="epic" and risk.essence>safe.essence)
+ end
+ local claims={}
+ local safe=S.claim(claims,88,5,2,"altar",{},40,"blessing")
+ assert(safe and safe.variant=="blessing")
+ assert(S.claim(claims,88,5,2,"altar",{},40,"cursed")==nil)
+ local other=S.claim({},88,5,3,"altar",{},40,"cursed")
+ assert(other and other.variant=="cursed")
+ print("OK: выбор двух ритуалов, цена риска и уникальность награды")
+end
