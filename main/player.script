@@ -254,7 +254,7 @@ function update(self, dt)
         elseif self.position.x<1980 and math.abs(self.position.y)<20 then
             self.in_dungeon=false
             self.position.x,self.position.y=190,0
-            self.cleared_rooms={}; self.trap_triggered=false; self.enemies={}
+            self.cleared_rooms={}; self.trap_triggered=false; self.enemies={}; self.secret_revealed={}; self.altar_used={}
             msg.post("/forest#forest_controller","dungeon_reset")
         elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
             local old=go.get_position()
@@ -266,6 +266,22 @@ function update(self, dt)
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
+                end
+                if r.kind=="secret" and not (self.secret_revealed and self.secret_revealed[id]) then
+                    self.secret_revealed=self.secret_revealed or {}
+                    self.secret_revealed[id]=true
+                    msg.post("/forest#forest_controller","dungeon_reveal_secret",{room=id})
+                end
+                if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then
+                    self.altar_used=self.altar_used or {}
+                    local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,"altar",self.inventory,Inventory.CAPACITY)
+                    self.altar_used[id]=true
+                    if reward then
+                        Expedition.scale_reward(reward,self.dungeon_graph)
+                        self.inventory=select(1,Inventory.add(self.inventory,reward.item))
+                        self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
+                        save_progress(self)
+                    end
                 end
                 if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
                     local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY)
