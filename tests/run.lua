@@ -657,3 +657,55 @@ do
  for _,r in ipairs({arc,surv,relic,summon}) do assert(r.item and r.gold>0 and r.essence>0) end
  print("OK: четыре специализации влияют на алтарные ритуалы")
 end
+
+-- Ритуальные усиления, проклятие хранителя и призванный спутник.
+do
+ local R=require("progression.altar_rituals")
+ local F=require("progression.familiar")
+ local S=require("loot.save_data")
+ local builds={
+  {arcane_path=2,affinity="arcane"},
+  {survival_path=2,affinity="survival"},
+  {relic_path=2,affinity="relic"},
+  {summoner_path=2,affinity="summoner"}
+ }
+ for _,b in ipairs(builds) do
+  local e=R.create("blessing",b.affinity,8)
+  assert(e.rooms_left==3 and e.affinity==b.affinity)
+  if b.affinity=="arcane" then assert(e.damage_multiplier==1.15)
+  elseif b.affinity=="survival" then assert(e.defense_bonus==4)
+  elseif b.affinity=="relic" then assert(e.loot_multiplier==1.20)
+  else assert(e.summon_multiplier==1.25) end
+  local a=R.advance(e,"combat");assert(a.rooms_left==2)
+  a=R.advance(a,"elite");assert(a.rooms_left==1)
+  assert(R.advance(a,"boss")==nil)
+ end
+ local pact=R.create("cursed","arcane",10)
+ local curse=R.boss_curse(pact)
+ assert(curse.id=="blood_oath" and curse.hp_multiplier==1.12 and curse.damage_multiplier==1.18)
+ local boss_reward=R.apply_boss_curse({gold=100,essence=20},curse)
+ assert(boss_reward.gold==135 and boss_reward.essence==27)
+ local summon=F.stats({summon_interval=3.1,summon_damage=0.3},1.25)
+ assert(summon.interval==3.1 and math.abs(summon.damage_multiplier-0.8125)<0.0001)
+ assert(F.stats({summon_interval=0,summon_damage=0},1.25)==nil)
+ local saved=S.pack({level=4,hp=80,ritual_effect=pact,boss_ritual_curse=curse})
+ local loaded=S.unpack(saved)
+ assert(saved.version==3 and loaded.ritual_effect.id=="cursed_pact")
+ assert(loaded.boss_ritual_curse.id=="blood_oath")
+ assert(S.unpack({version=3,level=1,hp=100}).ritual_effect==nil)
+ print("OK: временные ритуалы, 3-комнатная длительность, проклятие босса, фамильяр и сохранения v3")
+end
+
+-- Секретная ветвь и алтарь должны быть доступны до боя с хранителем.
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ for seed=1,500 do
+  local g=D.generate(seed,seed%20+1)
+  assert(g.secret<g.altar and g.altar<g.boss)
+  local l=L.build(g)
+  assert(l.rooms[g.secret] and l.rooms[g.altar] and l.rooms[g.boss])
+  assert(l.doors[g.secret] and l.doors[g.secret].hidden)
+ end
+ print("OK: 500 графов — алтарь предшествует хранителю и скрытая ветвь сохраняет геометрию")
+end
