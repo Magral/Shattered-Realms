@@ -551,3 +551,5 @@ do
  assert(math.abs(r.gear_multiplier-1.23)<0.001 and m.summon_damage>0.6 and m.summon_interval<3)
  print("OK: границы телеграфов и четыре специализации")
 end
+
+require("tests.expedition").run()
