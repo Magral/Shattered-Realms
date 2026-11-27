@@ -75,6 +75,7 @@ function on_message(self, message_id, message, sender)
         self.room=message.room
         self.depth=message.depth or 1
         self.preferred=message.preferred
+        self.boss_curse=message.boss_curse_id=="blood_oath" and {hp_multiplier=message.boss_curse_hp_multiplier or 1.12,damage_multiplier=message.boss_curse_damage_multiplier or 1.18} or nil
         self.boss=message.boss and Boss.new(self.depth,message.preferred) or nil
         self.data.damage=math.floor(self.data.damage*(message.damage_scale or 1))
         self.damage_scale=message.damage_scale or 1
@@ -87,6 +88,7 @@ function on_message(self, message_id, message, sender)
         end
         if self.boss then self.data.hp=self.boss.max_hp end
         self.data.hp=math.floor(self.data.hp*(message.hp_scale or 1))
+        if self.boss and self.boss_curse then self.data.hp=math.floor(self.data.hp*self.boss_curse.hp_multiplier) end
         if self.boss then self.boss.max_hp=self.data.hp; self.boss.hp=self.data.hp end
         self.hp = self.data.hp
         self.max_hp = self.data.hp
@@ -153,7 +155,7 @@ function update(self, dt)
             if self.warning<=0 then
                 local a=self.pending
                 local hit=Boss.hit(a.kind,hero.x-self.aim.x,hero.y-self.aim.y)
-                if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor*self.damage_scale)}) end
+                if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor*self.damage_scale*(self.boss_curse and self.boss_curse.damage_multiplier or 1))}) end
                 clear_warning(self)
                 self.pending=nil
                 sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
