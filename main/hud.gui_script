@@ -42,10 +42,12 @@ function init(self)
     gui.play_flipbook(self.knob, hash("joystick_knob"))
     self.active = false
 
-    self.stats = gui.new_text_node(vmath.vector3(0, 0, 2), "Здоровье 100/100")
+    self.stats = gui.new_text_node(vmath.vector3(0, 0, 2), "HP 100/100")
+    gui.set_font(self.stats, "default")
     gui.set_color(self.stats, vmath.vector4(0.92, 0.97, 0.88, 1))
     gui.set_pivot(self.stats, gui.PIVOT_E)
     self.target = gui.new_text_node(vmath.vector3(0, 0, 2), "")
+    gui.set_font(self.target, "default")
     gui.set_color(self.target, vmath.vector4(1, 0.86, 0.56, 1))
     gui.set_pivot(self.target, gui.PIVOT_E)
     place_nodes(self)

@@ -3,7 +3,6 @@ fonts {
   name: "default"
   font: "/builtins/fonts/default.font"
 }
-default_font: "default"
 textures {
   name: "controls"
   texture: "/assets/controls.atlas"
