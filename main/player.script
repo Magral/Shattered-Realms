@@ -10,6 +10,10 @@ local Crafting = require("loot.crafting")
 local Synergy = require("loot.synergy")
 local Specializations = require("progression.specializations")
 local Talents = require("progression.talents")
+local Dungeon = require("world.dungeon")
+local Layout = require("world.dungeon_layout")
+local Session = require("world.dungeon_session")
+local Iso = require("world.isometric")
 
 local ATTACK_RANGE = 248
 local BASE_ATTACK = 16
@@ -46,7 +50,7 @@ local function save_progress(self)
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
         hp = self.hp, inventory = self.inventory, equipment = self.equipment,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
-        specializations = self.specializations
+        specializations = self.specializations, dungeon_claims = self.dungeon_claims
     })
     local ok, err = sys.save(SAVE_KEY, data)
     if not ok then print("Не удалось сохранить прогресс: " .. tostring(err)) end
@@ -61,6 +65,7 @@ local function restore_progress(self)
     self.skill_points, self.skills = state.skill_points or 0, state.skills or {}
     self.active_skill = state.active_skill or "mana_surge"
     self.specializations = state.specializations or {}
+    self.dungeon_claims = state.dungeon_claims or {}
     self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp
     self.hp = math.min(state.hp, self.max_hp)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
@@ -186,6 +191,9 @@ function init(self)
     self.attack_timer, self.invulnerable = 0.45, 0
     self.elapsed, self.hud_timer = 0, 0
     self.dead, self.respawn_timer = false, 0
+    self.dungeon_claims = {}
+    self.dungeon_graph = Dungeon.generate(73421,1)
+    self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
     sprite.play_flipbook("#sprite", hash("idle"))
     update_hud(self, nil)
@@ -202,6 +210,8 @@ function update(self, dt)
         self.respawn_timer = self.respawn_timer - dt
         if self.respawn_timer <= 0 then
             self.dead = false
+            self.in_dungeon = false
+            self.trap_triggered = false
             self.hp = math.floor(self.max_hp * 0.6)
             self.position = vmath.vector3(self.spawn_position.x, self.spawn_position.y, self.spawn_position.z)
             go.set_position(self.position)
@@ -222,6 +232,37 @@ function update(self, dt)
     elseif self.animation ~= "idle" then
         sprite.play_flipbook("#sprite", hash("idle"))
         self.animation = "idle"
+    end
+    -- Вход через руины на востоке; выход через обратный портал.
+    if not self.in_dungeon and math.abs(self.position.x-224)<20 and math.abs(self.position.y)<20 then
+        self.in_dungeon=true
+        self.position.x,self.position.y=2000,0
+    elseif self.in_dungeon then
+        if self.position.x<1980 and math.abs(self.position.y)<20 then
+            self.in_dungeon=false
+            self.position.x,self.position.y=190,0
+        elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
+            local old=go.get_position()
+            self.position.x,self.position.y=old.x,old.y
+        end
+        for id,r in ipairs(self.dungeon_layout.rooms) do
+            local x,y=Iso.to_screen(r.x,r.y,64,32)
+            if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
+                if r.kind=="treasure" then
+                    local reward=Session.claim(self.dungeon_claims,73421,1,id,"treasure",self.inventory,Inventory.CAPACITY)
+                    if reward then
+                        self.inventory=select(1,Inventory.add(self.inventory,reward.item))
+                        self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
+                        save_progress(self)
+                    end
+                elseif r.kind=="trap" and not self.trap_triggered then
+                    self.trap_triggered=true
+                    local spec=Specializations.stats(self.specializations)
+                    local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
+                    msg.post("#player","take_damage",{amount=12+3})
+                end
+            end
+        end
     end
     self.position.z = -0.8 + self.position.y * 0.001
     go.set_position(self.position)
@@ -278,7 +319,8 @@ function on_message(self, message_id, message, sender)
                 level = message.item_level or 1, attack = message.item_attack or 0,
                 defense = message.item_defense or 0, max_hp = message.item_max_hp or 0,
                 haste = message.item_haste or 0, affixes = message.affixes or {},
-                unique_effect = message.unique_effect, unique_name = message.unique_name
+                unique_effect = message.unique_effect, unique_name = message.unique_name,
+                unique_effects = message.unique_effects, set_id = message.set_id
             }
             local added
             self.inventory, added = Inventory.add(self.inventory, item)

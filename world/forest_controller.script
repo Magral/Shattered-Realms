@@ -1,6 +1,9 @@
 -- Процедурная лесная поляна и стартовая встреча.
 local Forest = require("world.forest_generator")
 local Encounter = require("world.encounter_generator")
+local Dungeon=require("world.dungeon")
+local Layout=require("world.dungeon_layout")
+local Iso=require("world.isometric")
 local WORLD_SEED = 73421
 local ENCOUNTER_SEED = 20261127
 
@@ -33,6 +36,19 @@ function init(self)
     end
     for _, prop in ipairs(map.props) do
         spawn_sprite(self, prop.animation, prop.x, prop.y, prop.z)
+    end
+    spawn_sprite(self,"forest_ruin",224,0,-0.5)
+    local graph=Dungeon.generate(WORLD_SEED,1)
+    local layout=Layout.build(graph)
+    for _,cell in pairs(layout.cells) do
+        local x,y=Iso.to_screen(cell.x,cell.y,64,32)
+        spawn_sprite(self,"forest_path",2000+x,y,-10)
+    end
+    for id,r in ipairs(layout.rooms) do
+        local x,y=Iso.to_screen(r.x,r.y,64,32)
+        if r.kind=="treasure" or r.kind=="trap" then
+            spawn_sprite(self,r.kind=="treasure" and "forest_ruin" or "forest_mushroom",2000+x,y,-0.5)
+        end
     end
     local encounter = Encounter.generate(ENCOUNTER_SEED)
     for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end

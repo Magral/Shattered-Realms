@@ -489,3 +489,25 @@ do
     assert(y.haste==4)
     print("OK: 1000 графов подземелий, фазы, ловушки, легендарные награды и v3")
 end
+
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ local I=require("world.isometric")
+ local S=require("world.dungeon_session")
+ local Save=require("loot.save_data")
+ for seed=1,1000 do
+    local g=D.generate(seed,seed%20+1)
+    local l=L.build(g)
+    for _,r in ipairs(l.rooms) do
+        local x,y=I.to_screen(r.x,r.y,64,32)
+        assert(L.walkable(l,x,y))
+    end
+ end
+ local claims={}
+ assert(not S.claim(claims,1,1,2,"treasure",{{}},1))
+ assert(S.claim(claims,1,1,2,"treasure",{},40))
+ local restored=Save.unpack(Save.pack({dungeon_claims=claims}))
+ assert(not S.claim(restored.dungeon_claims,1,1,2,"treasure",{},40))
+ print("OK: геометрия 1000 подземелий и защита наград v3")
+end

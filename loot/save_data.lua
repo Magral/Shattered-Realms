@@ -46,8 +46,13 @@ function Save.pack(state)
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
         specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
         active_skill = state.active_skill or "mana_surge",
-        inventory = {}, equipment = {}
+        inventory = {}, equipment = {}, dungeon_claims = {}
     }
+    if type(state.dungeon_claims)=="table" then
+        for k,v in pairs(state.dungeon_claims) do
+            if type(k)=="string" and v==true then data.dungeon_claims[k]=true end
+        end
+    end
     for i = 1, math.min(#(state.inventory or {}), Inventory.CAPACITY) do
         local item = copy_item(state.inventory[i])
         if item then data.inventory[#data.inventory + 1] = item end
