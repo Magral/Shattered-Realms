@@ -319,7 +319,11 @@ function update(self, dt)
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         Rituals.apply_reward(reward,self.ritual_effect)
-                        if r.kind=="boss" then Rituals.apply_boss_curse(reward,self.boss_ritual_curse) end
+                        if r.kind=="boss" then
+                            Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
+                            self.ritual_effect=Rituals.advance(self.ritual_effect,"boss")
+                            save_progress(self)
+                        end
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
                         save_progress(self)
@@ -402,8 +406,10 @@ function on_message(self, message_id, message, sender)
         if not self.dead and self.in_dungeon and self.locked_room==message.room then
             self.cleared_rooms[message.room]=true; self.locked_room=nil
             local room=self.dungeon_graph.rooms[message.room]
-            self.ritual_effect=Rituals.advance(self.ritual_effect,room and room.kind)
-            save_progress(self)
+            if not room or room.kind~="boss" then
+                self.ritual_effect=Rituals.advance(self.ritual_effect,room and room.kind)
+                save_progress(self)
+            end
             msg.post("/forest#forest_controller","dungeon_open_doors")
         end
     elseif message_id==hash("dungeon_spawn_failed") then

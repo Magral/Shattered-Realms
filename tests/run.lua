@@ -709,3 +709,16 @@ do
  end
  print("OK: 500 графов — алтарь предшествует хранителю и скрытая ветвь сохраняет геометрию")
 end
+
+-- Последняя комната сохраняет активный бонус до расчёта награды босса.
+do
+ local R=require("progression.altar_rituals")
+ local effect=R.create("blessing","relic",10)
+ local reward=R.apply_reward({gold=100,essence=20},effect)
+ assert(reward.gold==120 and reward.essence==24)
+ local expired=R.advance(effect,"boss")
+ assert(expired.rooms_left==2)
+ local pact=R.create("cursed","arcane",10)
+ assert(R.advance(pact,"boss")==nil and R.boss_curse(pact).reward_multiplier==1.35)
+ print("OK: бонус последнего боя применяется до выдачи награды хранителя")
+end
