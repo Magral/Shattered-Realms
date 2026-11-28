@@ -1190,12 +1190,20 @@ end
 dofile("tests/hud_gui_mock.lua")
 -- Ограничение героя границами процедурной изометрической поляны.
 for _, point in ipairs({{900,0},{-900,0},{0,900},{0,-900},{900,900},{-900,-900}}) do
-    local bx,by=Movement.clamp_isometric(point[1],point[2],-6,6,64,32)
+    local bx,by=Movement.clamp_isometric(point[1],point[2],-7,7,64,32)
     local gx,gy=Isometric.to_world(bx,by,64,32)
-    assert(gx>=-6 and gx<=6 and gy>=-6 and gy<=6,
+    assert(gx>=-7 and gx<=7 and gy>=-7 and gy<=7,
         "персонаж не должен выходить за пределы карты в чёрную область")
-    local cx,cy=Movement.clamp_isometric(bx,by,-6,6,64,32)
+    local cx,cy=Movement.clamp_isometric(bx,by,-7,7,64,32)
     assert(near(bx,cx) and near(by,cy),"ограничение координат должно быть устойчивым")
 end
-local portal_x,portal_y=Movement.clamp_isometric(224,0,-6,6,64,32)
+local portal_x,portal_y=Movement.clamp_isometric(224,0,-7,7,64,32)
 assert(near(portal_x,224) and near(portal_y,0),"вход в руины должен оставаться доступным")
+
+-- Крайние клетки сетки 15x15 должны быть доступны, а экранный ввод не должен обрезать восточный портал.
+for gx=-7,7 do for gy=-7,7 do
+ local sx,sy=Isometric.to_screen(gx,gy,64,32)
+ local cx,cy=Movement.clamp_isometric(sx,sy,-7,7,64,32)
+ assert(near(sx,cx) and near(sy,cy),"валидная клетка карты не должна обрезаться")
+end end
+print("OK: все 225 клеток леса доступны в пределах изометрической сетки")
