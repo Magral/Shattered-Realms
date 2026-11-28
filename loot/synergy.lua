@@ -18,6 +18,7 @@ function Synergy.stats(equipment, ranks)
                 if unique.id == "ancient_bark" then out.defense = out.defense + 4; out.max_hp = out.max_hp + 8; out.effects[#out.effects + 1] = "Древняя кора: +4 защиты и +8 здоровья" end
                 if unique.id=="blood_oath" then out.damage_multiplier=out.damage_multiplier*1.08;out.attack=out.attack+2;out.effects[#out.effects+1]="Клятва крови: +8% урона, +2 атаки" end
                 if unique.id=="aegis_memory" then out.defense=out.defense+4;out.max_hp=out.max_hp+8;out.effects[#out.effects+1]="Память эгиды: +4 защиты, +8 ЗДР" end
+                if unique.id=="rift_conqueror" then out.damage_multiplier=out.damage_multiplier*1.06;out.max_hp=out.max_hp+6;out.effects[#out.effects+1]="Покоритель разломов: +6% урона, +6 ЗДР" end
                 if unique.id=="tempest" then out.haste=out.haste+5;out.attack=out.attack+2;out.effects[#out.effects+1]="Сердце бури: +5% скорости, +2 атаки" end
             end
         end

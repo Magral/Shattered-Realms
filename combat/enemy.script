@@ -8,6 +8,7 @@ local Biomes=require("world.biomes")
 local Boss = require("combat.dungeon_boss")
 local Elite=require("combat.world_elite")
 local WorldBoss=require("combat.world_boss")
+local Rift=require("world.rift")
 local Chunks=require("world.chunks")
 local Adaptation=require("combat.boss_adaptation")
 
@@ -94,6 +95,7 @@ function on_message(self, message_id, message, sender)
         self.data.speed=self.data.speed*profile.speed
         self.elite=message.elite==true
         self.world_boss=message.world_boss==true
+        self.rift=message.rift_rank and message.rift_rank>0 and Rift.profile(message.rift_rank) or nil
         self.world_elite=self.elite and not self.room and Elite.roll(self.seed) or nil
         self.depth=message.depth or 1
         self.preferred=message.preferred
@@ -132,6 +134,7 @@ function on_message(self, message_id, message, sender)
         end
         if self.world_elite then local c=self.world_elite.tint;go.set("#sprite","tint",vmath.vector4(c[1],c[2],c[3],1)) end
         if self.world_boss then go.set_scale(1.65) end
+        if self.boss and self.rift then go.set_scale(self.rift.mythic and 1.65 or 1.25) end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -209,10 +212,10 @@ function update(self, dt)
             position.x,position.y=Chunks.move(73421,position.x,position.y,dx/distance*step,dy/distance*step)
             position.z=-0.72+position.y*.001;go.set_position(position)
         elseif distance<250 and self.attack_timer<=0 then
-            self.pending=self.world_boss and WorldBoss.attack(self.boss,self.depth,dx,dy) or Boss.attack(self.boss,self.depth)
+            self.pending=self.rift and Rift.attack(self.boss,self.depth,dx,dy,self.rift) or (self.world_boss and WorldBoss.attack(self.boss,self.depth,dx,dy) or Boss.attack(self.boss,self.depth))
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
-            self.aim=(self.pending.kind=="void_burst" or (self.world_boss and self.pending.kind=="arcane_pulse")) and hero or position
+            self.aim=(self.pending.kind=="void_burst" or ((self.world_boss or self.rift) and self.pending.kind=="arcane_pulse")) and hero or position
             go.set("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
@@ -255,7 +258,7 @@ function update(self, dt)
         msg.post("/player#player", "enemy_position", {
             x = position.x, y = position.y, hp = self.hp,
             max_hp = self.max_hp, kind = self.kind,boss=self.boss~=nil,
-            title=self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
+            title=self.boss and self.rift and ((self.rift.mythic and "Мифический хранитель" or "Хранитель разлома").." "..self.rift.rank.." · "..self.boss.phase.."/3") or self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
             adaptation=self.boss and (function() local p=Adaptation.profile(self.boss.adaptation);return p and (p.name.." "..math.floor(p.resistance*100).."%") or "" end)() or ""
         })
         self.report_timer = 0.14

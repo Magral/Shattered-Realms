@@ -24,6 +24,8 @@ local RelicEffects = require("loot.relic_effects")
 local Talents = require("progression.talents")
 local Dungeon = require("world.dungeon")
 local Expedition = require("world.expedition")
+local Rift=require("world.rift")
+local function expedition_claims(self) return self.rift.mode and self.rift.claims or self.dungeon_claims end
 local Layout = require("world.dungeon_layout")
 local Session = require("world.dungeon_session")
 local RoomRewards = require("loot.room_rewards")
@@ -68,7 +70,7 @@ local function save_progress(self)
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
         secret_revealed = self.secret_revealed, altar_used = self.altar_used,
-        expedition_seed = self.expedition_seed, expedition_depth = self.expedition_depth, expedition_curse_index = self.expedition_curse_index,
+        expedition_seed = self.expedition_seed, expedition_depth = self.expedition_depth, expedition_curse_index = self.expedition_curse_index, rift=self.rift,
         ritual_effect = self.ritual_effect, ritual_effects = self.ritual_effects,
         familiar_type = self.familiar_type, familiar_mutation=self.familiar_mutation, familiar_mutation_rolled=self.familiar_mutation_rolled, boss_ritual_curse = self.boss_ritual_curse
     })
@@ -91,11 +93,13 @@ local function restore_progress(self)
     self.active_skill = state.active_skill or "mana_surge"
     self.specializations = state.specializations or {}
     self.dungeon_claims = state.dungeon_claims or {}
+    self.rift=Rift.normalize(state.rift)
     self.expedition_seed = state.expedition_seed or self.expedition_seed or 73421
     self.expedition_depth = state.expedition_depth or self.expedition_depth or 1
     self.expedition_curse_index = state.expedition_curse_index or self.expedition_curse_index or 1
     self.secret_revealed, self.altar_used = {}, {}
-    self.dungeon_graph = Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
+    self.dungeon_graph = Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index,self.rift.mode and self.rift.rank or nil)
+    self.expedition_seed,self.expedition_depth=self.dungeon_graph.seed,self.dungeon_graph.depth
     for id,value in pairs(state.secret_revealed or {}) do
         local room_id=tonumber(id)
         if value==true and room_id and self.dungeon_graph.rooms[room_id] and self.dungeon_graph.rooms[room_id].kind=="secret" then
@@ -115,7 +119,7 @@ local function restore_progress(self)
     self.familiar_type = Familiar.valid_type(state.familiar_type) and state.familiar_type or "wisp"
     self.familiar_mutation=Familiar.valid_mutation(state.familiar_mutation) and state.familiar_mutation or nil
     self.familiar_mutation_rolled=state.familiar_mutation_rolled==true
-    self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp
+    self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp + Rift.mastery(self.rift).max_hp
     self.hp = math.min(state.hp, self.max_hp)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
 end
@@ -134,6 +138,8 @@ local function update_hud(self, target)
         shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
+        rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
+        rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.modifier.name..(p.mythic and " · Мифический" or "") end)(),
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
         expedition_biome=self.preview_biome or self.dungeon_graph.biome.name, expedition_curse_index=self.preview_curse or self.expedition_curse_index or 1,
         near_altar=self.near_altar~=nil,
@@ -211,9 +217,9 @@ local function update_hud(self, target)
             local skill = SkillTree.stats(self.skills)
             local spec = Specializations.stats(self.specializations)
             local synergy = Synergy.stats(self.equipment, self.skills)
-            local attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
+            local attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
             local haste = math.min(30, gear.haste + skill.haste + synergy.haste)
-            local defense = gear.defense + skill.defense + spec.defense + synergy.defense
+            local defense = gear.defense + skill.defense + spec.defense + synergy.defense + Rift.mastery(self.rift).defense
             return string.format("УРОВЕНЬ %d · ОЧКИ НАВЫКОВ %d\nЗдоровье: %d / %d\nСила атаки: %d\nЗащита: %d\nСкорость атаки: +%d%%\nУрон в секунду: %.1f\n\nСИНЕРГИИ\n%s",
                 self.level, self.skill_points, self.hp, self.max_hp, attack, defense, haste,
                 attack / (ATTACK_COOLDOWN * (1 - haste / 100)), table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
@@ -269,7 +275,7 @@ local function launch_attack(self, target, multiplier, visual)
     local synergy = Synergy.stats(self.equipment, self.skills)
     msg.post(msg.url(nil, projectile, "projectile"), "launch", {
         target = target.url, target_x = target.data.x, target_y = target.data.y,
-        damage = math.floor((BASE_ATTACK + stats.attack + synergy.attack) * skill_stats.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier * Rituals.attack_multiplier(self.ritual_effect) * (multiplier or 1)),
+        damage = math.floor((BASE_ATTACK + stats.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill_stats.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier * Rituals.attack_multiplier(self.ritual_effect) * (multiplier or 1)),
         speed = PROJECTILE_SPEED, visual = visual or "magic_bolt", damage_type="arcane", source="player",
         crit_chance=self.relic_stats and self.relic_stats.time_fracture or 0,crit_multiplier=1.5
     })
@@ -293,7 +299,7 @@ local function update_familiar(self,target)
     if self.familiar and go.exists(self.familiar) then
         local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
         local synergy=Synergy.stats(self.equipment,self.skills)
-        local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier))
+        local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack+Rift.mastery(self.rift).attack)*summon.damage_multiplier))
         local signature=table.concat({summon.type,summon.grade_rank,string.format("%.3f",summon.interval),
             string.format("%.3f",summon.damage_multiplier),summon.shots,summon.projectile_visual,damage,summon.mutation and summon.mutation.id or "none",summon.evolution and summon.evolution.id or "none"},":")
         if signature~=self.familiar_signature then
@@ -342,7 +348,7 @@ end
 
 local function refresh_equipment(self, previous_max)
     local stats = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
-    self.max_hp = 100 + stats.max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp
+    self.max_hp = 100 + stats.max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp + Rift.mastery(self.rift).max_hp
     if previous_max and self.max_hp > previous_max then
         self.hp = math.min(self.max_hp, self.hp + self.max_hp - previous_max)
     else
@@ -386,6 +392,7 @@ function init(self)
     self.elapsed, self.hud_timer = 0, 0
     self.dead, self.respawn_timer = false, 0
     self.dungeon_claims = {}
+    self.rift=Rift.normalize(nil)
     self.cleared_rooms={}
     self.secret_revealed={}
     self.altar_used={}
@@ -484,7 +491,7 @@ function update(self, dt)
         local revealed,used={},{}
         for id,value in pairs(self.secret_revealed or {}) do if value then revealed[#revealed+1]=id end end
         for id,value in pairs(self.altar_used or {}) do if value then used[#used+1]=id end end
-        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth,curse=self.expedition_curse_index,altar_affinity=Rituals.affinity(self.specializations),boss_curse_id=self.boss_ritual_curse and self.boss_ritual_curse.id or nil,boss_curse_hp_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.hp_multiplier or 1,boss_curse_damage_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.damage_multiplier or 1,boss_curse_reward_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.reward_multiplier or 1,revealed_secrets=revealed,used_altars=used})
+        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth,curse=self.expedition_curse_index,rift_rank=self.rift.mode and self.rift.rank or 0,altar_affinity=Rituals.affinity(self.specializations),boss_curse_id=self.boss_ritual_curse and self.boss_ritual_curse.id or nil,boss_curse_hp_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.hp_multiplier or 1,boss_curse_damage_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.damage_multiplier or 1,boss_curse_reward_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.reward_multiplier or 1,revealed_secrets=revealed,used_altars=used})
     elseif self.in_dungeon then
         local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
         if self.locked_room and (not cell or cell.owner~=self.locked_room) then
@@ -520,7 +527,9 @@ function update(self, dt)
                 end
                 if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
                 if r.kind=="treasure" or (r.kind=="boss" and self.cleared_rooms[id]) then
-                    local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY)
+                    local reward,next_rift
+                    if self.rift.mode and r.kind=="boss" then next_rift,reward=Rift.finish(self.rift,self.rift.rank,#self.inventory,Inventory.CAPACITY)
+                    else reward=Session.claim(expedition_claims(self),self.dungeon_graph.seed,self.dungeon_graph.depth,id,r.kind,self.inventory,Inventory.CAPACITY) end
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         Rituals.apply_reward(reward,self.ritual_effect)
@@ -530,6 +539,7 @@ function update(self, dt)
                         familiar_stats.familiar_mutation=self.familiar_mutation
                         Familiar.apply_reward(reward,familiar_stats,self.familiar_type)
                         if r.kind=="boss" then
+                            if next_rift then self.rift=next_rift;self.materials=Materials.add(self.materials,"core",reward.cores or 0);refresh_equipment(self,self.max_hp) end
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
                             self.ritual_effects={}
                             self.ritual_effect=nil
@@ -545,7 +555,7 @@ function update(self, dt)
                     local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
                     msg.post("#player","take_damage",{amount=12+3*self.dungeon_graph.depth})
                 elseif r.kind=="secret" and self.secret_revealed and self.secret_revealed[id] then
-                    local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,"relic",self.inventory,Inventory.CAPACITY)
+                    local reward=Session.claim(expedition_claims(self),self.dungeon_graph.seed,self.dungeon_graph.depth,id,"relic",self.inventory,Inventory.CAPACITY)
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         Rituals.apply_reward(reward,self.ritual_effect)
@@ -634,7 +644,7 @@ function on_message(self, message_id, message, sender)
     elseif message_id==hash("altar_interact") and self.in_dungeon and self.near_altar then
         local room=self.near_altar
         local choice=message.choice=="cursed" and "cursed" or "blessing"
-        local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY,choice,self.specializations)
+        local reward=Session.claim(expedition_claims(self),self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY,choice,self.specializations)
         if reward then
             grant_material(self,room.seed,"dungeon",message.elite==true or room.kind=="boss")
             Expedition.scale_reward(reward,self.dungeon_graph)
@@ -677,12 +687,25 @@ function on_message(self, message_id, message, sender)
         self.preview_curse=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.preview_curse or 1)))
         self.preview_biome=Expedition.generate(self.preview_seed,self.preview_depth,self.preview_curse).biome.name
         update_hud(self,nil)
+    elseif message_id==hash("rift_start") and not self.in_dungeon and not self.dead then
+        local old_rank,was_mode=self.rift.rank,self.rift.mode
+        local state,p=Rift.start(self.rift,self.level)
+        if not state then return end
+        self.rift=state;self.expedition_seed,self.expedition_depth,self.expedition_curse_index=p.seed,p.depth,p.curse
+        self.preview_seed,self.preview_depth,self.preview_curse,self.preview_biome=nil,nil,nil,nil
+        self.dungeon_graph=Expedition.generate(p.seed,p.depth,p.curse,p.rank)
+        if not was_mode or old_rank~=p.rank then self.secret_revealed={};self.altar_used={};self.ritual_effect=nil;self.ritual_effects={};self.boss_ritual_curse=nil end
+        for id in pairs(self.secret_revealed or {}) do local room=self.dungeon_graph.rooms[id];if room and room.kind=="secret" then Dungeon.discover_secret(self.dungeon_graph,room.discovery_hint) end end
+        self.cleared_rooms={};self.locked_room=nil;self.near_secret=nil;self.near_altar=nil;self.trap_triggered=false
+        self.dungeon_layout=Layout.build(self.dungeon_graph);self.position.x,self.position.y=224,0
+        save_progress(self);update_hud(self,nil)
     elseif message_id==hash("expedition_start") and not self.in_dungeon and not self.dead then
         local old_seed,old_depth=self.expedition_seed,self.expedition_depth
+        local was_rift=self.rift.mode;self.rift.mode=false
         self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
         self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
         self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
-        local same=old_seed==self.expedition_seed and old_depth==self.expedition_depth
+        local same=not was_rift and old_seed==self.expedition_seed and old_depth==self.expedition_depth
         self.preview_seed,self.preview_depth,self.preview_curse,self.preview_biome=nil,nil,nil,nil
         self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
         if not same then
@@ -703,8 +726,9 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("dungeon_defeated") then
         if self.dead or not self.in_dungeon or self.locked_room~=message.room then return end
         local room=self.dungeon_graph.rooms[message.room]
-        local reward=room and RoomRewards.claim(self.dungeon_claims,self.expedition_seed,self.expedition_depth,message.room,room.kind)
+        local reward=room and RoomRewards.claim(expedition_claims(self),self.expedition_seed,self.expedition_depth,message.room,room.kind)
         if reward then
+            if self.rift.mode then grant_material(self,room.seed,"dungeon",message.elite==true or room.kind=="boss") end
             Expedition.scale_reward(reward,self.dungeon_graph)
             Rituals.apply_reward(reward,self.ritual_effect)
             local spec=Specializations.stats(self.specializations); spec.familiar_mutation=self.familiar_mutation
@@ -886,7 +910,7 @@ function on_message(self, message_id, message, sender)
             local passive = SkillTree.stats(self.skills)
             local synergy = Synergy.stats(self.equipment, self.skills)
             local spec_stats = Specializations.stats(self.specializations)
-            local skill = SkillTree.cast(self.skills, skill_id, math.floor((BASE_ATTACK + gear.attack + synergy.attack) * passive.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier))
+            local skill = SkillTree.cast(self.skills, skill_id, math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * passive.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier))
             if skill then
                 local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
                 if target then
@@ -949,7 +973,7 @@ function on_message(self, message_id, message, sender)
         end
         local defense = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).defense + SkillTree.stats(self.skills).defense + Specializations.stats(self.specializations).defense + Synergy.stats(self.equipment, self.skills).defense
         local familiar_spec=Specializations.stats(self.specializations); familiar_spec.familiar_mutation=self.familiar_mutation
-        defense=defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(familiar_spec,self.familiar_type)
+        defense=defense+Rift.mastery(self.rift).defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(familiar_spec,self.familiar_type)
         local incoming = amount>0 and math.max(1, amount - defense) or 0
         local phoenix=RelicEffects.phoenix(self.relic_stats)
         local phoenix_saved=false
