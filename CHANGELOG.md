@@ -94,3 +94,10 @@
 - Репозиторий приватный. Добавлены workflow `Android signing key vault` (bootstrap/ежемесячный refresh) и получение backup из него в релизном workflow. Подробности и ограничения доступа: [SIGNING_KEY_VAULT.md](SIGNING_KEY_VAULT.md).
 - Ключ и пароль хранятся совместно в приватном Actions artifact на 90 дней; ежемесячное обновление продлевает срок. Доступ имеют collaborators репозитория, поэтому состав доступа должен быть доверенным.
 - После добавления workflow требуется один ручной запуск bootstrap из Actions; затем можно запустить публикацию 0.1.0. Сам ключ не передаётся в чат и не коммитится в Git.
+
+### Релиз Shattered Realms 0.1.0 опубликован (28.11.2026)
+- GitHub Release: https://github.com/Magral/Shattered-Realms/releases/tag/v0.1.0
+- ARM64 APK: `Shattered-Realms-0.1.0-arm64.apk`, 7 841 151 байт. SHA-256: `c5c6aef8b95f4ac64338912f46516a5fba8d12c32547a93d2bee65d3e92b5fca`.
+- SHA256SUMS.txt приложен к релизу. Релизный workflow run #? завершился success; Bob собрал, apksigner проверил подпись, GitHub создал tag v0.1.0.
+- Постоянный ключ RSA-2048 находится в приватном Actions artifact `shattered-realms-signing-backup`, доступен collaborators приватного репозитория; срок текущей копии до 26.02.2027. Ежемесячный workflow обновляет backup без смены ключа. Не меняйте репозиторий на public и ограничивайте список collaborators.
+- Lua CI и Defold ARM64 CI для HEAD `3922c19` прошли. Проверка на реальном устройстве остаётся за пользователем после установки.
