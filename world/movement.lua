@@ -11,4 +11,13 @@ function Movement.displacement(x, y, speed, dt)
     return x * speed * dt, y * speed * dt
 end
 
+function Movement.clamp_isometric(x, y, min_grid, max_grid, tile_width, tile_height)
+    tile_width, tile_height = tile_width or 64, tile_height or 32
+    min_grid, max_grid = min_grid or -6, max_grid or 6
+    local gx, gy = require("world.isometric").to_world(x, y, tile_width, tile_height)
+    gx = math.max(min_grid, math.min(max_grid, gx))
+    gy = math.max(min_grid, math.min(max_grid, gy))
+    return require("world.isometric").to_screen(gx, gy, tile_width, tile_height)
+end
+
 return Movement
