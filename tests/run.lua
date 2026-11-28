@@ -1374,7 +1374,7 @@ do
   end
   assert(drops>1500 and drops<3000)
  end
- for _,id in ipairs({"grove_barkcoat","grove_fang","moor_scepter","moor_charm"}) do assert(found[id]) end
+ for _,id in ipairs({"grove_barkcoat","grove_fang","moor_scepter","moor_charm"}) do assert(found[id],"regional base missing: "..id) end
  local old=R.roll("forest_slime",12345)
  local forest=R.roll("forest_slime",12345,1,"forest")
  assert(old.xp==forest.xp and old.gold==forest.gold and old.essence==forest.essence)

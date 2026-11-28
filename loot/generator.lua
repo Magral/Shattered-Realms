@@ -89,7 +89,10 @@ function Generator.roll_drop(seed, level, chance, base_pool)
     assert(chance >= 0 and chance <= 1, "шанс выпадения должен быть от 0 до 1")
     local rng = Random.new(seed)
     if rng:next_float() >= chance then return nil end
-    return Generator.generate(seed + 104729, level or 1, nil, nil, base_pool)
+    -- Для региональной таблицы используем следующее состояние PRNG, иначе
+    -- условие выпадения коррелирует с выбором базы и исключает часть предметов.
+    local item_seed = base_pool and rng:next_int() or seed + 104729
+    return Generator.generate(item_seed, level or 1, nil, nil, base_pool)
 end
 
 function Generator.rarity_data()
