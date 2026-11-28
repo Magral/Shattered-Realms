@@ -61,6 +61,14 @@ for _,key in ipairs({"tab_bag","tab_skills","tab_hero","tab_forge","tab_expediti
   on_input(self,"touch",{pressed=true,x=self[key.."_bg"].x,y=self[key.."_bg"].y})
   assert(self.panel_open,"selecting a tab must not close the menu")
 end
+-- Проверка двух страниц кузни, переключателя и сообщений от кнопок.
+on_input(self,"touch",{pressed=true,x=self.tab_forge_bg.x,y=self.tab_forge_bg.y})
+assert(self.forge_upgrade_bg.enabled and not self.forge_craft_bg.enabled)
+on_input(self,"touch",{pressed=true,x=self.forge_mode_bg.x,y=self.forge_mode_bg.y})
+assert(not self.forge_upgrade_bg.enabled and self.forge_craft_bg.enabled and #self.material_icons==12)
+for _,entry in ipairs({{"forge_socket","socket_cycle"},{"forge_extract","enchant_extract"},{"forge_craft","material_craft"}}) do
+ local n=self[entry[1].."_bg"];on_input(self,"touch",{pressed=true,x=n.x,y=n.y});assert(sent[#sent].id==entry[2])
+end
 -- Close and exercise touch joystick start, move and release.
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open,"close button must close the menu")

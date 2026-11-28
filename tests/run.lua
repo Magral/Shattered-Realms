@@ -1430,3 +1430,5 @@ dofile("tests/world_bosses.lua")
 dofile("tests/rpg_depth.lua")
 
 dofile("tests/material_economy.lua")
+
+dofile("tests/rare_builds.lua")

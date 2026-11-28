@@ -56,7 +56,7 @@ function Generator.generate(seed, level, forced_rarity, guaranteed_effects, base
         item.affixes[#item.affixes + 1] = { id = affix.id, name = affix.name, stat = affix.stat, value = amount }
     end
     if rarity.id == "epic" or rarity.id == "legendary" or rarity.id == "mythic" then
-        local chance = rarity.id == "epic" and 0.12 or (rarity.id == "legendary" and 0.45 or 0.75)
+        local chance = rarity.id == "epic" and 0.12 or 1
         if rng:next_float() < chance or guaranteed_effects then
             local rarity_rank = { common = 1, uncommon = 2, rare = 3, epic = 4, legendary = 5, mythic = 6 }
             local eligible = {}
@@ -73,7 +73,13 @@ function Generator.generate(seed, level, forced_rarity, guaranteed_effects, base
                 for index, effect in ipairs(eligible) do
                     roll = roll - effect.weight
                     if roll <= 0 then
-                        item.unique_effects[#item.unique_effects + 1] = { id = effect.id, name = effect.name }
+                        local power
+                        if effect.power then
+                            -- Отдельный бросок силы не изменяет выбор следующего эффекта.
+                            local prng=Random.new((math.floor(math.abs(seed))%2147483646+pick*65537)%2147483646+1)
+                            power=effect.power*(.85+prng:next_float()*.30)*(1+math.min(20,level)*.008)
+                        end
+                        item.unique_effects[#item.unique_effects + 1] = { id = effect.id, name = effect.name, power=power }
                         table.remove(eligible, index)
                         break
                     end
