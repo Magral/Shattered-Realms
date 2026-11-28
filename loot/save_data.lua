@@ -82,8 +82,9 @@ function Save.pack(state)
     local data = {
         version = Save.VERSION, level = integer(state.level,1,1,1000000),
         xp = integer(state.xp,0,0,2147483646), gold = integer(state.gold,0,0,2147483646),
-        essence = math.max(0, math.floor(state.essence or 0)), hp = math.max(1, math.floor(state.hp or 100)),
-        skill_points = math.max(0, math.floor(state.skill_points or 0)),
+        essence = integer(state.essence,0,0,2147483646), hp = integer(state.hp,100,1,2147483646),
+        skill_points = integer(state.skill_points,0,0,2147483646),
+        relic_phoenix_cooldown = integer(math.ceil(tonumber(state.relic_phoenix_cooldown) or 0),0,0,180),
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
         specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
         active_skill = state.active_skill or "mana_surge",
