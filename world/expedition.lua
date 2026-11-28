@@ -1,6 +1,7 @@
 -- Детерминированная модель экспедиции; не зависит от Defold.
 local D=require("world.dungeon")
 local Random=require("core.random")
+local Rift=require("world.rift")
 local E={}
 E.biomes={
  {id="crypt",name="Затопленная крипта",boss="warden",hp=1.15,damage=1.0,attack="spore_ring"},
@@ -13,12 +14,15 @@ E.curses={
  {id="fortified",hp=1.35,damage=1,reward=1.3},
  {id="doom",hp=1.2,damage=1.2,reward=1.5}
 }
-function E.generate(seed,depth,curse_index)
+function E.generate(seed,depth,curse_index,rift_rank)
+ local rift=rift_rank and rift_rank>0 and Rift.profile(rift_rank) or nil
+ if rift then seed,depth,curse_index=rift.seed,rift.depth,rift.curse end
  local rng=Random.new(seed)
  local g=D.generate(seed,depth)
  local biome=E.biomes[rng:integer(1,#E.biomes)]
  local curse=E.curses[rng:integer(1,#E.curses)]
  g.biome=biome; g.curse=E.curses[curse_index] or curse
+ if rift then g.rift=rift;g.curse={id=rift.modifier.id,hp=rift.hp,damage=rift.damage,reward=rift.reward} end
  for _,room in ipairs(g.rooms) do
     if room.kind=="treasure" then room.secret=true
     elseif room.kind=="trap" then room.event="altar" end

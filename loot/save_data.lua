@@ -7,6 +7,7 @@ local Synergy = require("loot.synergy")
 local Enchant=require("loot.enchanting")
 local Filter=require("loot.filter")
 local Materials=require("loot.materials")
+local Rift=require("world.rift")
 local Save = {}
 Save.VERSION = 3
 local function integer(value,default,minimum,maximum)
@@ -102,7 +103,7 @@ function Save.pack(state)
         expedition_curse_index = math.max(1, math.min(4, math.floor(tonumber(state.expedition_curse_index) or 1))),
         secret_revealed = copy_room_flags(state.secret_revealed), altar_used = copy_room_flags(state.altar_used),
         loot_filter=Filter.normalize(state.loot_filter),
-        materials=Materials.normalize(state.materials), material_serial=integer(state.material_serial,0,0,2147483646),
+        rift=Rift.normalize(state.rift), materials=Materials.normalize(state.materials), material_serial=integer(state.material_serial,0,0,2147483646),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
     if type(state.dungeon_claims)=="table" then
@@ -132,7 +133,7 @@ function Save.unpack(data)
     local spec_stats = Specializations.stats(state.specializations)
     local synergy = Synergy.stats(state.equipment, state.skills)
     state.hp = math.min(state.hp, 100 + Equipment.stats(state.equipment,
-        skill_stats.gear_multiplier * spec_stats.gear_multiplier).max_hp + spec_stats.max_hp + synergy.max_hp)
+        skill_stats.gear_multiplier * spec_stats.gear_multiplier).max_hp + spec_stats.max_hp + synergy.max_hp + Rift.mastery(state.rift).max_hp)
     return state
 end
 return Save

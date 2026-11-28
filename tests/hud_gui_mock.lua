@@ -69,6 +69,15 @@ assert(not self.forge_upgrade_bg.enabled and self.forge_craft_bg.enabled and #se
 for _,entry in ipairs({{"forge_socket","socket_cycle"},{"forge_extract","enchant_extract"},{"forge_craft","material_craft"}}) do
  local n=self[entry[1].."_bg"];on_input(self,"touch",{pressed=true,x=n.x,y=n.y});assert(sent[#sent].id==entry[2])
 end
+-- Разломы: заблокированная и доступная кнопки.
+on_input(self,"touch",{pressed=true,x=self.tab_expedition_bg.x,y=self.tab_expedition_bg.y})
+local before=#sent
+on_input(self,"touch",{pressed=true,x=self.rift_start_bg.x,y=self.rift_start_bg.y})
+assert(#sent==before and self.panel_open)
+self.rift_ready=true
+on_input(self,"touch",{pressed=true,x=self.rift_start_bg.x,y=self.rift_start_bg.y})
+assert(sent[#sent].id=="rift_start" and not self.panel_open)
+on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
 -- Close and exercise touch joystick start, move and release.
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open,"close button must close the menu")

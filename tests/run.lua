@@ -1432,3 +1432,5 @@ dofile("tests/rpg_depth.lua")
 dofile("tests/material_economy.lua")
 
 dofile("tests/rare_builds.lua")
+
+dofile("tests/rifts.lua")
