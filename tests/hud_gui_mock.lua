@@ -4,6 +4,8 @@ local V = {}
 local function vec3(x,y,z) return setmetatable({x=x,y=y,z=z},{__add=function(a,b)return vec3(a.x+b.x,a.y+b.y,a.z+b.z)end}) end
 _G.vmath = { vector3=vec3, vector4=function(x,y,z,w)return {x=x,y=y,z=z,w=w}end }
 _G.hash = function(v)return v end
+local exit_called=false
+_G.sys={exit=function(code) exit_called=code==0 end}
 local sent = {}
 _G.msg = { post=function(url,id,payload) sent[#sent+1]={url=url,id=id,payload=payload} end }
 local next_id=0
@@ -52,6 +54,13 @@ end
 -- Close and exercise touch joystick start, move and release.
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open,"close button must close the menu")
+-- Android Back closes the menu first and is passed to the OS when no menu is open.
+self.panel_open=true; show_page(self,self.page)
+assert(on_input(self,"back",{pressed=true})==true and not self.panel_open,"Back must close the open menu")
+assert(on_input(self,"back",{pressed=true})==false,"Back outside menu must fall through to Android")
+self.panel_open=true; show_page(self,self.page)
+on_input(self,"touch",{pressed=true,x=self.exit_bg.x,y=self.exit_bg.y})
+assert(exit_called,"explicit exit button must call sys.exit(0)")
 local cx,cy=self.center.x,self.center.y
 on_input(self,"touch",{pressed=true,x=cx,y=cy})
 assert(self.stick_active,"touch on joystick must start movement")
