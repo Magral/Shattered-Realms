@@ -13,7 +13,7 @@ function R.relic(seed,depth)
  return {gold=35+12*depth,essence=10+3*depth,item=Relics.generate(seed,depth)}
 end
 function R.altar(seed,depth,choice,specializations)
- local roll=math.abs(seed*1103515245+12345)%100
+ local roll=((math.abs(seed)%100)*45+45)%100
  if choice=="blessing" then roll=70 elseif choice=="resonant" then roll=35 elseif choice=="cursed" then roll=10 end
  local item=Generator.generate(seed+7919,depth+1,roll<18 and "epic" or "rare")
  local reward={gold=25+8*depth,essence=5+2*depth,item=item,variant="blessing"}
