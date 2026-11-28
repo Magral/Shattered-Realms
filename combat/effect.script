@@ -4,7 +4,12 @@ function init(self)
 end
 
 function on_message(self,id,message)
-    if id==hash("warning_duration") then self.duration=message.seconds; go.set_scale(1) end
+    if id==hash("warning_duration") then self.duration=message.seconds; go.set_scale(1)
+    elseif id==hash("hit_style") then
+        local colors={fire=vmath.vector4(1,0.45,0.15,1),ice=vmath.vector4(0.4,0.85,1,1),arcane=vmath.vector4(0.75,0.45,1,1),physical=vmath.vector4(1,0.9,0.65,1)}
+        sprite.set_constant("#sprite","tint",colors[message.kind] or colors.physical)
+        self.hit_scale=message.critical and 1.6 or 1
+    end
 end
 function update(self, dt)
     self.age = self.age + dt
@@ -13,6 +18,6 @@ function update(self, dt)
         return
     end
     if self.duration then return end
-    local scale = 1.0 + self.age * 1.8
+    local scale = (self.hit_scale or 1) * (1.0 + self.age * 1.8)
     go.set_scale(scale)
 end
