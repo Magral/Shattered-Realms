@@ -78,7 +78,13 @@ local function unload(self,key)
     self.chunks[key]=nil
     local group=self.groups[key]
     if group then
-        for _,slot in ipairs(group) do if slot.id and go.exists(slot.id) then go.delete(slot.id) end end
+        for i,slot in ipairs(group) do
+            local alive=slot.id and go.exists(slot.id)
+            if alive then go.delete(slot.id) end
+            local ready=slot.ready
+            if slot.id and not alive then ready=self.world_time+25 end
+            if ready>self.world_time then self.respawn[key..":"..i]=ready end
+        end
         self.groups[key]=nil
     end
 end
@@ -95,8 +101,8 @@ local function load_chunk(self,key,coord)
     end
     self.chunks[key]=ids
     self.groups[key]={}
-    for _,data in ipairs(Chunks.encounters(WORLD_SEED,coord.x,coord.y)) do
-        self.groups[key][#self.groups[key]+1]={data=data,ready=0}
+    for i,data in ipairs(Chunks.encounters(WORLD_SEED,coord.x,coord.y)) do
+        self.groups[key][#self.groups[key]+1]={data=data,ready=self.respawn[key..":"..i] or 0}
     end
 end
 local function stream(self,x,y)
@@ -116,6 +122,7 @@ local function stream(self,x,y)
 end
 local function update_groups(self,p,dt)
     self.world_time=self.world_time+dt
+    for key,ready in pairs(self.respawn) do if ready<=self.world_time then self.respawn[key]=nil end end
     local live=0
     for _,group in pairs(self.groups) do
         for _,slot in ipairs(group) do
@@ -148,6 +155,7 @@ function init(self)
     self.enemy_count=0
     self.chunks={}
     self.groups={}
+    self.respawn={}
     self.queue={}
     self.world_time=0
     self.in_dungeon=false
