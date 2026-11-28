@@ -2,6 +2,7 @@ local Respawn=require("world.respawn")
 local SpawnPolicy=require("world.spawn_policy")
 -- Процедурная лесная поляна и стартовая встреча.
 local Chunks = require("world.chunks")
+local Biomes=require("world.biomes")
 local GameState = require("core.game_state")
 local Expedition=require("world.expedition")
 local Layout=require("world.dungeon_layout")
@@ -24,7 +25,7 @@ local function spawn_enemy(self, data)
     local instance = factory.create("#enemy_factory", position, vmath.quat())
     if instance then
         msg.post(msg.url(nil, instance, "enemy"), "configure", {
-            kind = data.kind, seed = data.seed, room=data.room, elite=data.elite, boss=data.boss, depth=data.depth, hp_scale=data.hp_scale, damage_scale=data.damage_scale, preferred=data.preferred,
+            kind = data.kind, seed = data.seed, biome=data.biome, room=data.room, elite=data.elite, boss=data.boss, depth=data.depth, hp_scale=data.hp_scale, damage_scale=data.damage_scale, preferred=data.preferred,
             boss_curse_id=data.boss_curse and data.boss_curse.id or nil,
             boss_curse_hp_multiplier=data.boss_curse and data.boss_curse.hp_multiplier or 1,
             boss_curse_damage_multiplier=data.boss_curse and data.boss_curse.damage_multiplier or 1
@@ -95,7 +96,11 @@ local function load_chunk(self,key,coord)
     local ids={}
     for _,tile in ipairs(map.tiles) do
         local id=spawn_sprite(self,tile.animation,tile.x,tile.y,-10)
-        if id then ids[#ids+1]=id end
+        if id then
+            ids[#ids+1]=id
+            local color=Biomes.get(tile.biome).ground
+            if tile.biome~="forest" then go.set(msg.url(nil,id,"sprite"),"tint",vmath.vector4(color[1],color[2],color[3],1)) end
+        end
     end
     for _,prop in ipairs(map.props) do
         local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)

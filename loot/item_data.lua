@@ -1,6 +1,10 @@
 -- База предметов: типы экипировки и диапазоны базовых характеристик.
 local Data = {
     bases = {
+        grove_barkcoat = { name = "Панцирь древней коры", slot = "armor", icon = "item_armor", set_id = "forest_warden", attack = {0, 0}, defense = {3, 5}, max_hp = {3, 6}, haste = {0, 0} },
+        grove_fang = { name = "Клык древней рощи", slot = "accessory", icon = "item_ring", set_id = "forest_warden", attack = {2, 3}, defense = {0, 0}, max_hp = {1, 3}, haste = {1, 2} },
+        moor_scepter = { name = "Скипетр туманных топей", slot = "weapon", icon = "item_wand", set_id = "spore_coven", attack = {3, 5}, defense = {0, 1}, max_hp = {1, 3}, haste = {0, 1} },
+        moor_charm = { name = "Талисман болотных огней", slot = "accessory", icon = "item_ring", set_id = "spore_coven", attack = {0, 1}, defense = {1, 2}, max_hp = {5, 9}, haste = {0, 1} },
         apprentice_wand = { name = "Ученический жезл", slot = "weapon", icon = "item_wand", set_id = "forest_warden", attack = {2, 4}, defense = {0, 0}, max_hp = {0, 2}, haste = {0, 1} },
         thornwood_staff = { name = "Посох терновника", slot = "weapon", icon = "item_wand", set_id = "spore_coven", attack = {3, 5}, defense = {0, 0}, max_hp = {0, 0}, haste = {0, 0} },
         forest_leather = { name = "Лесной кожаный доспех", slot = "armor", icon = "item_armor", set_id = "forest_warden", attack = {0, 1}, defense = {1, 3}, max_hp = {2, 5}, haste = {0, 0} },

@@ -4,6 +4,7 @@ local Data = require("combat.enemy_data")
 local AI = require("combat.enemy_ai")
 local Combat = require("combat.combat")
 local Rewards = require("combat.rewards")
+local Biomes=require("world.biomes")
 local Boss = require("combat.dungeon_boss")
 local Adaptation=require("combat.boss_adaptation")
 
@@ -42,7 +43,7 @@ local function defeat(self)
     end
     local position = go.get_position()
     if not self.room then
-    local reward = Rewards.roll(self.kind, self.seed)
+    local reward = Rewards.roll(self.kind, self.seed, nil, self.biome)
     local item = reward.item
     local affixes = {}
     if item then
@@ -53,7 +54,7 @@ local function defeat(self)
     msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
         xp = reward.xp, gold = reward.gold, essence = reward.essence,
-        item_id = item and item.id or nil, item_name = item and item.name or nil,
+        item_id = item and item.id or nil, item_base_id = item and item.base_id or nil, item_name = item and item.name or nil,
         item_slot = item and item.slot or nil, icon = item and item.icon or nil,
         rarity = item and item.rarity or nil, rarity_name = item and item.rarity_name or nil,
         item_level = item and item.level or nil, item_attack = item and item.attack or nil,
@@ -79,6 +80,11 @@ function on_message(self, message_id, message, sender)
         self.data = {}
         for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
         self.room=message.room
+        self.biome=not self.room and message.biome or nil
+        local profile=Biomes.get(self.biome)
+        self.data.hp=self.data.hp*profile.hp
+        self.data.damage=self.data.damage*profile.damage
+        self.data.speed=self.data.speed*profile.speed
         self.elite=message.elite==true
         self.depth=message.depth or 1
         self.preferred=message.preferred
@@ -108,6 +114,10 @@ function on_message(self, message_id, message, sender)
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
         sprite.play_flipbook("#sprite", hash(self.boss and ({spore_ring="boss_crypt_warden",slam="boss_ash_colossus",void_burst="boss_void_oracle"})[self.preferred] or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
+        if self.biome and self.biome~="forest" then
+            local color=profile.enemy
+            go.set("#sprite","tint",vmath.vector4(color[1],color[2],color[3],1))
+        end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
