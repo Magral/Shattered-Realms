@@ -1,13 +1,6 @@
 name: Релиз Android 0.1.4 — главное меню и камера
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release-android.yml']
   workflow_dispatch:
-  workflow_run:
-    workflows: ['Android signing key vault']
-    types: [completed]
-    branches: [main]
 permissions:
   actions: read
   contents: write
@@ -16,7 +9,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    if: false # Блокировка публикации до завершения переработки 0.2.0
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
