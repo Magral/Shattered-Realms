@@ -14,6 +14,7 @@ local SaveData = require("loot.save_data")
 local SkillTree = require("progression.skill_tree")
 local Crafting = require("loot.crafting")
 local Enchant=require("loot.enchanting")
+local Materials=require("loot.materials")
 local LootFilter=require("loot.filter")
 local Synergy = require("loot.synergy")
 local Specializations = require("progression.specializations")
@@ -62,7 +63,7 @@ end
 local function save_progress(self)
     local data = SaveData.pack({
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
-        hp = self.hp, inventory = self.inventory, equipment = self.equipment, loot_filter=self.loot_filter,
+        hp = self.hp, inventory = self.inventory, equipment = self.equipment, loot_filter=self.loot_filter, materials=self.materials,material_serial=self.material_serial,
         relic_phoenix_cooldown=self.relic_phoenix_cooldown,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
@@ -84,6 +85,7 @@ local function restore_progress(self)
     self.level, self.xp, self.gold, self.essence = state.level, state.xp, state.gold, state.essence
     self.inventory, self.equipment = state.inventory, state.equipment
     self.loot_filter=LootFilter.normalize(state.loot_filter)
+    self.materials,self.material_serial=state.materials or {},state.material_serial or 0
     self.relic_phoenix_cooldown=state.relic_phoenix_cooldown or 0
     self.skill_points, self.skills = state.skill_points or 0, state.skills or {}
     self.active_skill = state.active_skill or "mana_surge"
@@ -173,17 +175,24 @@ local function update_hud(self, target)
         end)(),
         loot_filter_label=LootFilter.label(self.loot_filter),
         enchant_label=Enchant.catalog[self.enchant_index].name,
+        material_preview=(function()
+            local item=self.inventory[self.selected_index]
+            local e=Enchant.catalog[self.enchant_index]
+            local selection=string.format("%s · запас %d\nРецепт: %s",e.name,Materials.count(self.materials,e.id),Materials.recipe_text(e.id,self.materials))
+            return Materials.summary(self.materials).."\n"..selection.."\n"..(item and Enchant.describe(item) or "Выбери предмет").."\nВставка: 10 зол. · извлечение: 15 зол. / 1 эсс.\n"..(self.forge_status or "")
+        end)(),
         workshop_preview = (function()
             local item=self.inventory[self.selected_index]
-            if not item then return "Выбери предмет в сумке." end
+            if not item then return "Выбери предмет в сумке.\nМатериалы доступны на второй странице." end
             local preview=Crafting.preview(item)
-            local e=Enchant.catalog[self.enchant_index]
             local stats=Enchant.effective(item)
             local next_stats=Enchant.effective(preview.item)
-            return string.format("%s · ур.%d\nАТК %d→%d / ЗАЩ %d→%d\nЗДР %d→%d / Скор. %d→%d%%\nУлучшение: %d зол. / %d эсс.\n%s\n%s: %d зол. / %d эсс.\nПробуждение: ур.5, эпик+, 2 вставки\n180 зол. / 18 эсс.\n%s",
-                item.rarity_name,item.level,stats.attack,next_stats.attack,stats.defense,next_stats.defense,
+            local stage=Enchant.next_stage(item)
+            local evolution=stage and string.format("%s: ур.%d, 2 вставки\n%d зол. / %d эсс. / %d ядер",stage.name,stage.level,stage.gold,stage.essence,stage.cores) or "Эволюция завершена"
+            return string.format("%s · %s · ур.%d\nАТК %d→%d / ЗАЩ %d→%d\nЗДР %d→%d / Скор. %d→%d%%\nУлучшение: %d зол. / %d эсс.\n%s\n%s\n%s",
+                item.name,item.rarity_name,item.level,stats.attack,next_stats.attack,stats.defense,next_stats.defense,
                 stats.max_hp,next_stats.max_hp,stats.haste,next_stats.haste,preview.gold,preview.essence,
-                Enchant.describe(item),e.name,e.gold,e.essence,self.forge_status or "")
+                Enchant.describe(item),evolution,self.forge_status or "")
         end)(),
         comparison_text = (function()
             local item = self.inventory[self.selected_index]
@@ -303,12 +312,19 @@ local function update_familiar(self,target)
     end
 end
 
+local function grant_material(self,seed,biome,elite)
+    if not seed then return end
+    self.material_serial=(self.material_serial+1)%2147483647
+    self.materials=Materials.reward(self.materials,seed,biome,elite,self.material_serial)
+end
+
 local function spawn_reward(self, message)
     local pickup = factory.create("#pickup_factory",
         vmath.vector3(message.x, message.y, -0.45 + message.y * 0.001), vmath.quat())
     if pickup then
         msg.post(msg.url(nil, pickup, "pickup"), "configure", {
             xp = message.xp, gold = message.gold, essence = message.essence,
+            material_seed=message.material_seed,material_biome=message.material_biome,material_elite=message.material_elite,
             item_id = message.item_id, item_base_id=message.item_base_id, item_name = message.item_name,
             item_slot = message.item_slot, icon = message.icon,
             rarity = message.rarity, rarity_name = message.rarity_name,
@@ -356,6 +372,7 @@ function init(self)
     self.boss_ritual_curse=nil
     self.inventory, self.equipment = {}, {}
     self.loot_filter,self.enchant_index,self.forge_status=1,1,""
+    self.materials,self.material_serial={},0
     self.selected_index = 1
     local loaded_landmarks=sys.load(sys.get_save_file("shattered_realms","landmarks"))
     self.visited_landmarks=type(loaded_landmarks)=="table" and loaded_landmarks or {}
@@ -570,6 +587,8 @@ function on_message(self, message_id, message, sender)
                 self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                 self.selected_index=#self.inventory
                 self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
+                grant_material(self,p.site_seed,p.biome,true)
+                self.materials=Materials.add(self.materials,"core",p.kind=="world_boss" and 3 or 1)
                 local gained
                 self.xp,self.level,gained=Progression.add_xp(self.xp,self.level,reward.xp)
                 self.skill_points=self.skill_points+gained
@@ -611,6 +630,7 @@ function on_message(self, message_id, message, sender)
         local choice=message.choice=="cursed" and "cursed" or "blessing"
         local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY,choice,self.specializations)
         if reward then
+            grant_material(self,room.seed,"dungeon",message.elite==true or room.kind=="boss")
             Expedition.scale_reward(reward,self.dungeon_graph)
             Rituals.apply_reward(reward,self.ritual_effect)
             reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
@@ -761,6 +781,7 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("enemy_defeated") then
         spawn_reward(self, message)
     elseif message_id == hash("collect_reward") then
+        grant_material(self,message.material_seed,message.material_biome,message.material_elite==true)
         local gained
         self.xp, self.level, gained = Progression.add_xp(self.xp, self.level, message.xp or 0)
         local currency=Rituals.apply_reward({gold=message.gold or 0,essence=message.essence or 0},self.ritual_effect)
@@ -883,14 +904,21 @@ function on_message(self, message_id, message, sender)
         self.loot_filter=LootFilter.next(self.loot_filter);save_progress(self);update_hud(self,nil)
     elseif message_id==hash("enchant_cycle") then
         self.enchant_index=self.enchant_index%#Enchant.catalog+1;self.forge_status="";update_hud(self,nil)
-    elseif message_id==hash("enchant_insert") or message_id==hash("enchant_awaken") then
-        local item=self.inventory[self.selected_index]
-        local updated,gold,essence,ok,status
-        if message_id==hash("enchant_insert") then
-            updated,gold,essence,ok,status=Enchant.insert(item,Enchant.catalog[self.enchant_index].id,self.gold,self.essence)
-        else updated,gold,essence,ok,status=Enchant.awaken(item,self.gold,self.essence) end
+    elseif message_id==hash("material_craft") then
+        local stock,gold,essence,ok,status=Materials.craft(self.materials,Enchant.catalog[self.enchant_index].id,self.gold,self.essence)
         self.forge_status=status
-        if ok then self.inventory[self.selected_index]=updated;self.gold=gold;self.essence=essence;save_progress(self) end
+        if ok then self.materials,self.gold,self.essence=stock,gold,essence;save_progress(self) end
+        update_hud(self,nil)
+    elseif message_id==hash("enchant_insert") or message_id==hash("enchant_awaken") or message_id==hash("enchant_extract") then
+        local item=self.inventory[self.selected_index]
+        local updated,stock,gold,essence,ok,status
+        if message_id==hash("enchant_insert") then
+            updated,stock,gold,essence,ok,status=Enchant.insert_owned(item,Enchant.catalog[self.enchant_index].id,self.materials,self.gold,self.essence)
+        elseif message_id==hash("enchant_extract") then
+            updated,stock,gold,essence,ok,status=Enchant.extract(item,self.materials,self.gold,self.essence)
+        else updated,stock,gold,essence,ok,status=Enchant.evolve(item,self.materials,self.gold,self.essence) end
+        self.forge_status=status
+        if ok then self.inventory[self.selected_index]=updated;self.materials,self.gold,self.essence=stock,gold,essence;save_progress(self) end
         update_hud(self,nil)
     elseif message_id == hash("item_salvage") then
         local item = self.inventory[self.selected_index]

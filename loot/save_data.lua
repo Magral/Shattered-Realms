@@ -6,6 +6,7 @@ local Specializations = require("progression.specializations")
 local Synergy = require("loot.synergy")
 local Enchant=require("loot.enchanting")
 local Filter=require("loot.filter")
+local Materials=require("loot.materials")
 local Save = {}
 Save.VERSION = 3
 local function integer(value,default,minimum,maximum)
@@ -31,7 +32,7 @@ local function copy_item(item)
         defense = math.max(0, math.floor(tonumber(item.defense) or 0)),
         max_hp = math.max(0, math.floor(tonumber(item.max_hp) or 0)),
         haste = math.max(0, math.floor(tonumber(item.haste) or 0)),
-        sockets=Enchant.sockets(item), awakened=Enchant.awakened(item),
+        sockets=Enchant.sockets(item), awakened=Enchant.awakened(item), evolution=Enchant.stage(item),
         affixes = affixes, set_id = item.set_id, unique_effect = item.unique_effect, unique_name = item.unique_name,
         relic_power = math.max(0, math.min(1, tonumber(item.relic_power) or 0)), relic_description = type(item.relic_description)=="string" and item.relic_description or nil,
         unique_effects = (function()
@@ -101,6 +102,7 @@ function Save.pack(state)
         expedition_curse_index = math.max(1, math.min(4, math.floor(tonumber(state.expedition_curse_index) or 1))),
         secret_revealed = copy_room_flags(state.secret_revealed), altar_used = copy_room_flags(state.altar_used),
         loot_filter=Filter.normalize(state.loot_filter),
+        materials=Materials.normalize(state.materials), material_serial=integer(state.material_serial,0,0,2147483646),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
     if type(state.dungeon_claims)=="table" then
