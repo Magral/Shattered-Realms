@@ -57,6 +57,9 @@ local function place_nodes(self)
     gui.set_size(self.knob, vmath.vector3(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.stick_active then gui.set_position(self.knob, self.center) end
     gui.set_position(self.tutorial, vmath.vector3(12, height-16, 2))
+    gui.set_position(self.hp_back,vmath.vector3(width-92,height-65,2))
+    gui.set_position(self.hp_fill,vmath.vector3(width-172,height-65,3))
+    gui.set_position(self.cooldowns,vmath.vector3(12,height-92,2))
     gui.set_position(self.stats, vmath.vector3(width - 12, height - 16, 2))
     gui.set_position(self.economy, vmath.vector3(width - 12, height - 36, 2))
     gui.set_position(self.target, vmath.vector3(width - 12, height - 56, 2))
@@ -193,6 +196,11 @@ function init(self)
     self.skill_row_keys = {}
     self.tutorial = label(0,0,"Джойстик — движение\nАтака автоматическая\nСумка — экипировка",2,vmath.vector4(0.85,0.9,0.85,1))
     gui.set_pivot(self.tutorial,gui.PIVOT_NW)
+    self.hp_back=box(0,0,160,6,2,vmath.vector4(0.16,0.12,0.15,1))
+    self.hp_fill=box(0,0,160,6,3,vmath.vector4(0.35,0.85,0.45,1))
+    gui.set_pivot(self.hp_fill,gui.PIVOT_W)
+    self.cooldowns=label(0,0,"",2,vmath.vector4(0.9,0.85,0.65,1))
+    gui.set_pivot(self.cooldowns,gui.PIVOT_NW)
     self.stats = label(0, 0, "HP 100/100 · Ур.1", 2, vmath.vector4(0.92, 0.97, 0.88, 1))
     gui.set_pivot(self.stats, gui.PIVOT_E)
     self.economy = label(0, 0, "Опыт 0/30 · Монеты 0 · Эссенция 0", 2, vmath.vector4(0.88, 0.91, 0.84, 1))
@@ -279,6 +287,13 @@ end
 function on_message(self, message_id, message, sender)
     if message_id ~= hash("hud_update") then return end
     gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
+    local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
+    gui.set_size(self.hp_fill,vmath.vector3(160*hp_ratio,6,0))
+    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(0.95,0.28,0.24,1) or vmath.vector4(0.35,0.85,0.45,1))
+    local cd=message.skill_cooldown or 0
+    local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
+    if message.phoenix_equipped then hint=hint.."\nФеникс: "..((message.phoenix_cooldown or 0)>0 and (message.phoenix_cooldown.." с") or "готов") end
+    gui.set_text(self.cooldowns,hint)
     gui.set_text(self.stats, string.format("HP %d/%d · Ур.%d", message.hp, message.max_hp, message.level))
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
