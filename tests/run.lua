@@ -685,7 +685,7 @@ do
  assert(curse.id=="blood_oath" and curse.hp_multiplier==1.12 and curse.damage_multiplier==1.18)
  local boss_reward=R.apply_boss_curse({gold=100,essence=20},curse)
  assert(boss_reward.gold==135 and boss_reward.essence==27)
- local summon=F.stats({summon_interval=3.1,summon_damage=0.3},1.25)
+ local summon=F.stats({summon_interval=3.1,summon_damage=0.3,summon_rank=1},1.25)
  assert(summon.interval==3.1 and math.abs(summon.damage_multiplier-0.8125)<0.0001)
  assert(F.stats({summon_interval=0,summon_damage=0},1.25)==nil)
  local saved=S.pack({level=4,hp=80,ritual_effect=pact,boss_ritual_curse=curse})
@@ -721,4 +721,85 @@ do
  local pact=R.create("cursed","arcane",10)
  assert(R.advance(pact,"boss")==nil and R.boss_curse(pact).reward_multiplier==1.35)
  print("OK: бонус последнего боя применяется до выдачи награды хранителя")
+end
+
+
+-- Три архетипа фамильяров, их боевые роли, эволюции и выбор.
+do
+ local F=require("progression.familiar")
+ local Spec=require("progression.specializations")
+ local AI=require("combat.familiar_ai")
+ local base=Spec.stats({summoner_path=1})
+ local w=F.stats(base,1,"wisp")
+ local g=F.stats(Spec.stats({summoner_path=3,familiar_pack=2}),1,"guardian")
+ local r=F.stats(base,1,"relic")
+ assert(w and w.type=="wisp" and w.shots==1 and w.defense_bonus==0)
+ assert(g and g.type=="guardian" and g.grade=="Вознесённый" and g.defense_bonus==2 and g.interval>w.interval)
+ assert(r and r.type=="relic" and r.shots==2 and r.loot_multiplier==1.15)
+ assert(F.next_type("wisp")=="guardian" and F.next_type("guardian")=="relic" and F.next_type("relic")=="wisp")
+ assert(F.defense_bonus(base,"guardian")==2)
+ local reward=F.apply_reward({gold=100,essence=20},base,"relic")
+ assert(reward.gold==115 and reward.essence==23)
+ local ai=AI.new()
+ assert(AI.step(ai,0.1,true,3.0))
+ assert(not AI.step(ai,0.5,true,3.0))
+ assert(not AI.step(ai,2.39,true,3.0))
+ assert(AI.step(ai,0.02,true,3.0))
+ local wx,wy=AI.follow_offset("wisp",1)
+ local gx,gy=AI.follow_offset("guardian",1)
+ local rx,ry=AI.follow_offset("relic",1)
+ assert(wx~=gx and wy~=gy and rx~=wx and ry~=wy)
+ assert(F.stats({summon_interval=0,summon_rank=0},1,"wisp")==nil)
+ print("OK: три фамильяра, три роли, пять ступеней эволюции, AI и смена спутника")
+end
+
+-- Цепочки двух алтарей: синергия одинаковых ветвей, слияние разных и безопасная миграция v3.
+do
+ local R=require("progression.altar_rituals")
+ local Save=require("loot.save_data")
+ for _,affinity in ipairs({"arcane","survival","relic","summoner"}) do
+  local chain={}
+  chain=R.append(chain,R.create("blessing",affinity,8))
+  chain=R.append(chain,R.create("blessing",affinity,8))
+  assert(#chain==2)
+  local combined=R.combine(chain)
+  assert(combined.chain_label~=nil and combined.rooms_left==3)
+  if affinity=="arcane" then assert(combined.damage_multiplier>1.30)
+  elseif affinity=="survival" then assert(combined.defense_bonus==10)
+  elseif affinity=="relic" then assert(combined.loot_multiplier>1.65)
+  else assert(combined.summon_multiplier>1.55) end
+  local next_chain=R.advance_chain(chain,"combat")
+  assert(#next_chain==2 and next_chain[1].rooms_left==2)
+  local saved=Save.pack({level=3,hp=80,ritual_effect=combined,ritual_effects=chain,familiar_type="guardian"})
+  local loaded=Save.unpack(saved)
+  assert(#loaded.ritual_effects==2 and loaded.familiar_type=="guardian")
+  assert(R.combine(loaded.ritual_effects).chain_label==combined.chain_label)
+ end
+ local mixed=R.combine({R.create("blessing","arcane",8),R.create("blessing","relic",8)})
+ assert(mixed.chain_label=="Слияние стихий" and mixed.defense_bonus==1)
+ local pact=R.create("cursed","arcane",8)
+ local double=R.boss_curse({pact,R.create("cursed","relic",8)})
+ assert(double.hp_multiplier>1.25 and double.damage_multiplier>1.38 and double.reward_multiplier==1.8)
+ local after=R.advance_chain({pact,R.create("blessing","arcane",8)},"boss")
+ assert(#after==0)
+ local legacy=Save.unpack({version=3,level=1,hp=100,ritual_effect=pact})
+ assert(#legacy.ritual_effects==1 and legacy.ritual_effects[1].id=="cursed_pact")
+ print("OK: цепочки ритуалов, четыре синергии, проклятия, срок действия и миграция v3")
+end
+
+-- Две секретные алтарные комнаты соединены последовательно и доступны в каждом seed.
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ for seed=1,500 do
+  local graph=D.generate(seed,seed%20+1)
+  assert(graph.rooms[graph.secret].kind=="secret")
+  assert(graph.rooms[graph.altar].kind=="altar")
+  assert(graph.rooms[graph.echo_altar].kind=="altar")
+  assert(graph.secret<graph.altar and graph.altar<graph.echo_altar and graph.echo_altar<graph.boss)
+  local layout=L.build(graph)
+  assert(layout.rooms[graph.altar] and layout.rooms[graph.echo_altar])
+  assert(layout.doors[graph.secret] and layout.doors[graph.secret].hidden)
+ end
+ print("OK: 500 графов с двумя последовательными алтарями перед комнатой хранителя")
 end

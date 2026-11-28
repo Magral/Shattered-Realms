@@ -10,6 +10,7 @@ function T.run()
     local g=E.generate(seed*104729,seed%4+1)
     local again=E.generate(seed*104729,seed%4+1)
     assert(g.biome.id==again.biome.id and g.curse.id==again.curse.id)
+    assert(g.rooms[g.altar].kind=="altar" and g.rooms[g.echo_altar].kind=="altar")
     seen[g.biome.id]=true
     local stats=E.boss_stats(g)
     assert(B.attack(B.new(g.depth,g.biome.attack),g.depth).kind==g.biome.attack)
