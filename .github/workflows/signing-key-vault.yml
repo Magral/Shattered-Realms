@@ -1,5 +1,8 @@
 name: Android signing key vault
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/signing-key-vault.yml']
   workflow_dispatch:
     inputs:
       mode:
@@ -25,7 +28,7 @@ jobs:
       - name: Prepare signing key or restore existing backup
         env:
           GH_TOKEN: ${{ github.token }}
-          MODE: ${{ inputs.mode || 'refresh' }}
+          MODE: ${{ github.event_name == 'push' && 'bootstrap' || inputs.mode || 'refresh' }}
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/signing"
