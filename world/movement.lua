@@ -14,7 +14,7 @@ end
 
 function Movement.clamp_isometric(x, y, min_grid, max_grid, tile_width, tile_height)
     tile_width, tile_height = tile_width or 64, tile_height or 32
-    min_grid, max_grid = min_grid or -6, max_grid or 6
+    min_grid, max_grid = min_grid or -7, max_grid or 7
     local gx, gy = Isometric.to_world(x, y, tile_width, tile_height)
     gx = math.max(min_grid, math.min(max_grid, gx))
     gy = math.max(min_grid, math.min(max_grid, gy))
