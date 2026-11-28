@@ -34,7 +34,7 @@ function update(self, dt)
         if self.target then
             local critical = self.crit_chance > 0 and math.random() < self.crit_chance
             local dealt = critical and math.floor(self.damage * self.crit_multiplier) or self.damage
-            msg.post(self.target, "take_damage", { amount = dealt, damage_type = self.damage_type })
+            msg.post(self.target, "take_damage", { amount = dealt, damage_type = self.damage_type, critical=critical })
             if self.mutation_slow > 0 then
                 msg.post(self.target, "apply_slow", {duration=2.5,factor=1-self.mutation_slow})
             end
@@ -44,10 +44,7 @@ function update(self, dt)
                 msg.post("/player#player","player_critical",{target=self.target,damage=dealt})
             end
         end
-        local effect = factory.create("#effect_factory", self.target_position, vmath.quat())
-        if effect then
-            sprite.play_flipbook(msg.url(nil, effect, "sprite"), hash("hit_spark"))
-        end
+        -- Враг сам создаёт эффект подтверждённого попадания.
         go.delete()
         return
     end
