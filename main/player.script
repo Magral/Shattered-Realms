@@ -320,6 +320,13 @@ function init(self)
     update_hud(self, nil)
 end
 
+local function feedback(self,kind)
+    local colors={heal=vmath.vector4(0.45,1,0.55,1),shield=vmath.vector4(0.45,0.85,1,1),hurt=vmath.vector4(1,0.45,0.45,1)}
+    sprite.set_constant("#sprite","tint",colors[kind])
+    self.feedback_timer=0.25
+    self.feedback_active=true
+end
+
 function update(self, dt)
     self.elapsed = self.elapsed + dt
     self.attack_timer = math.max(0, self.attack_timer - dt)
@@ -327,10 +334,15 @@ function update(self, dt)
     self.invulnerable = math.max(0, self.invulnerable - dt)
     self.hud_timer = self.hud_timer - dt
     self.relic_phoenix_cooldown=math.max(0,(self.relic_phoenix_cooldown or 0)-dt)
+    self.feedback_timer=math.max(0,(self.feedback_timer or 0)-dt)
+    if self.feedback_timer==0 and self.feedback_active then
+        sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1)); self.feedback_active=false
+    end
     self.relic_shield_timer=(self.relic_shield_timer or 0)+dt
     if self.relic_stats.living_ward>0 and self.relic_shield_timer>=18 then
         self.relic_shield=math.min(self.max_hp*0.25,(self.relic_shield or 0)+RelicEffects.shield(self.relic_stats,self.max_hp))
         self.relic_shield_timer=0
+        feedback(self,"shield")
     end
     local familiar_spec=Specializations.stats(self.specializations)
     if familiar_spec.summon_rank>0 and not self.familiar_mutation_rolled then
@@ -344,6 +356,7 @@ function update(self, dt)
         if ability and ability.ability.id=="root_ward" and self.elapsed>=(self.familiar_ability_ready or 0) then
             self.familiar_shield=math.min(self.max_hp*0.30,(self.familiar_shield or 0)+math.floor(self.max_hp*ability.ability.power))
             self.familiar_ability_ready=self.elapsed+ability.ability.cooldown
+            feedback(self,"shield")
         end
     end
 
@@ -585,6 +598,7 @@ function on_message(self, message_id, message, sender)
         end
         if reward and message.elite and self.relic_stats and self.relic_stats.devour>0 then
             self.hp=math.min(self.max_hp,self.hp+math.max(1,math.floor(self.max_hp*self.relic_stats.devour)))
+            feedback(self,"heal")
         end
         if reward and message.elite and self.familiar_type=="relic" and self.familiar_ability_ready<=self.elapsed then
             local spec=Specializations.stats(self.specializations); spec.familiar_mutation=self.familiar_mutation
@@ -791,6 +805,7 @@ function on_message(self, message_id, message, sender)
         else
             self.hp = math.max(0, self.hp - incoming)
         end
+        feedback(self,phoenix_saved and "heal" or (incoming>0 and "hurt" or "shield"))
         self.invulnerable = phoenix_saved and 1.5 or 0.42
         if self.hp <= 0 then
             self.dead, self.respawn_timer = true, 2.0
