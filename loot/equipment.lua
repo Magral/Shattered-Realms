@@ -1,4 +1,5 @@
 -- Расчёт характеристик экипировки и безопасная замена предметов по слотам.
+local Enchant=require("loot.enchanting")
 local Equipment = {}
 local SLOTS = { weapon = true, armor = true, accessory = true }
 
@@ -7,7 +8,8 @@ function Equipment.stats(equipment, multiplier)
     for slot, item in pairs(equipment or {}) do
         assert(SLOTS[slot], "неизвестный слот экипировки: " .. tostring(slot))
         if item then
-            for stat in pairs(result) do result[stat] = result[stat] + (item[stat] or 0) end
+            local effective=Enchant.effective(item)
+            for stat in pairs(result) do result[stat] = result[stat] + effective[stat] end
         end
     end
     multiplier = multiplier or 1

@@ -1,5 +1,6 @@
 -- Инвентарь с ограничением вместимости и сравнением предмета со слотом.
 local Equipment = require("loot.equipment")
+local Enchant=require("loot.enchanting")
 local Inventory = {}
 Inventory.CAPACITY = 40
 
@@ -27,15 +28,9 @@ end
 function Inventory.compare(item, equipment)
     if not item then return nil end
     local current = equipment[item.slot]
-    local delta = { attack = item.attack or 0, defense = item.defense or 0,
-        max_hp = item.max_hp or 0, haste = item.haste or 0 }
-    if current then
-        for stat, value in pairs(delta) do delta[stat] = value - (current[stat] or 0) end
-    end
-    local before = { attack = current and current.attack or 0, defense = current and current.defense or 0,
-        max_hp = current and current.max_hp or 0, haste = current and current.haste or 0 }
-    local after = { attack = item.attack or 0, defense = item.defense or 0,
-        max_hp = item.max_hp or 0, haste = item.haste or 0 }
+    local before,after=Enchant.effective(current),Enchant.effective(item)
+    local delta={}
+    for stat,value in pairs(after) do delta[stat]=value-before[stat] end
     return { current = current, delta = delta, before = before, after = after,
         improves = delta.attack >= 0 and delta.defense >= 0 and delta.max_hp >= 0 and delta.haste >= 0 }
 end

@@ -1426,3 +1426,5 @@ do
 end
 
 dofile("tests/world_bosses.lua")
+
+dofile("tests/rpg_depth.lua")

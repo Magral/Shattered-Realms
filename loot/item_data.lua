@@ -1,6 +1,12 @@
 -- База предметов: типы экипировки и диапазоны базовых характеристик.
 local Data = {
     bases = {
+        ember_rod = { name = "Жезл угольного пламени", slot = "weapon", icon = "item_wand", set_id = "emberforged", attack = {4, 6}, defense = {0, 0}, max_hp = {0, 2}, haste = {0, 1} },
+        ember_mail = { name = "Кольчуга угольного пламени", slot = "armor", icon = "item_armor", set_id = "emberforged", attack = {1, 2}, defense = {2, 4}, max_hp = {3, 6}, haste = {0, 0} },
+        ember_seal = { name = "Печать угольного пламени", slot = "accessory", icon = "item_ring", set_id = "emberforged", attack = {2, 3}, defense = {0, 1}, max_hp = {1, 4}, haste = {0, 1} },
+        mist_staff = { name = "Посох туманной стражи", slot = "weapon", icon = "item_wand", set_id = "mistguard", attack = {3, 4}, defense = {1, 2}, max_hp = {2, 4}, haste = {0, 1} },
+        mist_veil = { name = "Мантия туманной стражи", slot = "armor", icon = "item_armor", set_id = "mistguard", attack = {0, 1}, defense = {3, 5}, max_hp = {5, 8}, haste = {0, 0} },
+        mist_locket = { name = "Медальон туманной стражи", slot = "accessory", icon = "item_ring", set_id = "mistguard", attack = {0, 1}, defense = {2, 3}, max_hp = {4, 7}, haste = {1, 2} },
         grove_barkcoat = { name = "Панцирь древней коры", slot = "armor", icon = "item_armor", set_id = "forest_warden", attack = {0, 0}, defense = {3, 5}, max_hp = {3, 6}, haste = {0, 0} },
         grove_fang = { name = "Клык древней рощи", slot = "accessory", icon = "item_ring", set_id = "forest_warden", attack = {2, 3}, defense = {0, 0}, max_hp = {1, 3}, haste = {1, 2} },
         moor_scepter = { name = "Скипетр туманных топей", slot = "weapon", icon = "item_wand", set_id = "spore_coven", attack = {3, 5}, defense = {0, 1}, max_hp = {1, 3}, haste = {0, 1} },
@@ -32,7 +38,11 @@ local Data = {
         { id = "focus", name = "Сосредоточения", stat = "attack", min = 1, max = 3 },
         { id = "vitality", name = "Живучести", stat = "max_hp", min = 4, max = 10 },
         { id = "guard", name = "Защиты", stat = "defense", min = 1, max = 3 },
-        { id = "haste", name = "Стремительности", stat = "haste", min = 1, max = 4 }
+        { id = "haste", name = "Стремительности", stat = "haste", min = 1, max = 4 },
+        { id = "fury", name = "Ярости", stat = "attack", min = 2, max = 4 },
+        { id = "bulwark", name = "Бастиона", stat = "defense", min = 2, max = 4 },
+        { id = "renewal", name = "Возрождения", stat = "max_hp", min = 5, max = 10 },
+        { id = "wind", name = "Ветра", stat = "haste", min = 2, max = 4 }
     }
 }
 return Data

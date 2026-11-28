@@ -22,6 +22,10 @@ function Synergy.stats(equipment, ranks)
     if (sets.forest_warden or 0) >= 2 then out.defense = out.defense + 4; out.effects[#out.effects + 1] = "Страж чащи (2): +4 защиты" end
     if (sets.spore_coven or 0) >= 2 then out.max_hp = out.max_hp + 15; out.effects[#out.effects + 1] = "Ковен спор (2): +15 здоровья" end
     if (sets.starweave or 0) >= 2 then out.haste = out.haste + 4; out.effects[#out.effects + 1] = "Звёздное плетение (2): +4% скорости атаки" end
+    if (sets.emberforged or 0)>=2 then out.attack=out.attack+4;out.effects[#out.effects+1]="Угольное пламя (2): +4 атаки" end
+    if (sets.emberforged or 0)>=3 then out.damage_multiplier=out.damage_multiplier*1.12;out.effects[#out.effects+1]="Угольное пламя (3): +12% урона" end
+    if (sets.mistguard or 0)>=2 then out.defense=out.defense+3;out.effects[#out.effects+1]="Туманная стража (2): +3 защиты" end
+    if (sets.mistguard or 0)>=3 then out.max_hp=out.max_hp+18;out.haste=out.haste+4;out.effects[#out.effects+1]="Туманная стража (3): +18 ЗДР, +4% скорости" end
     if count >= 2 and (ranks.arcane_focus or 0) > 0 then
         out.damage_multiplier = out.damage_multiplier * 1.10
         out.effects[#out.effects + 1] = "Арканический комплект: +10% урона"
