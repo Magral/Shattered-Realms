@@ -1,6 +1,7 @@
 -- Адаптация босса к повторяющимся действиям игрока.
 local A={}
 A.counters={
+ arcane={id="rune_guard",name="Рунный щит",resist="arcane",factor=0.16,attack="arcane_pulse"},
  fire={id="cinder_guard",name="Пепельный панцирь",resist="fire",factor=0.18,attack="ember_wave"},
  ice={id="frost_guard",name="Морозная броня",resist="ice",factor=0.18,attack="frost_nova"},
  physical={id="iron_guard",name="Железная стойка",resist="physical",factor=0.15,attack="quake"}
