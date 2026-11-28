@@ -803,3 +803,82 @@ do
  end
  print("OK: 500 графов с двумя последовательными алтарями перед комнатой хранителя")
 end
+
+
+-- Новые способности и эволюции фамильяров, редкие мутации и адаптивный хранитель.
+do
+ local E=require("progression.familiar_evolution")
+ local F=require("progression.familiar")
+ for _,kind in ipairs({"wisp","guardian","relic"}) do
+  local early=E.resolve(kind,1)
+  local evolved=E.resolve(kind,5)
+  assert(early.ability and early.ability.id and early.evolution==nil)
+  assert(evolved.evolution and evolved.evolution.id and evolved.evolution.bonus>0)
+ end
+ local mutation_counts={}
+ for seed=1,1000 do
+  local m=E.roll_mutation(seed,7)
+  if m then mutation_counts[m.id]=(mutation_counts[m.id] or 0)+1 end
+ end
+ local total=0
+ for _,n in pairs(mutation_counts) do total=total+n end
+ assert(total==100,"частота редких мутаций должна составлять 10% на равномерном диапазоне seed")
+ local spec={summon_rank=4,summon_interval=3.0,summon_damage=0.3,familiar_mutation="ember"}
+ local summon=F.stats(spec,1,"wisp")
+ assert(summon and summon.ability.id=="arcane_echo" and summon.evolution.id=="star_phoenix")
+ assert(summon.mutation.id=="ember" and summon.damage_multiplier>0.5)
+ print("OK: уникальные способности, эволюции и 10% редких мутаций фамильяров")
+end
+
+-- Босс запоминает доминирующий тип урона, ограничивает сопротивление и меняет атаки.
+do
+ local B=require("combat.dungeon_boss")
+ local A=require("combat.boss_adaptation")
+ local state=B.new(8)
+ assert(B.observe(state,"fire",130))
+ assert(B.observe(state,"ice",30))
+ local profile=A.profile(state.adaptation)
+ assert(profile and profile.resist=="fire" and profile.resistance<=0.30)
+ local before=state.hp
+ B.damage(state,100,"fire")
+ assert(state.hp==before-70)
+ local attack
+ for _=1,4 do attack=B.attack(state,8) end
+ assert(attack and attack.adaptation=="cinder_guard")
+ assert(B.hit("ember_wave",-20,0))
+ local fresh=B.new(8)
+ assert(not B.observe(fresh,"lightning",100))
+ assert(A.profile(fresh.adaptation)==nil)
+ print("OK: адаптация босса, контр-атака, предел сопротивления и неизвестные типы урона")
+end
+
+-- Обнаружение секретных комнат и гарантированные легендарные реликвии.
+do
+ local D=require("world.dungeon")
+ local S=require("world.secret_rooms")
+ local R=require("loot.legendary_relics")
+ local Rewards=require("loot.dungeon_rewards")
+ local Session=require("world.dungeon_session")
+ local graph=D.generate(481516,12)
+ local room=graph.rooms[graph.secret]
+ assert(room.hidden and not S.is_discovered(room) and room.discovery_hint)
+ assert(not D.discover_secret(graph,"неверная подсказка"))
+ assert(D.discover_secret(graph,room.discovery_hint) and S.is_discovered(room))
+ local seen={}
+ for seed=1,600 do
+  local item=R.generate(seed,seed%20+1)
+  assert(item.rarity=="legendary" and (item.slot=="weapon" or item.slot=="accessory"))
+  assert(item.unique_effect and item.unique_effects[1] and item.relic_power>0)
+  seen[item.unique_effect]=true
+ end
+ local kinds=0;for _ in pairs(seen) do kinds=kinds+1 end
+ assert(kinds>=5,"каталог должен обеспечивать разнообразие реликвий")
+ local reward=Rewards.relic(1234,9)
+ assert(reward.item.rarity=="legendary" and reward.gold>0 and reward.essence>0)
+ local claims={}
+ local claimed=Session.claim(claims,1234,9,4,"relic",{},40)
+ assert(claimed and claimed.item.rarity=="legendary")
+ assert(Session.claim(claims,1234,9,4,"relic",{},40)==nil)
+ assert(Session.claim({},1234,9,4,"relic",{{}},1)==nil)
+ print("OK: обнаружение секретов, каталог реликвий и однократная выдача")
+end
