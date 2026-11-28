@@ -9,7 +9,7 @@ function init(self)
 end
 local function tint(self)
  local c=self.tint or {1,1,1,1}
- sprite.set_constant("#sprite","tint",vmath.vector4(c[1],c[2],c[3],c[4]))
+ go.set("#sprite","tint",vmath.vector4(c[1],c[2],c[3],c[4]))
 end
 function on_message(self,id,message)
  if id==hash("configure") then
