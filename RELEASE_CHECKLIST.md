@@ -40,3 +40,13 @@
 - [x] GitHub Release `v0.1.0` опубликован с APK и SHA256SUMS.
 - [x] Lua CI и Defold ARM64 CI для HEAD `3922c19` завершились success.
 - [ ] После установки пользователь проверяет игру на устройстве; исправления по результатам пойдут в следующую версию, не в опубликованный tag.
+
+## Исправление 0.1.1 — HUD и Android touch
+- [x] Инициализировать `specializations` до первого `refresh_skills`.
+- [x] Добавить `TOUCH_MULTI` в `game.input_binding`.
+- [x] Добавить mock-интеграционный тест HUD: init, menu, пять вкладок, joystick press/move/release.
+- [x] Поднять `game.project` до 0.1.1 и обновить release workflow.
+- [ ] Получить успешный Lua CI на финальном HEAD.
+- [ ] Получить успешный Defold Bob ARM64 CI на финальном HEAD.
+- [ ] Убедиться, что релизный workflow скачивает прежний `shattered-realms-signing-backup`, проверяет keystore и подпись APK.
+- [ ] Опубликовать `v0.1.1` только после всех проверок; не заменять и не удалять `v0.1.0`.
