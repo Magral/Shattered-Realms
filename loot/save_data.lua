@@ -6,6 +6,11 @@ local Specializations = require("progression.specializations")
 local Synergy = require("loot.synergy")
 local Save = {}
 Save.VERSION = 3
+local function integer(value,default,minimum,maximum)
+    local n=tonumber(value)
+    if not n or n~=n or n==math.huge or n==-math.huge then n=default end
+    return math.max(minimum,math.min(maximum,math.floor(n)))
+end
 local function copy_item(item)
     if type(item) ~= "table" or type(item.id) ~= "string" or not Equipment.valid_slot(item.slot) then return nil end
     local affixes = {}
@@ -28,7 +33,7 @@ local function copy_item(item)
         relic_power = math.max(0, math.min(1, tonumber(item.relic_power) or 0)), relic_description = type(item.relic_description)=="string" and item.relic_description or nil,
         unique_effects = (function()
             local effects = {}
-            for i, effect in ipairs(item.unique_effects or {}) do
+            for i, effect in ipairs(type(item.unique_effects)=="table" and item.unique_effects or {}) do
                 if type(effect) == "table" and type(effect.id) == "string" then
                     effects[#effects + 1] = { id = effect.id, name = effect.name or effect.id, power = math.max(0, math.min(1, tonumber(effect.power) or 0)) }
                 end
@@ -75,8 +80,8 @@ local function copy_room_flags(flags)
 end
 function Save.pack(state)
     local data = {
-        version = Save.VERSION, level = math.max(1, math.floor(state.level or 1)),
-        xp = math.max(0, math.floor(state.xp or 0)), gold = math.max(0, math.floor(state.gold or 0)),
+        version = Save.VERSION, level = integer(state.level,1,1,1000000),
+        xp = integer(state.xp,0,0,2147483646), gold = integer(state.gold,0,0,2147483646),
         essence = math.max(0, math.floor(state.essence or 0)), hp = math.max(1, math.floor(state.hp or 100)),
         skill_points = math.max(0, math.floor(state.skill_points or 0)),
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
@@ -110,7 +115,8 @@ function Save.pack(state)
 end
 function Save.unpack(data)
     if type(data) ~= "table" or (data.version ~= 1 and data.version ~= 2 and data.version ~= Save.VERSION) then return nil end
-    local state = Save.pack(data)
+    local ok,state = pcall(Save.pack,data)
+    if not ok then return nil end
     if #state.ritual_effects==0 and state.ritual_effect then state.ritual_effects={state.ritual_effect} end
     local active = data.active_skill
     if active and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
