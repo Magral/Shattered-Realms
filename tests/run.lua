@@ -1234,3 +1234,33 @@ for k in pairs(new) do if not old[k] then added=added+1 end end
 for k in pairs(old) do if not new[k] then removed=removed+1 end end
 assert(added==5 and removed==5)
 print("OK: 3600 chunk cells, no gaps/duplicates, deterministic reload, 5 incoming/outgoing chunks")
+
+-- Нагрузочная проверка генерации, перемещения и интересных мест.
+do
+ local C=require("world.chunks")
+ local I=require("world.isometric")
+ local seed=73421
+ local blocked,free,pois=0,0,0
+ for cy=-20,20 do for cx=-20,20 do
+  local m=C.generate(seed,cx,cy)
+  assert(#m.tiles==144)
+  if m.landmark then
+   pois=pois+1
+   assert(C.walkable(seed,m.landmark.x,m.landmark.y))
+  end
+  for _,t in ipairs(m.tiles) do
+   if C.walkable(seed,t.x,t.y) then free=free+1 else blocked=blocked+1 end
+  end
+  for _,e in ipairs(C.encounters(seed,cx,cy)) do assert(C.walkable(seed,e.x,e.y)) end
+ end end
+ assert(blocked>0 and free>0 and pois>0)
+ local x,y=0,0
+ for i=1,108000 do
+  local dx,dy=math.cos(i*.017)*2,math.sin(i*.023)*2
+  x,y=C.move(seed,x,y,dx,dy)
+  assert(C.walkable(seed,x,y))
+ end
+ local nx,ny=C.move(seed,x,y,0,0)
+ assert(nx==x and ny==y)
+ print(string.format("OK: 1681 chunks, %d cells, %d landmarks, 108000 movement steps",free+blocked,pois))
+end
