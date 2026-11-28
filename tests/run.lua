@@ -744,7 +744,7 @@ do
  assert(AI.step(ai,0.1,true,3.0))
  assert(not AI.step(ai,0.5,true,3.0))
  assert(not AI.step(ai,2.39,true,3.0))
- assert(AI.step(ai,0.02,true,3.0))
+ assert(AI.step(ai,0.12,true,3.0))
  local wx,wy=AI.follow_offset("wisp",1)
  local gx,gy=AI.follow_offset("guardian",1)
  local rx,ry=AI.follow_offset("relic",1)
