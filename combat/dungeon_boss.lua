@@ -44,14 +44,17 @@ function B.attack(state,depth)
     return {kind=a.kind,warning=a.warning,damage=a.damage+2*depth,
         cooldown=3.8-state.phase*0.5,adaptation=profile and profile.id or nil}
 end
+-- Единая геометрия для предупреждения и попадания. Адаптивные атаки
+-- используют доступные спрайты без несовпадения формы опасной области.
+local shapes={slam={visual="slam",outer=85},spore_ring={visual="spore_ring",inner=55,outer=145},void_burst={visual="void_burst",outer=65},
+ ember_wave={visual="slam",outer=85},frost_nova={visual="slam",outer=85},quake={visual="slam",outer=85},arcane_pulse={visual="void_burst",outer=65}}
+function B.warning(kind)
+    return shapes[kind] and shapes[kind].visual
+end
 function B.hit(kind,dx,dy)
+    local shape=shapes[kind]
+    if not shape then return false end
     local d=dx*dx+dy*dy
-    if kind=="slam" then return d<85^2 end
-    if kind=="spore_ring" then return d>55^2 and d<145^2 end
-    if kind=="ember_wave" then return math.abs(dy)<42 and math.abs(dx)<180 end
-    if kind=="frost_nova" then return d<110^2 end
-    if kind=="quake" then return d<95^2 end
-    if kind=="arcane_pulse" then return d<120^2 end
-    return kind=="void_burst" and d<65^2
+    return d<shape.outer^2 and (not shape.inner or d>shape.inner^2)
 end
 return B
