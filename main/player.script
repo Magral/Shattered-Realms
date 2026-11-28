@@ -55,6 +55,8 @@ local function save_progress(self)
         hp = self.hp, inventory = self.inventory, equipment = self.equipment,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
+        secret_revealed = self.secret_revealed, altar_used = self.altar_used,
+        expedition_seed = self.expedition_seed, expedition_depth = self.expedition_depth, expedition_curse_index = self.expedition_curse_index,
         ritual_effect = self.ritual_effect, ritual_effects = self.ritual_effects,
         familiar_type = self.familiar_type, familiar_mutation=self.familiar_mutation, familiar_mutation_rolled=self.familiar_mutation_rolled, boss_ritual_curse = self.boss_ritual_curse
     })
@@ -72,6 +74,24 @@ local function restore_progress(self)
     self.active_skill = state.active_skill or "mana_surge"
     self.specializations = state.specializations or {}
     self.dungeon_claims = state.dungeon_claims or {}
+    self.expedition_seed = state.expedition_seed or self.expedition_seed or 73421
+    self.expedition_depth = state.expedition_depth or self.expedition_depth or 1
+    self.expedition_curse_index = state.expedition_curse_index or self.expedition_curse_index or 1
+    self.secret_revealed, self.altar_used = {}, {}
+    self.dungeon_graph = Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
+    for id,value in pairs(state.secret_revealed or {}) do
+        local room_id=tonumber(id)
+        if value==true and room_id and self.dungeon_graph.rooms[room_id] and self.dungeon_graph.rooms[room_id].kind=="secret" then
+            self.secret_revealed[room_id]=true
+            self.dungeon_graph.rooms[room_id].hidden=false
+            self.dungeon_graph.rooms[room_id].discovered=true
+        end
+    end
+    for id,value in pairs(state.altar_used or {}) do
+        local room_id=tonumber(id)
+        if value==true and room_id and self.dungeon_graph.rooms[room_id] and self.dungeon_graph.rooms[room_id].kind=="altar" then self.altar_used[room_id]=true end
+    end
+    self.dungeon_layout = Layout.build(self.dungeon_graph)
     self.ritual_effects = state.ritual_effects or (state.ritual_effect and {state.ritual_effect} or {})
     self.ritual_effect = Rituals.combine(self.ritual_effects)
     self.boss_ritual_curse = Rituals.boss_curse(self.ritual_effects) or state.boss_ritual_curse
@@ -356,7 +376,10 @@ function update(self, dt)
         self.in_dungeon=true
         self.position.x,self.position.y=2000,0
         self.dungeon_layout=Layout.build(self.dungeon_graph)
-        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth,curse=self.expedition_curse_index,altar_affinity=Rituals.affinity(self.specializations),boss_curse_id=self.boss_ritual_curse and self.boss_ritual_curse.id or nil,boss_curse_hp_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.hp_multiplier or 1,boss_curse_damage_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.damage_multiplier or 1,boss_curse_reward_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.reward_multiplier or 1})
+        local revealed,used={},{}
+        for id,value in pairs(self.secret_revealed or {}) do if value then revealed[#revealed+1]=id end end
+        for id,value in pairs(self.altar_used or {}) do if value then used[#used+1]=id end end
+        msg.post("/forest#forest_controller","dungeon_build",{seed=self.dungeon_graph.seed,depth=self.dungeon_graph.depth,curse=self.expedition_curse_index,altar_affinity=Rituals.affinity(self.specializations),boss_curse_id=self.boss_ritual_curse and self.boss_ritual_curse.id or nil,boss_curse_hp_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.hp_multiplier or 1,boss_curse_damage_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.damage_multiplier or 1,boss_curse_reward_multiplier=self.boss_ritual_curse and self.boss_ritual_curse.reward_multiplier or 1,revealed_secrets=revealed,used_altars=used})
     elseif self.in_dungeon then
         local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
         if self.locked_room and (not cell or cell.owner~=self.locked_room) then
@@ -465,6 +488,7 @@ function on_message(self, message_id, message, sender)
             Layout.reveal_secret(self.dungeon_layout,room_id)
             msg.post("/forest#forest_controller","dungeon_reveal_secret",{room=room_id})
             self.near_secret=nil
+            save_progress(self)
             update_hud(self,nil)
         end
     elseif message_id==hash("altar_interact") and self.in_dungeon and self.near_altar then
