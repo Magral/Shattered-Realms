@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- Спутник с отдельными ролями, визуалом и ритмом атак.
 local AI=require("combat.familiar_ai")
 function init(self)
@@ -44,6 +45,7 @@ function on_message(self,id,message)
  end
 end
 function update(self,dt)
+    if GameState.paused then return end
  if not self.configured then return end
  self.elapsed=self.elapsed+dt
  local hero=go.get_position("/player")
