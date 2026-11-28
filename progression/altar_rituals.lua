@@ -44,10 +44,8 @@ function R.append(chain,effect)
 end
 function R.advance(effect,room_kind)
  if type(effect)~="table" then return nil end
- if effect.id=="cursed_pact" then
-  if room_kind=="boss" then return nil end
-  return copy_effect(effect)
- end
+ if room_kind=="boss" then return nil end
+ if effect.id=="cursed_pact" then return copy_effect(effect) end
  local left=math.max(0,math.floor(tonumber(effect.rooms_left) or 0)-1)
  if left<=0 then return nil end
  local next_effect=copy_effect(effect)
