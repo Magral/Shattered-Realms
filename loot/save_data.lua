@@ -52,6 +52,14 @@ local function copy_ritual(effect)
     end
     return out
 end
+local function copy_ritual_chain(chain)
+    local out={}
+    for _,effect in ipairs(type(chain)=="table" and chain or {}) do
+        local copy=copy_ritual(effect)
+        if copy and #out<2 then out[#out+1]=copy end
+    end
+    return out
+end
 local function copy_boss_curse(curse)
     if type(curse)~="table" or curse.id~="blood_oath" then return nil end
     return {id="blood_oath",hp_multiplier=1.12,damage_multiplier=1.18,reward_multiplier=1.35}
@@ -65,7 +73,9 @@ function Save.pack(state)
         skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
         specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
         active_skill = state.active_skill or "mana_surge",
-        ritual_effect = copy_ritual(state.ritual_effect), boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
+        ritual_effect = copy_ritual(state.ritual_effect), ritual_effects = copy_ritual_chain(state.ritual_effects),
+        familiar_type = (state.familiar_type=="guardian" or state.familiar_type=="relic") and state.familiar_type or "wisp",
+        boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
     if type(state.dungeon_claims)=="table" then
@@ -86,6 +96,7 @@ end
 function Save.unpack(data)
     if type(data) ~= "table" or (data.version ~= 1 and data.version ~= 2 and data.version ~= Save.VERSION) then return nil end
     local state = Save.pack(data)
+    if #state.ritual_effects==0 and state.ritual_effect then state.ritual_effects={state.ritual_effect} end
     local active = data.active_skill
     if active and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
     local skill_stats = SkillTree.stats(state.skills)

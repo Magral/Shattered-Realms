@@ -121,3 +121,10 @@ animations { id: "boss_ash_colossus" images { image: "/assets/boss_ash_colossus.
 
 images { image: "/assets/boss_void_oracle.png" }
 animations { id: "boss_void_oracle" images { image: "/assets/boss_void_oracle.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/familiar_wisp.png" }
+animations { id: "familiar_wisp" images { image: "/assets/familiar_wisp.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/familiar_guardian.png" }
+animations { id: "familiar_guardian" images { image: "/assets/familiar_guardian.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/familiar_relic.png" }
+animations { id: "familiar_relic" images { image: "/assets/familiar_relic.png" } playback: PLAYBACK_NONE fps: 1 }

@@ -1,39 +1,60 @@
--- Временный спутник призывателя: следует за магом и атакует выбранную цель.
+-- Спутник с отдельными ролями, визуалом и ритмом атак.
+local AI=require("combat.familiar_ai")
 function init(self)
-    self.configured=false
-    self.cooldown=0
-    self.target=nil
+ self.configured=false
+ self.target=nil
+ self.ai=AI.new()
+ self.elapsed=0
+end
+local function tint(self)
+ local c=self.tint or {1,1,1,1}
+ sprite.set_constant("#sprite","tint",vmath.vector4(c[1],c[2],c[3],c[4]))
 end
 function on_message(self,id,message)
-    if id==hash("configure") then
-        self.interval=math.max(2.2,message.interval or 4.5)
-        self.configured=true
-        sprite.play_flipbook("#sprite",hash("forest_shaman"))
-        sprite.set_constant("#sprite","tint",vmath.vector4(0.35,0.82,1,0.92))
-    elseif id==hash("set_target") then
-        self.target=message.target
-        self.target_x,self.target_y=message.target_x,message.target_y
-        self.damage=math.max(1,message.damage or 1)
-    elseif id==hash("clear_target") then
-        self.target=nil
-    end
+ if id==hash("configure") then
+  self.kind=message.kind or "wisp"
+  self.interval=math.max(2.2,message.interval or 4.5)
+  self.damage=math.max(1,message.damage or 1)
+  self.shots=math.max(1,math.min(3,math.floor(message.shots or 1)))
+  self.visual=message.visual or "magic_bolt"
+  self.projectile_speed=message.projectile_speed or 400
+  self.animation=message.animation or "familiar_wisp"
+  self.tint=message.tint or {1,1,1,1}
+  self.scale=message.scale or 1
+  self.follow_x=message.follow_x or -25
+  self.follow_y=message.follow_y or 22
+  self.follow_speed=message.follow_speed or 4.5
+  self.configured=true
+  self.ai=AI.new()
+  sprite.play_flipbook("#sprite",hash(self.animation))
+  tint(self)
+  go.set_scale(self.scale)
+ elseif id==hash("set_target") then
+  self.target=message.target
+  self.target_x,self.target_y=message.target_x,message.target_y
+ elseif id==hash("clear_target") then
+  self.target=nil
+ end
 end
 function update(self,dt)
-    if not self.configured then return end
-    self.cooldown=math.max(0,self.cooldown-dt)
-    local hero=go.get_position("/player")
-    local pos=go.get_position()
-    local anchor=vmath.vector3(hero.x-26,hero.y+22,hero.z+0.12)
-    local delta=anchor-pos
-    go.set_position(pos+delta*math.min(1,dt*4.5))
-    if self.target and self.cooldown<=0 then
-        local projectile=factory.create("#projectile_factory",vmath.vector3(pos.x,pos.y,pos.z+0.08),vmath.quat())
-        if projectile then
-            msg.post(msg.url(nil,projectile,"projectile"),"launch",{
-                target=self.target,target_x=self.target_x,target_y=self.target_y,
-                damage=self.damage or 1,speed=420,visual="spore_bolt"
-            })
-            self.cooldown=self.interval
-        end
-    end
+ if not self.configured then return end
+ self.elapsed=self.elapsed+dt
+ local hero=go.get_position("/player")
+ local pos=go.get_position()
+ local ox,oy=AI.follow_offset(self.kind,self.elapsed)
+ local anchor=vmath.vector3(hero.x+ox,hero.y+oy,hero.z+0.12)
+ local delta=anchor-pos
+ go.set_position(pos+delta*math.min(1,dt*self.follow_speed))
+ if AI.step(self.ai,dt,self.target~=nil,self.interval) then
+  for i=1,self.shots do
+   local projectile=factory.create("#projectile_factory",vmath.vector3(pos.x,pos.y,pos.z+0.08),vmath.quat())
+   if projectile then
+    local spread=(i-(self.shots+1)*0.5)*7
+    msg.post(msg.url(nil,projectile,"projectile"),"launch",{
+     target=self.target,target_x=self.target_x+spread,target_y=self.target_y,
+     damage=self.damage,speed=self.projectile_speed,visual=self.visual
+    })
+   end
+  end
+ end
 end

@@ -44,7 +44,7 @@ function Spec.stats(ranks)
         damage_multiplier = 1 + a * 0.04 + am * 0.03,
         max_hp = s * 10 + si * 5, defense = s + si,
         gear_multiplier = 1 + r * 0.05 + rr * 0.04,
-        summon_damage = m * 0.15 + fp * 0.10,
+        summon_damage = m * 0.15 + fp * 0.10, summon_rank = m, familiar_pack_rank = fp,
         summon_interval = m > 0 and math.max(2.2, 4.5 - m * 0.35 - fp * 0.25) or 0
     }
 end
