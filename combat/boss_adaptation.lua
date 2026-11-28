@@ -21,6 +21,9 @@ function A.observe(state,kind,amount)
  if state.total>=120 and best_value/state.total>=0.55 then
   state.dominant=best
   state.adaptation=math.min(3,math.floor(best_value/state.total*4))
+ else
+  state.dominant=nil
+  state.adaptation=0
  end
  return true
 end
@@ -30,6 +33,8 @@ function A.profile(state)
  return {id=c.id,name=c.name,resist=c.resist,resistance=math.min(0.30,c.factor*(state.adaptation or 1)),attack=c.attack}
 end
 function A.damage(state,kind,amount)
+ amount=math.max(0,tonumber(amount) or 0)
+ if amount==0 then return 0 end
  local p=A.profile(state)
  if p and p.resist==kind then return math.max(1,math.floor(amount*(1-p.resistance))) end
  return math.max(0,math.floor(amount or 0))
