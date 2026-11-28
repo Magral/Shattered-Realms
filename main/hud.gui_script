@@ -328,7 +328,7 @@ function init(self)
     set_pause(self,true)
 end
 function update(self, dt)
-    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then place_nodes(self) end
+    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then stop_stick(self); place_nodes(self) end
 end
 function on_message(self, message_id, message, sender)
     if message_id==hash("save_result") then
@@ -402,9 +402,13 @@ function on_input(self, action_id, action)
             if self.touch_id and touch.id==self.touch_id then chosen=touch;break end
             if not self.touch_id and touch.pressed and not chosen then chosen=touch end
         end
-        if not chosen then return true end
+        if not chosen then
+            if self.touch_id and #action.touch==0 then stop_stick(self) end
+            return true
+        end
         action=chosen
     end
+    if self.stick_active and self.touch_id and action.id and action.id~=self.touch_id then return true end
     if self.pause_open then
         if action.pressed then
             if pick(self.resume_bg,action.x,action.y) then set_pause(self,false)
