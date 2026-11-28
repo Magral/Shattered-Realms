@@ -51,6 +51,7 @@ function B.hit(kind,dx,dy)
     if kind=="ember_wave" then return math.abs(dy)<42 and dx<0 end
     if kind=="frost_nova" then return d<110^2 end
     if kind=="quake" then return d<95^2 end
+    if kind=="arcane_pulse" then return d<120^2 end
     return kind=="void_burst" and d<65^2
 end
 return B
