@@ -1294,3 +1294,33 @@ do
  assert(not N.claim(v,p,100,100))
  print("OK: navigation and one-time landmark rewards")
 end
+
+-- Детерминированный выбор точки и защита от совпадения координат.
+do
+ local C=require("world.chunks")
+ local P=require("world.spawn_policy")
+ for seed=1,20 do
+  for cy=-5,5 do for cx=-5,5 do
+   local occupied={}
+   for _,e in ipairs(C.encounters(seed,cx,cy)) do
+    local k=e.x..":"..e.y
+    assert(not occupied[k],"duplicate encounter")
+    occupied[k]=true
+    assert(C.walkable(seed,e.x,e.y),"blocked encounter")
+   end
+  end end
+ end
+ local function slot(x,y,ready,id) return {data={x=x,y=y},ready=ready or 0,id=id} end
+ local a,b,c,d=slot(250,0),slot(-250,0),slot(240,0,10),slot(230,0,0,"alive")
+ local groups={["b"]={b},["a"]={a,c,d}}
+ assert(P.choose(groups,0,0,0,0)==a)
+ assert(P.choose({a=groups.a,b=groups.b},0,0,0,0)==a)
+ assert(P.choose(groups,0,0,10,0)==c)
+ assert(P.choose(groups,0,0,10,6)==nil)
+ assert(P.choose({a={slot(220,0),slot(480,0),slot(0,0)}},0,0,0,0)==nil)
+ local far=slot(600,0)
+ local selected,delay=P.choose({a={far}},400,0,0,17)
+ assert(selected==far and delay==.7)
+ assert(P.choose({a={far}},400,0,0,18)==nil)
+ print("OK: 2420 chunks, unique walkable encounters, deterministic spawn selection and limits")
+end

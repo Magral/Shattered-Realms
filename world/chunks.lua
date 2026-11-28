@@ -81,12 +81,14 @@ function M.generate(seed,cx,cy)
     return result
 end
 function M.encounters(seed,cx,cy)
-    local result={}
+    local result,occupied={},{}
     for i=1,6 do
         local gx=cx*M.SIZE+math.floor(noise(seed,cx,cy,10+i)*M.SIZE)
         local gy=cy*M.SIZE+math.floor(noise(seed,cx,cy,20+i)*M.SIZE)
         local x,y=Iso.to_screen(gx,gy,64,32)
-        if gx*gx+gy*gy>25 and (x-224)^2+y*y>2500 and M.walkable(seed,x,y) then
+        local key=M.key(gx,gy)
+        if not occupied[key] and gx*gx+gy*gy>25 and (x-224)^2+y*y>2500 and M.walkable(seed,x,y) then
+            occupied[key]=true
             result[#result+1]={x=x,y=y,kind=({"forest_slime","thorn_wolf","spore_shaman"})[1+math.floor(noise(seed,gx,gy,30)*3)],seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1}
         end
     end
