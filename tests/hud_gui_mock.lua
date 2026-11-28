@@ -25,6 +25,8 @@ _G.gui = {
   get_width=function()return 960 end,get_height=function()return 540 end,
   pick_node=function(n,x,y)return n.enabled and x>=n.x-n.w/2 and x<=n.x+n.w/2 and y>=n.y-n.h/2 and y<=n.y+n.h/2 end
 }
+local GameState=require("core.game_state")
+local original_require=require
 local SkillTree=require("progression.skill_tree")
 local Layout=require("ui.layout")
 local Specializations=require("progression.specializations")
@@ -32,11 +34,18 @@ _G.require=function(name)
   if name=="progression.skill_tree" then return SkillTree end
   if name=="ui.layout" then return Layout end
   if name=="progression.specializations" then return Specializations end
-  error("unexpected require: "..name)
+  return original_require(name)
 end
 dofile("main/hud.gui_script")
 local self={}
 init(self)
+assert(self.pause_open and GameState.paused,"startup menu must pause")
+on_input(self,"touch",{pressed=true,x=self.settings_bg.x,y=self.settings_bg.y})
+assert(GameState.sensitivity==1.25)
+on_input(self,"touch",{pressed=true,x=self.save_bg.x,y=self.save_bg.y})
+assert(sent[#sent].id=="save_now")
+on_input(self,"touch",{pressed=true,x=self.resume_bg.x,y=self.resume_bg.y})
+assert(not self.pause_open and not GameState.paused)
 assert(self.specializations and type(self.specializations)=="table","specializations must exist before first HUD refresh")
 assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls must be created")
 assert(self.open_text.text=="Меню","menu entry must be visible and localized")
@@ -54,15 +63,12 @@ end
 -- Close and exercise touch joystick start, move and release.
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open,"close button must close the menu")
--- Android Back closes the menu first and is passed to the OS when no menu is open.
-self.panel_open=true
-assert(on_input(self,"back",{pressed=true})==true and not self.panel_open,"Back must close the open menu")
-assert(on_input(self,"back",{pressed=true})==false,"Back outside menu must fall through to Android")
-on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
-assert(self.panel_open and self.exit_bg.enabled,"exit button must be visible in the open menu")
-on_input(self,"touch",{pressed=true,x=self.exit_bg.x,y=self.exit_bg.y})
-assert(exit_called,"explicit exit button must call sys.exit(0)")
-on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
+-- Back opens the pause menu, where save and exit is sent to the player.
+assert(on_input(self,"back",{pressed=true}) and self.pause_open and GameState.paused)
+on_input(self,"touch",{pressed=true,x=self.quit_bg.x,y=self.quit_bg.y})
+assert(sent[#sent].id=="save_and_exit")
+on_input(self,"touch",{pressed=true,x=self.resume_bg.x,y=self.resume_bg.y})
+assert(not GameState.paused)
 local cx,cy=self.center.x,self.center.y
 on_input(self,"touch",{pressed=true,x=cx,y=cy})
 assert(self.stick_active,"touch on joystick must start movement")
@@ -75,4 +81,5 @@ assert(not self.stick_active,"touch release must stop joystick")
 local stopped=false
 for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
 assert(stopped,"joystick release must send zero movement")
+_G.require=original_require
 print("OK: mocked Defold HUD init, menu, five tabs, joystick touch/move/release")
