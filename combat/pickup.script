@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- Награда с опытом/валютой и опциональным процедурным предметом.
 function init(self)
     self.age = 0
@@ -26,6 +27,7 @@ function on_message(self, message_id, message, sender)
 end
 
 function update(self, dt)
+    if GameState.paused then return end
     if not self.configured then return end
     self.age = self.age + dt
     if self.age > 24 then go.delete(); return end
