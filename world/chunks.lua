@@ -19,10 +19,21 @@ function M.biome(seed,gx,gy)
     if gx*gx+gy*gy<100 then return "forest" end
     return n>.32 and "grove" or n<-.32 and "moor" or "forest"
 end
+function M.landmark(seed,cx,cy)
+    if cx==0 and cy==0 or noise(seed,cx,cy,81)>.32 then return nil end
+    local gx=cx*M.SIZE+3+math.floor(noise(seed,cx,cy,82)*6)
+    local gy=cy*M.SIZE+3+math.floor(noise(seed,cx,cy,83)*6)
+    local x,y=Iso.to_screen(gx,gy,64,32)
+    if gx*gx+gy*gy<100 or (x-224)^2+y*y<6400 then return nil end
+    local k=math.floor(noise(seed,cx,cy,84)*3)+1
+    return {gx=gx,gy=gy,x=x,y=y,kind=({"ruin","shrine","grove"})[k],animation=({"forest_ruin","dungeon_altar","forest_oak"})[k]}
+end
 function M.cell(seed,gx,gy)
     local x,y=Iso.to_screen(gx,gy,64,32)
     local path=math.abs(gx-math.sin(gy*.18)*4)<1.1
     local clear=gx*gx+gy*gy<16 or (x-224)^2+y*y<1600
+    local poi=M.landmark(seed,math.floor(gx/M.SIZE),math.floor(gy/M.SIZE))
+    if poi and math.abs(gx-poi.gx)<=1 and math.abs(gy-poi.gy)<=1 then clear=true end
     local biome=M.biome(seed,gx,gy)
     local roll=noise(seed,gx,gy,1)
     local r=noise(seed,gx,gy,2)
@@ -61,6 +72,11 @@ function M.generate(seed,cx,cy)
                 if animation then result.props[#result.props+1]={x=x,y=y+offset,z=-.8+(y+offset)*.001,animation=animation} end
             end
         end
+    end
+    local poi=M.landmark(seed,cx,cy)
+    if poi then
+        result.landmark=poi
+        result.props[#result.props+1]={x=poi.x,y=poi.y+19,z=-.8+poi.y*.001,animation=poi.animation}
     end
     return result
 end
