@@ -22,7 +22,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          find core world main tests loot progression ui combat -type f \\( -name '*.lua' -o -name '*.script' \\) -print0 |
+          find core world main tests loot progression ui combat -type f \( -name '*.lua' -o -name '*.script' \) -print0 |
             xargs -0 -r -n1 luac5.4 -p
       - name: Запустить модульные тесты
         shell: bash
