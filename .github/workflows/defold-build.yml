@@ -81,7 +81,10 @@ jobs:
             window=$(xdotool search --onlyvisible --name "Shattered Realms" | head -1)
             test -n "$window"
             import -window "$window" "$3/menu.png"
-            xdotool mousemove --window "$window" 480 188 click 1
+            xdotool windowfocus --sync "$window"
+            xdotool mousemove --window "$window" 480 188 mousedown 1
+            sleep .2
+            xdotool mouseup 1
             sleep 3
             import -window "$window" "$3/world.png"
             xdotool key Escape
@@ -99,6 +102,12 @@ jobs:
           test -s "$(dirname "$log")/world.png"
           grep -F 'SR_HUD_READY' "$log"
           grep -F 'SR_CHUNKS_READY' "$log"
+          grep -F 'SR_RESUME_TOUCH' "$log"
+          grep -F 'SR_MENU_RESUMED' "$log"
+          grep -F 'SR_BACK_INPUT' "$log"
+          test "$(grep -c SR_MENU_OPEN "$log")" -ge 2
+          ! cmp -s "$(dirname "$log")/menu.png" "$(dirname "$log")/world.png"
+          ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/after-input.png"
           ! grep -Ei 'ERROR:SCRIPT|ERROR:GUI|ERROR:GAMEOBJECT|Failed to create shader|Lua error|stack traceback' "$log"
       - uses: actions/upload-artifact@v4
         if: always()
