@@ -1185,3 +1185,6 @@ do
  assert(fights==8000 and attacks==36416)
  print("OK: 8000 симуляций боёв, 36416 атак хранителей")
 end
+
+-- HUD GUI integration: mocked Defold API, menu tabs and Android touch joystick.
+dofile("tests/hud_gui_mock.lua")
