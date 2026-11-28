@@ -61,7 +61,7 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
             if r.kind=="altar" and prop then
                 self.altar_props[id]=prop
                 local colors={arcane=vmath.vector4(0.58,0.38,1,1),survival=vmath.vector4(0.35,0.92,0.48,1),relic=vmath.vector4(1,0.76,0.28,1),summoner=vmath.vector4(0.28,0.82,1,1)}
-                sprite.set_constant(msg.url(nil,prop,"sprite"),"tint",used[id] and vmath.vector4(0.55,0.55,0.55,1) or (colors[self.altar_affinity] or colors.arcane))
+                go.set(msg.url(nil,prop,"sprite"),"tint",used[id] and vmath.vector4(0.55,0.55,0.55,1) or (colors[self.altar_affinity] or colors.arcane))
                 if used[id] then go.set_scale(0.88,prop) end
             end
         end
@@ -201,7 +201,7 @@ function on_message(self,id,message)
         local prop=self.altar_props and self.altar_props[message.room]
         if prop and go.exists(prop) then
             local colors={blessing=vmath.vector4(1,0.88,0.5,1),cursed=vmath.vector4(1,0.24,0.2,1)}
-            sprite.set_constant(msg.url(nil,prop,"sprite"),"tint",colors[message.choice] or colors.blessing)
+            go.set(msg.url(nil,prop,"sprite"),"tint",colors[message.choice] or colors.blessing)
             go.set_scale(1.12,prop)
         end
     elseif id==hash("dungeon_reveal_secret") then
