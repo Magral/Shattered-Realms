@@ -319,7 +319,6 @@ function update(self, dt)
     self.hud_timer = self.hud_timer - dt
     self.relic_phoenix_cooldown=math.max(0,(self.relic_phoenix_cooldown or 0)-dt)
     self.relic_shield_timer=(self.relic_shield_timer or 0)+dt
-    self.relic_stats=RelicEffects.stats(self.equipment)
     if self.relic_stats.living_ward>0 and self.relic_shield_timer>=18 then
         self.relic_shield=math.min(self.max_hp*0.25,(self.relic_shield or 0)+RelicEffects.shield(self.relic_stats,self.max_hp))
         self.relic_shield_timer=0
@@ -523,6 +522,7 @@ function on_message(self, message_id, message, sender)
         local spec=Specializations.stats(self.specializations); spec.familiar_mutation=self.familiar_mutation
         if Familiar.stats(spec,1,self.familiar_type) then
             self.familiar_type=Familiar.next_type(self.familiar_type)
+            self.familiar_shield=0
             if self.familiar and go.exists(self.familiar) then go.delete(self.familiar) end
             self.familiar=nil
             self.familiar_signature=nil
@@ -651,6 +651,7 @@ function on_message(self, message_id, message, sender)
         if ok then
             self.inventory, self.equipment = items, equipment
             self.relic_stats=RelicEffects.stats(self.equipment)
+            if self.relic_stats.living_ward<=0 then self.relic_shield=0; self.relic_shield_timer=0 end
             self.selected_index = math.max(1, math.min(self.selected_index, #self.inventory))
             refresh_equipment(self, previous_max)
             save_progress(self)
@@ -682,6 +683,7 @@ function on_message(self, message_id, message, sender)
             self.gold = self.gold - cost
             self.skill_points = self.skill_points + SkillTree.points_spent(self.skills) + Specializations.points_spent(self.specializations)
             self.skills, self.specializations = {}, {}
+            self.familiar_shield=0
             self.active_skill, self.skill_cooldown = "mana_surge", 0
             refresh_equipment(self, self.max_hp)
             save_progress(self)
@@ -705,9 +707,9 @@ function on_message(self, message_id, message, sender)
             local spec_stats = Specializations.stats(self.specializations)
             local skill = SkillTree.cast(self.skills, skill_id, math.floor((BASE_ATTACK + gear.attack + synergy.attack) * passive.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier))
             if skill then
-                self.skill_cast_count=(self.skill_cast_count or 0)+1
                 local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
                 if target then
+                    self.skill_cast_count=(self.skill_cast_count or 0)+1
                     local damage_type=skill.effect=="burn" and "fire" or (skill.effect=="slow" and "ice" or "arcane")
                     local damage=math.floor(skill.damage)
                     if self.relic_stats and self.relic_stats.starfall>0 and self.skill_cast_count%4==0 then
