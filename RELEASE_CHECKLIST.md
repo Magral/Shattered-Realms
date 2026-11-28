@@ -50,3 +50,13 @@
 - [ ] Получить успешный Defold Bob ARM64 CI на финальном HEAD.
 - [ ] Убедиться, что релизный workflow скачивает прежний `shattered-realms-signing-backup`, проверяет keystore и подпись APK.
 - [ ] Опубликовать `v0.1.1` только после всех проверок; не заменять и не удалять `v0.1.0`.
+
+## Исправление 0.1.1 — завершено и опубликовано
+- [x] Инициализировать `specializations` до первого `refresh_skills`.
+- [x] Добавить `TOUCH_MULTI` в `game.input_binding`.
+- [x] Mock-интеграционный тест HUD: init, menu, пять вкладок, joystick press/move/release.
+- [x] Lua CI SUCCESS: run `46122836573`.
+- [x] Defold Bob 1.14.1 ARM64 CI SUCCESS: run `46122836563`.
+- [x] Подписанная APK сборка и проверка `apksigner` успешны; прежний keystore использован без замены.
+- [x] GitHub Release `v0.1.1` опубликован: https://github.com/Magral/Shattered-Realms/releases/tag/v0.1.1
+- [ ] Проверка реального сенсорного управления и меню пользователем на Android устройстве.
