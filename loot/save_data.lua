@@ -85,9 +85,9 @@ function Save.pack(state)
         essence = integer(state.essence,0,0,2147483646), hp = integer(state.hp,100,1,2147483646),
         skill_points = integer(state.skill_points,0,0,2147483646),
         relic_phoenix_cooldown = integer(math.ceil(tonumber(state.relic_phoenix_cooldown) or 0),0,0,180),
-        skills = SkillTree.validate(state.skills or {}) and (state.skills or {}) or {},
-        specializations = Specializations.validate(state.specializations or {}) and (state.specializations or {}) or {},
-        active_skill = state.active_skill or "mana_surge",
+        skills = type(state.skills)=="table" and SkillTree.validate(state.skills) and (state.skills or {}) or {},
+        specializations = type(state.specializations)=="table" and Specializations.validate(state.specializations) and (state.specializations or {}) or {},
+        active_skill = type(state.active_skill)=="string" and SkillTree.nodes[state.active_skill] and SkillTree.nodes[state.active_skill].kind=="active" and type(state.skills)=="table" and (tonumber(state.skills[state.active_skill]) or 0)>0 and state.active_skill or "mana_surge",
         ritual_effect = copy_ritual(state.ritual_effect), ritual_effects = copy_ritual_chain(state.ritual_effects),
         familiar_type = (state.familiar_type=="guardian" or state.familiar_type=="relic") and state.familiar_type or "wisp",
         familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
@@ -104,12 +104,13 @@ function Save.pack(state)
             if type(k)=="string" and v==true then data.dungeon_claims[k]=true end
         end
     end
-    for i = 1, math.min(#(state.inventory or {}), Inventory.CAPACITY) do
-        local item = copy_item(state.inventory[i])
+    local inventory=type(state.inventory)=="table" and state.inventory or {}
+    for i = 1, math.min(#inventory, Inventory.CAPACITY) do
+        local item = copy_item(inventory[i])
         if item then data.inventory[#data.inventory + 1] = item end
     end
     for slot in pairs({ weapon = true, armor = true, accessory = true }) do
-        local item = copy_item((state.equipment or {})[slot])
+        local item = copy_item((type(state.equipment)=="table" and state.equipment or {})[slot])
         if item and item.slot == slot then data.equipment[slot] = item end
     end
     return data
@@ -120,7 +121,7 @@ function Save.unpack(data)
     if not ok then return nil end
     if #state.ritual_effects==0 and state.ritual_effect then state.ritual_effects={state.ritual_effect} end
     local active = data.active_skill
-    if active and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
+    if type(active)=="string" and SkillTree.nodes[active] and SkillTree.nodes[active].kind == "active" and (state.skills[active] or 0) > 0 then state.active_skill = active end
     local skill_stats = SkillTree.stats(state.skills)
     local spec_stats = Specializations.stats(state.specializations)
     local synergy = Synergy.stats(state.equipment, state.skills)
