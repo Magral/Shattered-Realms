@@ -81,7 +81,7 @@ for _,b in ipairs(builds) do
  for _,rank in ipairs({10,30,100,300}) do
   local g=X.generate(1,1,1,rank)
   local wins,seconds=0,0
-  local level=12+math.floor((rank-1)/2)
+  local level=R.item_level(rank-1)
   for i=1,500 do
    local eq={}
    for j,id in ipairs(b[2]) do

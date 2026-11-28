@@ -65,7 +65,7 @@ end
 on_input(self,"touch",{pressed=true,x=self.tab_forge_bg.x,y=self.tab_forge_bg.y})
 assert(self.forge_upgrade_bg.enabled and not self.forge_craft_bg.enabled)
 on_input(self,"touch",{pressed=true,x=self.forge_mode_bg.x,y=self.forge_mode_bg.y})
-assert(not self.forge_upgrade_bg.enabled and self.forge_craft_bg.enabled and #self.material_icons==12)
+assert(not self.forge_upgrade_bg.enabled and self.forge_craft_bg.enabled and #self.material_icons==16)
 for _,entry in ipairs({{"forge_socket","socket_cycle"},{"forge_extract","enchant_extract"},{"forge_craft","material_craft"}}) do
  local n=self[entry[1].."_bg"];on_input(self,"touch",{pressed=true,x=n.x,y=n.y});assert(sent[#sent].id==entry[2])
 end
@@ -74,6 +74,9 @@ on_input(self,"touch",{pressed=true,x=self.tab_expedition_bg.x,y=self.tab_expedi
 local before=#sent
 on_input(self,"touch",{pressed=true,x=self.rift_start_bg.x,y=self.rift_start_bg.y})
 assert(#sent==before and self.panel_open)
+self.rift_path_ready=true
+on_input(self,"touch",{pressed=true,x=self.rift_path_bg.x,y=self.rift_path_bg.y})
+assert(sent[#sent].id=="rift_path" and self.panel_open)
 self.rift_ready=true
 on_input(self,"touch",{pressed=true,x=self.rift_start_bg.x,y=self.rift_start_bg.y})
 assert(sent[#sent].id=="rift_start" and not self.panel_open)

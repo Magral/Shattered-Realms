@@ -59,3 +59,15 @@ animations { id: "mat_rune_echo" images { image: "/assets/mat_rune_echo.png" } p
 
 images { image: "/assets/mat_rune_aegis.png" }
 animations { id: "mat_rune_aegis" images { image: "/assets/mat_rune_aegis.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rift_shard.png" }
+animations { id: "mat_rift_shard" images { image: "/assets/mat_rift_shard.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_mythic_ember.png" }
+animations { id: "mat_mythic_ember" images { image: "/assets/mat_mythic_ember.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_nexus.png" }
+animations { id: "mat_rune_nexus" images { image: "/assets/mat_rune_nexus.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_eternity.png" }
+animations { id: "mat_rune_eternity" images { image: "/assets/mat_rune_eternity.png" } playback: PLAYBACK_NONE fps: 1 }

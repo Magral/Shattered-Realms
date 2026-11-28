@@ -11,7 +11,9 @@ M.catalog={
  {id="rune_stone",name="Руна камня",kind="rune",stat="defense",value=4,gold=65,essence=6},
  {id="rune_wind",name="Руна ветра",kind="rune",stat="haste",value=4,gold=65,essence=6},
  {id="rune_echo",name="Руна эха",kind="rune",stat="attack",value=5,extra_stat="haste",extra_value=3,rare=true,gold=999,essence=999},
- {id="rune_aegis",name="Руна эгиды",kind="rune",stat="defense",value=5,extra_stat="max_hp",extra_value=8,rare=true,gold=999,essence=999}
+ {id="rune_aegis",name="Руна эгиды",kind="rune",stat="defense",value=5,extra_stat="max_hp",extra_value=8,rare=true,gold=999,essence=999},
+ {id="rune_nexus",name="Руна узла",kind="rune",stat="attack",value=9,extra_stat="haste",extra_value=4,rare=true,mythic=true},
+ {id="rune_eternity",name="Руна вечности",kind="rune",stat="defense",value=8,extra_stat="max_hp",extra_value=16,rare=true,mythic=true}
 }
 local by_id={}
 for _,e in ipairs(M.catalog) do by_id[e.id]=e end
@@ -21,7 +23,7 @@ function M.sockets(item)
  if not item or type(item.sockets)~="table" then return out end
  for i=1,M.capacity(item) do
   local id=item.sockets[i]
-  if type(id)=="string" and by_id[id] and (not by_id[id].rare or item.rarity=="legendary" or item.rarity=="mythic") then out[#out+1]=id end
+  if type(id)=="string" and by_id[id] and (not by_id[id].rare or item.rarity=="mythic" or (item.rarity=="legendary" and not by_id[id].mythic)) then out[#out+1]=id end
  end
  return out
 end
@@ -58,6 +60,7 @@ end
 -- Новая экономика: вставка расходует предмет из отдельного запаса.
 function M.insert_owned(item,id,stock,gold,essence)
  if not item or not by_id[id] then return item,stock,gold,essence,false,"Нет предмета или вставки" end
+ if by_id[id].mythic and item.rarity~="mythic" then return item,stock,gold,essence,false,"Нужен мифический предмет" end
  if by_id[id].rare and item.rarity~="legendary" and item.rarity~="mythic" then return item,stock,gold,essence,false,"Нужен легендарный+ предмет" end
  if #M.sockets(item)>=M.capacity(item) then return item,stock,gold,essence,false,"Нет свободного сокета" end
  if gold<10 then return item,stock,gold,essence,false,"Нужно 10 золота" end

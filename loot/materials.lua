@@ -1,7 +1,7 @@
 -- Счётный инвентарь материалов. Транзакции возвращают новый снимок.
 local RNG=require("core.random")
-local M={CAP=999,ids={"wood","ore","spore","core","ruby","sapphire","emerald","rune_flame","rune_stone","rune_wind","rune_echo","rune_aegis"}}
-M.names={wood="Кора",ore="Руда",spore="Споры",core="Ядро",ruby="Рубин",sapphire="Сапфир",emerald="Изумруд",rune_flame="Руна пламени",rune_stone="Руна камня",rune_wind="Руна ветра",rune_echo="Руна эха",rune_aegis="Руна эгиды"}
+local M={CAP=999,ids={"wood","ore","spore","core","ruby","sapphire","emerald","rune_flame","rune_stone","rune_wind","rune_echo","rune_aegis","rift_shard","mythic_ember","rune_nexus","rune_eternity"}}
+M.names={wood="Кора",ore="Руда",spore="Споры",core="Ядро",ruby="Рубин",sapphire="Сапфир",emerald="Изумруд",rune_flame="Руна пламени",rune_stone="Руна камня",rune_wind="Руна ветра",rune_echo="Руна эха",rune_aegis="Руна эгиды",rift_shard="Осколок разлома",mythic_ember="Мифическая искра",rune_nexus="Руна узла",rune_eternity="Руна вечности"}
 M.recipes={
  ruby={gold=18,essence=2,ingredients={ore=2,wood=1}},
  sapphire={gold=18,essence=2,ingredients={ore=2,spore=1}},
@@ -10,7 +10,9 @@ M.recipes={
  rune_stone={gold=28,essence=3,ingredients={sapphire=1,core=1}},
  rune_wind={gold=28,essence=3,ingredients={emerald=1,core=1}},
  rune_echo={gold=120,essence=12,ingredients={rune_flame=1,rune_wind=1,core=2}},
- rune_aegis={gold=120,essence=12,ingredients={rune_stone=1,emerald=1,core=2}}
+ rune_aegis={gold=120,essence=12,ingredients={rune_stone=1,emerald=1,core=2}},
+ rune_nexus={gold=300,essence=30,ingredients={rune_echo=1,rift_shard=5,mythic_ember=1}},
+ rune_eternity={gold=300,essence=30,ingredients={rune_aegis=1,rift_shard=5,mythic_ember=1}}
 }
 function M.normalize(stock)
  local out={}
@@ -88,6 +90,6 @@ end
 function M.summary(stock)
  local lines={}
  for _,id in ipairs(M.ids) do lines[#lines+1]=M.names[id]..": "..M.count(stock,id) end
- return table.concat({lines[1].." · "..lines[2].." · "..lines[3].." · "..lines[4],lines[5].." · "..lines[6].." · "..lines[7],lines[8].." · "..lines[9].." · "..lines[10],lines[11].." · "..lines[12]},"\n")
+ return table.concat({lines[1].." · "..lines[2].." · "..lines[3].." · "..lines[4],lines[5].." · "..lines[6].." · "..lines[7],lines[8].." · "..lines[9].." · "..lines[10],lines[11].." · "..lines[12],lines[13].." · "..lines[14],lines[15].." · "..lines[16]},"\n")
 end
 return M
