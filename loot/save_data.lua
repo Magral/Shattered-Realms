@@ -78,8 +78,6 @@ function Save.pack(state)
         familiar_type = (state.familiar_type=="guardian" or state.familiar_type=="relic") and state.familiar_type or "wisp",
         familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
         familiar_mutation_rolled = state.familiar_mutation_rolled == true,
-        familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
-        familiar_mutation_rolled = state.familiar_mutation_rolled == true,
         boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
