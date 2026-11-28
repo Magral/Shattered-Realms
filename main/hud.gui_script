@@ -293,6 +293,8 @@ function on_message(self, message_id, message, sender)
     local cd=message.skill_cooldown or 0
     local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
     if message.phoenix_equipped then hint=hint.."\nФеникс: "..((message.phoenix_cooldown or 0)>0 and (message.phoenix_cooldown.." с") or "готов") end
+    if (message.shield or 0)>0 then hint=hint.."\nЩит: "..message.shield end
+    if message.target_adaptation and message.target_adaptation~="" then hint=hint.."\n"..message.target_adaptation end
     gui.set_text(self.cooldowns,hint)
     gui.set_text(self.stats, string.format("HP %d/%d · Ур.%d", message.hp, message.max_hp, message.level))
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
