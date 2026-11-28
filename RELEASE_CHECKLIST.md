@@ -32,3 +32,11 @@
 - [x] Релизный workflow получает последний успешный vault artifact вместо несуществующих Actions Secrets.
 - [ ] Владелец запускает `Android signing key vault` с `mode=bootstrap` и подтверждает успешный artifact.
 - [ ] После bootstrap вручную запускается `Релиз Android 0.1.0`; проверить APK, подпись и GitHub Release.
+
+## Публикация 0.1.0 — завершена
+- [x] Постоянный RSA-2048 keystore создан GitHub Actions и сохранён в приватном artifact `shattered-realms-signing-backup`.
+- [x] Lua тесты релизного workflow прошли.
+- [x] Defold Bob 1.14.1 собрал Android ARM64; APK подписан и проверен через apksigner.
+- [x] GitHub Release `v0.1.0` опубликован с APK и SHA256SUMS.
+- [x] Lua CI и Defold ARM64 CI для HEAD `3922c19` завершились success.
+- [ ] После установки пользователь проверяет игру на устройстве; исправления по результатам пойдут в следующую версию, не в опубликованный tag.
