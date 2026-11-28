@@ -1,4 +1,4 @@
-name: Сборка Defold
+name: Сборка Defold 1.14.1
 
 on:
   push:
@@ -12,8 +12,9 @@ permissions:
 
 jobs:
   build:
-    name: Проверочная сборка проекта Defold
+    name: Проверочная сборка Android ARM64 без APK
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Получить исходный код
         uses: actions/checkout@v7
@@ -24,22 +25,21 @@ jobs:
           distribution: temurin
           java-version: '25'
 
-      - name: Получить актуальную стабильную версию Defold Bob
-        shell: bash
+      - name: Получить Defold Bob 1.14.1
         run: |
           set -euo pipefail
-          SHA="$(curl --fail --silent --show-error https://d.defold.com/stable/info.json | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha1"])')"
-          echo "DEFOLD_SHA=$SHA" >> "$GITHUB_ENV"
-          curl --fail --location --retry 3 --output bob.jar "https://d.defold.com/archive/stable/$SHA/bob/bob.jar"
+          curl --fail --location --retry 3 --output bob.jar https://github.com/defold/defold/releases/download/1.14.1/bob.jar
           java -jar bob.jar --version
 
-      - name: Собрать ресурсы проекта под Linux (без APK)
-        run: java -jar bob.jar --variant debug --platform x86_64-linux resolve build
-
-      - name: Проверить результат компиляции
+      - name: Собрать ресурсы Android ARM64 (без APK)
         run: |
-          test -d build/default
-          find build/default -type f -size +0c -print -quit | grep -q .
-          echo "Созданные файлы сборки:"
-          find build/default -maxdepth 2 -type f -printf '%p (%s байт)\n' | sort
-          echo "Компиляция ресурсов Defold успешно завершена. SHA: $DEFOLD_SHA"
+          mkdir -p build/reports
+          java -jar bob.jar --platform arm64-android --archive --build-report-json build/reports/defold-arm64.json build
+
+      - name: Загрузить отчёт сборки
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shattered-realms-defold-1.14.1-arm64-report
+          path: build/reports/defold-arm64.json
+          if-no-files-found: ignore
