@@ -61,8 +61,9 @@ jobs:
           set -euo pipefail
           KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
           KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
+          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/signing/keystore-pass.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.1/bob.jar
-          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" --keystore-pass "$KEYSTORE_PASSWORD" --keystore-alias "$KEY_ALIAS" build bundle
+          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" --keystore-pass "$RUNNER_TEMP/signing/keystore-pass.txt" --keystore-alias "$KEY_ALIAS" build bundle
           mkdir -p dist
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
