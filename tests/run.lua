@@ -1141,3 +1141,47 @@ do
  assert(R.reward(1,"treasure")==nil)
  print("OK: 3000 боевых наград, повторная выдача и сохранение")
 end
+
+-- Предрелизная проверка некорректных полей сохранения.
+do
+ local S=require("loot.save_data")
+ local state=assert(S.unpack({version=3,inventory=false,equipment=17,skills="bad",specializations=false,active_skill="unknown",gold=42}))
+ assert(state.gold==42 and #state.inventory==0 and next(state.equipment)==nil)
+ assert(next(state.skills)==nil and next(state.specializations)==nil and state.active_skill=="mana_surge")
+ print("OK: восстановление повреждённых необязательных полей")
+end
+-- Длительная симуляция боёв: фиксированные параметры, не игровой баланс Android.
+do
+ local B=require("combat.dungeon_boss")
+ local A=require("combat.boss_adaptation")
+ local types={"arcane","fire","ice","physical"}
+ local fights,attacks=0,0
+ for depth=1,20 do
+  for strategy=1,4 do
+   for i=1,100 do
+    local boss=B.new(depth,({"slam","spore_ring","void_burst"})[(i-1)%3+1])
+    local tick=0
+    repeat
+     tick=tick+1
+     local kind=types[strategy==4 and (tick-1)%4+1 or strategy]
+     local damage=16+depth*2+(i%7)
+     B.observe(boss,kind,damage)
+     local profile=A.profile(boss.adaptation)
+     assert(not profile or profile.resistance<=0.30)
+     B.damage(boss,damage,kind)
+     assert(boss.hp>=0 and boss.hp<=boss.max_hp)
+     if boss.hp>0 and tick%4==0 then
+      local attack=assert(B.attack(boss,depth))
+      attacks=attacks+1
+      assert(attack.damage>0 and attack.warning>0 and attack.cooldown>0 and B.warning(attack.kind))
+     end
+     assert(tick<=200)
+    until boss.hp==0
+    assert(boss.phase==3 and B.attack(boss,depth)==nil)
+    fights=fights+1
+   end
+  end
+ end
+ assert(fights==8000 and attacks==36416)
+ print("OK: 8000 симуляций боёв, 36416 атак хранителей")
+end
