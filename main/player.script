@@ -65,6 +65,7 @@ local function save_progress(self)
     })
     local ok, err = sys.save(sys.get_save_file("shattered_realms", SAVE_KEY), data)
     if not ok then print("Не удалось сохранить прогресс: " .. tostring(err)) end
+    return ok
 end
 
 local function restore_progress(self)
@@ -507,11 +508,11 @@ end
 function on_message(self, message_id, message, sender)
     if message_id==hash("save_and_exit") then
         self.move_x,self.move_y=0,0
-        save_progress(self)
-        msg.post("@system:","exit",{code=0})
+        if save_progress(self) then msg.post("@system:","exit",{code=0})
+        else msg.post("/hud#hud","save_result",{ok=false}) end
         return
     elseif message_id==hash("save_now") then
-        save_progress(self)
+        msg.post("/hud#hud","save_result",{ok=save_progress(self)==true})
         return
     elseif message_id==hash("secret_interact") and self.in_dungeon and self.near_secret then
         local room_id=self.near_secret
