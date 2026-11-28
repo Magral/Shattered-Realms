@@ -25,6 +25,7 @@ local function copy_item(item)
         max_hp = math.max(0, math.floor(tonumber(item.max_hp) or 0)),
         haste = math.max(0, math.floor(tonumber(item.haste) or 0)),
         affixes = affixes, set_id = item.set_id, unique_effect = item.unique_effect, unique_name = item.unique_name,
+        relic_power = math.max(0, math.min(1, tonumber(item.relic_power) or 0)), relic_description = type(item.relic_description)=="string" and item.relic_description or nil,
         unique_effects = (function()
             local effects = {}
             for i, effect in ipairs(item.unique_effects or {}) do
@@ -75,6 +76,8 @@ function Save.pack(state)
         active_skill = state.active_skill or "mana_surge",
         ritual_effect = copy_ritual(state.ritual_effect), ritual_effects = copy_ritual_chain(state.ritual_effects),
         familiar_type = (state.familiar_type=="guardian" or state.familiar_type=="relic") and state.familiar_type or "wisp",
+        familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
+        familiar_mutation_rolled = state.familiar_mutation_rolled == true,
         boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
