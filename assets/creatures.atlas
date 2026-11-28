@@ -128,3 +128,21 @@ images { image: "/assets/familiar_guardian.png" }
 animations { id: "familiar_guardian" images { image: "/assets/familiar_guardian.png" } playback: PLAYBACK_NONE fps: 1 }
 images { image: "/assets/familiar_relic.png" }
 animations { id: "familiar_relic" images { image: "/assets/familiar_relic.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_slime.png" }
+animations { id: "grove_slime" images { image: "/assets/grove_slime.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_wolf.png" }
+animations { id: "grove_wolf" images { image: "/assets/grove_wolf.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_shaman.png" }
+animations { id: "grove_shaman" images { image: "/assets/grove_shaman.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_slime.png" }
+animations { id: "moor_slime" images { image: "/assets/moor_slime.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_wolf.png" }
+animations { id: "moor_wolf" images { image: "/assets/moor_wolf.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_shaman.png" }
+animations { id: "moor_shaman" images { image: "/assets/moor_shaman.png" } playback: PLAYBACK_NONE fps: 1 }

@@ -42,7 +42,9 @@ local function defeat(self)
         msg.post("/player#player","dungeon_defeated",{room=self.room,elite=self.elite==true,enemy_kind=self.kind})
     end
     local position = go.get_position()
-    if not self.room then
+    if self.site_id then
+        msg.post("/player#player","world_site_defeated",{site_id=self.site_id,index=self.site_index,cx=self.site_cx,cy=self.site_cy})
+    elseif not self.room then
     local reward = Rewards.roll(self.kind, self.seed, nil, self.biome)
     local item = reward.item
     local affixes = {}
@@ -80,6 +82,7 @@ function on_message(self, message_id, message, sender)
         self.data = {}
         for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
         self.room=message.room
+        self.site_id,self.site_index,self.site_cx,self.site_cy=message.site_id,message.site_index,message.site_cx,message.site_cy
         self.biome=not self.room and message.biome or nil
         local profile=Biomes.get(self.biome)
         self.data.hp=self.data.hp*profile.hp
@@ -114,10 +117,11 @@ function on_message(self, message_id, message, sender)
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
         sprite.play_flipbook("#sprite", hash(self.boss and ({spore_ring="boss_crypt_warden",slam="boss_ash_colossus",void_burst="boss_void_oracle"})[self.preferred] or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
-        if self.biome and self.biome~="forest" then
-            local color=profile.enemy
-            go.set("#sprite","tint",vmath.vector4(color[1],color[2],color[3],1))
+        if self.biome=="grove" or self.biome=="moor" then
+            local suffix=({forest_slime="slime",thorn_wolf="wolf",spore_shaman="shaman"})[self.kind]
+            if suffix then sprite.play_flipbook("#sprite",hash(self.biome.."_"..suffix)) end
         end
+        if self.site_id and self.elite then go.set("#sprite","tint",vmath.vector4(1,.78,.55,1)) end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)

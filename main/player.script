@@ -1,4 +1,5 @@
 local Navigation=require("world.navigation")
+local Camps=require("world.camps")
 local Biomes=require("world.biomes")
 local IsoWorld=require("world.isometric")
 local Chunks=require("world.chunks")
@@ -219,10 +220,18 @@ local function update_hud(self, target)
             if #markers>=18 then break end
             if e.x and e.y then markers[#markers+1]={x=e.x-self.position.x,y=e.y-self.position.y,kind="enemy"} end
         end
-        local p=Navigation.target(points,self.visited_landmarks,self.position.x,self.position.y)
+        local p=Navigation.target(points,self.visited_landmarks,self.position.x,self.position.y,self.dungeon_claims)
         local gx,gy=IsoWorld.to_world(self.position.x,self.position.y,64,32)
         local biome=Biomes.get(Chunks.biome(73421,gx,gy)).name
-        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=Navigation.names[p.kind],biome=biome,near=p.kind~="portal" and not self.visited_landmarks[p.id] and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2})
+        local title=Navigation.names[p.kind]
+        local near=Navigation.available(p,self.visited_landmarks,self.dungeon_claims) and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2
+        if Camps.is_site(p) then
+            local defeated=Camps.count(self.dungeon_claims,p)
+            title=title.." "..defeated.."/3"
+            near=near and defeated==3
+            if near and #self.inventory>=Inventory.CAPACITY then title=title.." · Сумка полна" end
+        end
+        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
     else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
 end
 
@@ -351,6 +360,7 @@ function init(self)
     self.dungeon_graph = Expedition.generate(73421,1,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
     restore_progress(self)
+    GameState.world_claims=self.dungeon_claims
     self.relic_stats=RelicEffects.stats(self.equipment)
     sprite.play_flipbook("#sprite", hash("idle"))
     update_hud(self, nil)
@@ -542,7 +552,21 @@ end
 
 function on_message(self, message_id, message, sender)
     if message_id==hash("landmark_interact") and not self.in_dungeon and not self.dead and not GameState.paused then
-        local p=Navigation.target(Navigation.points(73421,self.position.x,self.position.y),self.visited_landmarks,self.position.x,self.position.y)
+        local p=Navigation.target(Navigation.points(73421,self.position.x,self.position.y),self.visited_landmarks,self.position.x,self.position.y,self.dungeon_claims)
+        if Camps.is_site(p) then
+            local reward=Camps.claim(self.dungeon_claims,p,self.position.x,self.position.y,#self.inventory,Inventory.CAPACITY)
+            if reward then
+                self.inventory=select(1,Inventory.add(self.inventory,reward.item))
+                self.selected_index=#self.inventory
+                self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
+                local gained
+                self.xp,self.level,gained=Progression.add_xp(self.xp,self.level,reward.xp)
+                self.skill_points=self.skill_points+gained
+                self.hp=math.min(self.max_hp,self.hp+gained*15)
+                save_progress(self);update_hud(self,nil)
+            end
+            return
+        end
         local reward=Navigation.claim(self.visited_landmarks,p,self.position.x,self.position.y)
         if reward then
             self.gold=self.gold+(reward.gold or 0); self.essence=self.essence+(reward.essence or 0)
@@ -716,6 +740,13 @@ function on_message(self, message_id, message, sender)
         }
     elseif message_id == hash("enemy_removed") then
         self.enemies[sender] = nil
+    elseif message_id == hash("world_site_defeated") then
+        if not self.in_dungeon and type(message.cx)=="number" and type(message.cy)=="number" then
+            local p=Chunks.landmark(73421,message.cx,message.cy)
+            if p and p.site_id==message.site_id and Camps.defeat(self.dungeon_claims,p,message.index) then
+                save_progress(self);update_hud(self,nil)
+            end
+        end
     elseif message_id == hash("enemy_defeated") then
         spawn_reward(self, message)
     elseif message_id == hash("collect_reward") then

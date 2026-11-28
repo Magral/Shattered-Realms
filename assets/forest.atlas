@@ -184,3 +184,27 @@ animations { id: "dungeon_door_open" images { image: "/assets/dungeon_door_open.
 
 images { image: "/assets/dungeon_altar.png" }
 animations { id: "dungeon_altar" images { image: "/assets/dungeon_altar.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_ground_a.png" }
+animations { id: "grove_ground_a" images { image: "/assets/grove_ground_a.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_ground_b.png" }
+animations { id: "grove_ground_b" images { image: "/assets/grove_ground_b.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/grove_tree.png" }
+animations { id: "grove_tree" images { image: "/assets/grove_tree.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_ground_a.png" }
+animations { id: "moor_ground_a" images { image: "/assets/moor_ground_a.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_ground_b.png" }
+animations { id: "moor_ground_b" images { image: "/assets/moor_ground_b.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/moor_tree.png" }
+animations { id: "moor_tree" images { image: "/assets/moor_tree.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/world_camp.png" }
+animations { id: "world_camp" images { image: "/assets/world_camp.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/world_lair.png" }
+animations { id: "world_lair" images { image: "/assets/world_lair.png" } playback: PLAYBACK_NONE fps: 1 }
