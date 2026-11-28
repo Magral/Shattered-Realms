@@ -149,9 +149,8 @@ function update(self, dt)
                 dead=Boss.damage(self.boss,self.burn_damage,"fire")
                 hp=self.boss.hp
             else
-                local _,_,is_dead
-                hp,_,is_dead=Combat.apply_damage(self.hp,self.burn_damage)
-                dead=is_dead
+                local dealt
+                hp,dealt,dead=Combat.apply_damage(self.hp,self.burn_damage)
             end
             self.hp = hp
             self.burn_tick = 1
@@ -185,7 +184,8 @@ function update(self, dt)
             sprite.set_constant("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
-                sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..self.pending.kind))
+                local warning_kind=({ember_wave="slam",frost_nova="spore_ring",quake="slam",arcane_pulse="void_burst"})[self.pending.kind] or self.pending.kind
+                sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..warning_kind))
                 msg.post(msg.url(nil,self.warning_id,"effect"),"warning_duration",{seconds=self.warning+0.2})
             end
         end
