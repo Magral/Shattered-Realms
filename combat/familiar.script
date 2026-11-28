@@ -24,6 +24,12 @@ function on_message(self,id,message)
   self.follow_x=message.follow_x or -25
   self.follow_y=message.follow_y or 22
   self.follow_speed=message.follow_speed or 4.5
+  self.damage_type=message.damage_type or "arcane"
+  self.mutation_slow=message.mutation_slow or 0
+  self.crit_chance=message.crit_chance or 0.12
+  self.crit_multiplier=message.crit_multiplier or 1.65
+  self.ability=message.ability
+  self.evolution=message.evolution
   self.configured=true
   self.ai=AI.new()
   sprite.play_flipbook("#sprite",hash(self.animation))
@@ -53,7 +59,7 @@ function update(self,dt)
     local spread=(i-(self.shots+1)*0.5)*7
     msg.post(msg.url(nil,projectile,"projectile"),"launch",{
      target=self.target,target_x=self.target_x+spread,target_y=self.target_y,
-     damage=self.damage,speed=self.projectile_speed,visual=self.visual
+     damage=self.damage,speed=self.projectile_speed,visual=self.visual,damage_type=self.damage_type,source="familiar",crit_chance=self.crit_chance,crit_multiplier=self.crit_multiplier,mutation_slow=self.mutation_slow
     })
    end
   end
