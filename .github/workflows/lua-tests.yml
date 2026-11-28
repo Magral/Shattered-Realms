@@ -19,15 +19,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y lua5.4
       - name: Проверить синтаксис Lua
+        shell: bash
         run: |
-          find core world main tests loot progression ui combat -name '*.lua' -o -name '*.script' | while read file; do
-            case "$file" in
-              *.lua) luac5.4 -p "$file" ;;
-              *.script) luac5.4 -p "$file" ;;
-            esac
-          done
+          set -euo pipefail
+          find core world main tests loot progression ui combat -type f \\( -name '*.lua' -o -name '*.script' \\) -print0 |
+            xargs -0 -r -n1 luac5.4 -p
       - name: Запустить модульные тесты
-        run: lua5.4 tests/run.lua
+        shell: bash
+        run: |
+          set -euo pipefail
+          lua5.4 tests/run.lua
       - name: Проверить обязательные файлы проекта
         run: |
           test -f game.project
