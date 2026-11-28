@@ -845,7 +845,7 @@ do
  local attack
  for _=1,4 do attack=B.attack(state,8) end
  assert(attack and attack.adaptation=="cinder_guard")
- assert(B.hit("ember_wave",-20,0))
+ assert(B.hit("ember_wave",-20,0) and B.hit("ember_wave",20,0))
  local fresh=B.new(8)
  assert(not B.observe(fresh,"lightning",100))
  assert(A.profile(fresh.adaptation)==nil)
