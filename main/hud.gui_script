@@ -65,8 +65,7 @@ local function place_nodes(self)
     gui.set_position(self.altar_text,vmath.vector3(width*.5-78,height*.18,5))
     gui.set_position(self.altar_cursed_bg,vmath.vector3(width*.5+78,height*.18,4))
     gui.set_position(self.altar_cursed_text,vmath.vector3(width*.5+78,height*.18,5))
-    gui.set_position(self.familiar_cycle_bg,vmath.vector3(width-92,height-132,3))
-    gui.set_position(self.familiar_cycle_text,vmath.vector3(width-92,height-132,4))
+    put_button(self,"familiar_cycle",width-100,height-132,180,32)
     self.panel_w, self.panel_h = layout.panel_w, layout.panel_h
     self.panel_x, self.panel_y = layout.panel_x, layout.panel_y
     gui.set_position(self.panel, vmath.vector3(self.panel_x, self.panel_y, 2))

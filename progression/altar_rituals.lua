@@ -124,6 +124,9 @@ function R.apply_reward(reward,effect)
  return reward
 end
 function R.boss_curse(effect_or_chain)
+ if type(effect_or_chain)=="table" and effect_or_chain.id=="ritual_chain" and effect_or_chain.boss_curse then
+  return copy_effect(effect_or_chain.boss_curse)
+ end
  local effect=R.combine(effect_or_chain)
  if not effect or not effect.boss_curse then return nil end
  return copy_effect(effect.boss_curse)

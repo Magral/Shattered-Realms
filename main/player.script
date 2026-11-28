@@ -196,7 +196,7 @@ local function update_familiar(self,target)
             local synergy=Synergy.stats(self.equipment,self.skills)
             local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier))
             msg.post(msg.url(nil,self.familiar,"familiar"),"set_target",{
-                target=target.url,target_x=target.x,target_y=target.y,damage=damage
+                target=target.url,target_x=target.data.x,target_y=target.data.y,damage=damage
             })
         else
             msg.post(msg.url(nil,self.familiar,"familiar"),"clear_target")
