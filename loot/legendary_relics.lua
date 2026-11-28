@@ -13,9 +13,10 @@ function R.generate(seed,depth)
  depth=math.max(1,math.min(20,math.floor(tonumber(depth) or 1)))
  local index=(seed*17+depth*31+math.floor(seed/7))%#R.catalog+1
  local base=R.catalog[index]
- local roll=(seed*1103515245+depth*12345)%10000
+ local roll=((seed%10000)*5245+depth*2345)%10000
  local power=base.power*(0.9+(roll%201)/1000)*(1+depth*0.008)
  return {id="relic_"..base.id.."_"..seed,name=base.name,slot=base.slot,rarity="legendary",
+  base_id=base.id,icon=base.slot=="weapon" and "item_wand" or "item_ring",affixes={},
   rarity_name="Легендарный",level=depth+2,attack=base.slot=="weapon" and 8+depth*2 or 0,
   defense=(base.effect=="living_ward" or base.effect=="phoenix" or base.effect=="time_fracture") and 3+math.floor(depth/4) or 0,
   max_hp=base.effect=="phoenix" and 12+depth*2 or 0,
