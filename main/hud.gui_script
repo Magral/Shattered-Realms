@@ -325,6 +325,9 @@ function init(self)
     end
     place_nodes(self)
     refresh_skills(self)
+    local saved=sys.load(sys.get_save_file("shattered_realms","settings"))
+    GameState.set_sensitivity(saved and saved.sensitivity or 1)
+    gui.set_text(self.settings_text,"Чувствительность: "..math.floor(GameState.sensitivity*100).."%")
     set_pause(self,true)
 end
 function update(self, dt)
@@ -415,6 +418,7 @@ function on_input(self, action_id, action)
             elseif pick(self.settings_bg,action.x,action.y) then
                 local next_value=GameState.sensitivity>=1.25 and .75 or GameState.sensitivity+.25
                 GameState.set_sensitivity(next_value)
+                sys.save(sys.get_save_file("shattered_realms","settings"),{sensitivity=GameState.sensitivity})
                 gui.set_text(self.settings_text,"Чувствительность: "..math.floor(next_value*100).."%")
             elseif pick(self.save_bg,action.x,action.y) then msg.post("/player#player","save_now");gui.set_text(self.save_text,"Сохранение…")
             elseif pick(self.quit_bg,action.x,action.y) then msg.post("/player#player","save_and_exit") end
