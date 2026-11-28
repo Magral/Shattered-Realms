@@ -7,13 +7,13 @@ A.counters={
  physical={id="iron_guard",name="Железная стойка",resist="physical",factor=0.15,attack="quake"}
 }
 function A.new()
- return {observed={fire=0,ice=0,physical=0},total=0,dominant=nil,adaptation=0}
+ return {observed={arcane=0,fire=0,ice=0,physical=0},total=0,dominant=nil,adaptation=0}
 end
 function A.observe(state,kind,amount)
  if not state or not A.counters[kind] then return false end
  local value=math.max(0,tonumber(amount) or 0)
  if value==0 then return false end
- state.observed=state.observed or {fire=0,ice=0,physical=0}
+ state.observed=state.observed or {arcane=0,fire=0,ice=0,physical=0}
  state.observed[kind]=(state.observed[kind] or 0)+value
  state.total=(state.total or 0)+value
  local best,best_value=nil,0
