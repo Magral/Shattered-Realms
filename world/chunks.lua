@@ -28,6 +28,16 @@ function M.walkable(seed,x,y)
     local _,_,_,blocked=M.cell(seed,math.floor(gx+.5),math.floor(gy+.5))
     return not blocked
 end
+function M.move(seed,x,y,dx,dy)
+    local steps=math.max(1,math.ceil(math.max(math.abs(dx),math.abs(dy))/6))
+    for i=1,steps do
+        local nx,ny=x+dx/steps,y+dy/steps
+        if M.walkable(seed,nx,ny) then x,y=nx,ny
+        elseif M.walkable(seed,nx,y) then x=nx
+        elseif M.walkable(seed,x,ny) then y=ny end
+    end
+    return x,y
+end
 function M.generate(seed,cx,cy)
     local result={tiles={},props={}}
     for ly=0,M.SIZE-1 do
