@@ -27,16 +27,16 @@ for i=1,3000 do
  local stock={wood=3,ore=2,spore=2,core=8}
  local gold,essence=1200,120
  local a,b,c,ok=M.craft(stock,"ruby",gold,essence)
- assert(ok and b==1182 and c==118 and a.ruby==1 and a.ore==0 and stock.ore==2)
+ assert(ok and b==1182 and c==118 and a.ruby==1 and M.count(a,"ore")==0 and stock.ore==2)
  stock,gold,essence=a,b,c
  stock,gold,essence,ok=M.craft(stock,"rune_flame",gold,essence)
- assert(ok and stock.rune_flame==1 and stock.ruby==0 and stock.core==7)
+ assert(ok and stock.rune_flame==1 and M.count(stock,"ruby")==0 and stock.core==7)
  stock,gold,essence,ok=M.craft(stock,"emerald",gold,essence)
  assert(ok and stock.emerald==1)
  local item=G.generate(i*7919,12,"epic")
  local original=E.effective(item)
- item,stock,gold,essence,ok=E.insert_owned(item,"rune_flame",stock,gold,essence);assert(ok and stock.rune_flame==0)
- item,stock,gold,essence,ok=E.insert_owned(item,"emerald",stock,gold,essence);assert(ok and stock.emerald==0)
+ item,stock,gold,essence,ok=E.insert_owned(item,"rune_flame",stock,gold,essence);assert(ok and M.count(stock,"rune_flame")==0)
+ item,stock,gold,essence,ok=E.insert_owned(item,"emerald",stock,gold,essence);assert(ok and M.count(stock,"emerald")==0)
  for stage=1,3 do
   local before=E.effective(item)
   item,stock,gold,essence,ok=E.evolve(item,stock,gold,essence)
@@ -54,7 +54,7 @@ for i=1,3000 do
  assert(ok and stock.emerald==1 and #item.sockets==1 and E.stage(item)==3)
  assert(E.effective(item).max_hp==before.max_hp-10)
  item,stock,gold,essence,ok=E.insert_owned(item,"emerald",stock,gold,essence)
- assert(ok and stock.emerald==0 and E.effective(item).max_hp==before.max_hp)
+ assert(ok and M.count(stock,"emerald")==0 and E.effective(item).max_hp==before.max_hp)
  assert(not select(5,E.insert_owned(item,"emerald",stock,gold,essence)))
  local forged,_,success=C.reforge(item,i,essence)
  assert(success and E.stage(forged)==3 and #forged.sockets==2)
