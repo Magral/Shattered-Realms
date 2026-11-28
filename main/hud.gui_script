@@ -329,6 +329,7 @@ function init(self)
     GameState.set_sensitivity(saved and saved.sensitivity or 1)
     gui.set_text(self.settings_text,"Чувствительность: "..math.floor(GameState.sensitivity*100).."%")
     set_pause(self,true)
+    print("SR_HUD_READY")
 end
 function update(self, dt)
     if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then stop_stick(self); place_nodes(self) end
