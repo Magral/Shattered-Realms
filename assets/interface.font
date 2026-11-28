@@ -1,4 +1,4 @@
-font: "/builtins/fonts/vera_mo_bd.ttf"
+font: "/assets/interface.ttf"
 material: "/builtins/fonts/font-df.material"
 size: 18
 antialias: 1
