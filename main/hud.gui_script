@@ -35,6 +35,8 @@ local function show_page(self, page)
     gui.set_enabled(self.title, self.panel_open)
     gui.set_enabled(self.close_bg, self.panel_open)
     gui.set_enabled(self.close_text, self.panel_open)
+    gui.set_enabled(self.exit_bg, self.panel_open)
+    gui.set_enabled(self.exit_text, self.panel_open)
 end
 local function rarity_color(rarity)
     local colors = {
