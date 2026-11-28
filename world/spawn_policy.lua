@@ -10,9 +10,10 @@ function M.choose(groups,x,y,now,live)
     local best,best_distance,best_key,best_index
     for key,group in pairs(groups) do
         for index,slot in ipairs(group) do
-            if not slot.id and now>=slot.ready then
+            if not slot.disabled and not slot.id and now>=slot.ready then
                 local d=(slot.data.x-x)^2+(slot.data.y-y)^2
-                if d>near^2 and d<far^2 and (not best or d<best_distance or
+                local min_distance=slot.data.site_id and 32 or near
+                if d>min_distance^2 and d<far^2 and (not best or d<best_distance or
                     (d==best_distance and (key<best_key or (key==best_key and index<best_index)))) then
                     best,best_distance,best_key,best_index=slot,d,key,index
                 end

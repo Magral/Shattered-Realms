@@ -1384,3 +1384,43 @@ do
  assert(N.target({a,b},{old=true},0,0)==b)
  print("OK: 2601 regional chunks, four repeat-safe events, 10000 regional loot rolls and save compatibility")
 end
+
+do
+ local C=require("world.chunks")
+ local Camps=require("world.camps")
+ local S=require("loot.save_data")
+ local N=require("world.navigation")
+ local counts={camp=0,lair=0}
+ for cy=-30,30 do for cx=-30,30 do
+  local p=C.landmark(73421,cx,cy)
+  if Camps.is_site(p) then
+   counts[p.kind]=counts[p.kind]+1
+   local e=Camps.encounters(p)
+   assert(#e==3 and e[3].elite and not e[1].elite)
+   local unique={}
+   for _,v in ipairs(C.encounters(73421,cx,cy)) do
+    local key=v.x..":"..v.y
+    assert(not unique[key] and C.walkable(73421,v.x,v.y))
+    unique[key]=true
+   end
+   local claims={}
+   assert(not Camps.claim(claims,p,p.x,p.y,0,40))
+   assert(Camps.defeat(claims,p,1) and not Camps.defeat(claims,p,1))
+   claims=S.unpack(S.pack({dungeon_claims=claims})).dungeon_claims
+   assert(Camps.count(claims,p)==1)
+   assert(Camps.defeat(claims,p,2) and Camps.defeat(claims,p,3))
+   assert(not Camps.claim(claims,p,p.x+60,p.y,0,40))
+   assert(not Camps.claim(claims,p,p.x,p.y,40,40))
+   local reward=Camps.claim(claims,p,p.x,p.y,0,40)
+   assert(reward and reward.item.rarity==(p.kind=="lair" and "epic" or "rare"))
+   local restored=S.unpack(S.pack({dungeon_claims=claims,inventory={reward.item}}))
+   assert(not Camps.claim(restored.dungeon_claims,p,p.x,p.y,0,40))
+   assert(not N.available(p,{},restored.dungeon_claims))
+   assert(restored.inventory[1].id==reward.item.id)
+   local same=C.landmark(73421,cx,cy)
+   assert(same.site_id==p.site_id and same.site_seed==p.site_seed)
+  end
+ end end
+ assert(counts.camp>0 and counts.lair>0)
+ print(string.format("OK: 3721 chunks, %d camps / %d lairs, elite encounters and v3 one-time rewards",counts.camp,counts.lair))
+end
