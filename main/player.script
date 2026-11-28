@@ -13,6 +13,8 @@ local Equipment = require("loot.equipment")
 local SaveData = require("loot.save_data")
 local SkillTree = require("progression.skill_tree")
 local Crafting = require("loot.crafting")
+local Enchant=require("loot.enchanting")
+local LootFilter=require("loot.filter")
 local Synergy = require("loot.synergy")
 local Specializations = require("progression.specializations")
 local Rituals = require("progression.altar_rituals")
@@ -48,18 +50,19 @@ local function inventory_description(self)
     local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
     local current = comparison.current and comparison.current.name or "Пусто"
     local affixes = affix_text(item)
+    local effective=Enchant.effective(item)
     return string.format("Сумка %d/%d · %d из %d\n%s\n%s · ур.%d · %s\nАТК %d (%s)  ЗАЩ %d (%s)\nЗДР +%d (%s)  Скор. +%d%% (%s)\nНадето: %s\n%s",
         #self.inventory, Inventory.CAPACITY, self.selected_index, #self.inventory,
         item.name, item.rarity_name, item.level, item.slot,
-        item.attack, signed(delta.attack), item.defense, signed(delta.defense),
-        item.max_hp, signed(delta.max_hp), item.haste, signed(delta.haste),
+        effective.attack, signed(delta.attack), effective.defense, signed(delta.defense),
+        effective.max_hp, signed(delta.max_hp), effective.haste, signed(delta.haste),
         current, affixes ~= "" and affixes or "Без дополнительных свойств")
 end
 
 local function save_progress(self)
     local data = SaveData.pack({
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
-        hp = self.hp, inventory = self.inventory, equipment = self.equipment,
+        hp = self.hp, inventory = self.inventory, equipment = self.equipment, loot_filter=self.loot_filter,
         relic_phoenix_cooldown=self.relic_phoenix_cooldown,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
@@ -80,6 +83,7 @@ local function restore_progress(self)
     if not state then return end
     self.level, self.xp, self.gold, self.essence = state.level, state.xp, state.gold, state.essence
     self.inventory, self.equipment = state.inventory, state.equipment
+    self.loot_filter=LootFilter.normalize(state.loot_filter)
     self.relic_phoenix_cooldown=state.relic_phoenix_cooldown or 0
     self.skill_points, self.skills = state.skill_points or 0, state.skills or {}
     self.active_skill = state.active_skill or "mana_surge"
@@ -167,14 +171,19 @@ local function update_hud(self, target)
             if item.relic_description then text=text.." — "..item.relic_description end
             return text
         end)(),
+        loot_filter_label=LootFilter.label(self.loot_filter),
+        enchant_label=Enchant.catalog[self.enchant_index].name,
         workshop_preview = (function()
-            local preview = Crafting.preview(self.inventory[self.selected_index])
-            if not preview then return "Выбери предмет в сумке." end
-            local item = preview.item
-            return string.format("Сейчас · ур.%d: АТК %d / ЗАЩ %d / ЗДР %d / Скор. %d%%\nПосле · ур.%d: АТК %d / ЗАЩ %d / ЗДР %d / Скор. %d%%\nЦена: %d золота и %d эссенции",
-                item.level - 1, self.inventory[self.selected_index].attack, self.inventory[self.selected_index].defense,
-                self.inventory[self.selected_index].max_hp, self.inventory[self.selected_index].haste,
-                item.level, item.attack, item.defense, item.max_hp, item.haste, preview.gold, preview.essence)
+            local item=self.inventory[self.selected_index]
+            if not item then return "Выбери предмет в сумке." end
+            local preview=Crafting.preview(item)
+            local e=Enchant.catalog[self.enchant_index]
+            local stats=Enchant.effective(item)
+            local next_stats=Enchant.effective(preview.item)
+            return string.format("%s · ур.%d\nАТК %d→%d / ЗАЩ %d→%d\nЗДР %d→%d / Скор. %d→%d%%\nУлучшение: %d зол. / %d эсс.\n%s\n%s: %d зол. / %d эсс.\nПробуждение: ур.5, эпик+, 2 вставки\n180 зол. / 18 эсс.\n%s",
+                item.rarity_name,item.level,stats.attack,next_stats.attack,stats.defense,next_stats.defense,
+                stats.max_hp,next_stats.max_hp,stats.haste,next_stats.haste,preview.gold,preview.essence,
+                Enchant.describe(item),e.name,e.gold,e.essence,self.forge_status or "")
         end)(),
         comparison_text = (function()
             local item = self.inventory[self.selected_index]
@@ -346,6 +355,7 @@ function init(self)
     self.ritual_effects={}
     self.boss_ritual_curse=nil
     self.inventory, self.equipment = {}, {}
+    self.loot_filter,self.enchant_index,self.forge_status=1,1,""
     self.selected_index = 1
     local loaded_landmarks=sys.load(sys.get_save_file("shattered_realms","landmarks"))
     self.visited_landmarks=type(loaded_landmarks)=="table" and loaded_landmarks or {}
@@ -772,10 +782,15 @@ function on_message(self, message_id, message, sender)
                 unique_effect = message.unique_effect, unique_name = message.unique_name,
                 unique_effects = message.unique_effects, set_id = message.set_id
             }
-            local added
-            self.inventory, added = Inventory.add(self.inventory, item)
-            if added then self.selected_index = #self.inventory; print("Получен предмет: " .. item.name)
-            else print("Инвентарь заполнен — предмет не подобран.") end
+            if LootFilter.salvage(item,self.loot_filter) then
+                local reward=Crafting.salvage(item)
+                self.gold=self.gold+reward.gold;self.essence=self.essence+reward.essence
+            else
+                local added
+                self.inventory, added = Inventory.add(self.inventory, item)
+                if added then self.selected_index = #self.inventory; print("Получен предмет: " .. item.name)
+                else print("Инвентарь заполнен — предмет не подобран.") end
+            end
         end
         save_progress(self)
         update_hud(self, nil)
@@ -864,6 +879,19 @@ function on_message(self, message_id, message, sender)
         local item = self.inventory[self.selected_index]
         local updated, gold, essence, ok = Crafting.upgrade(item, self.gold, self.essence)
         if ok then self.inventory[self.selected_index] = updated; self.gold, self.essence = gold, essence; save_progress(self); update_hud(self, nil) end
+    elseif message_id==hash("loot_filter_cycle") then
+        self.loot_filter=LootFilter.next(self.loot_filter);save_progress(self);update_hud(self,nil)
+    elseif message_id==hash("enchant_cycle") then
+        self.enchant_index=self.enchant_index%#Enchant.catalog+1;self.forge_status="";update_hud(self,nil)
+    elseif message_id==hash("enchant_insert") or message_id==hash("enchant_awaken") then
+        local item=self.inventory[self.selected_index]
+        local updated,gold,essence,ok,status
+        if message_id==hash("enchant_insert") then
+            updated,gold,essence,ok,status=Enchant.insert(item,Enchant.catalog[self.enchant_index].id,self.gold,self.essence)
+        else updated,gold,essence,ok,status=Enchant.awaken(item,self.gold,self.essence) end
+        self.forge_status=status
+        if ok then self.inventory[self.selected_index]=updated;self.gold=gold;self.essence=essence;save_progress(self) end
+        update_hud(self,nil)
     elseif message_id == hash("item_salvage") then
         local item = self.inventory[self.selected_index]
         local reward, ok = Crafting.salvage(item)

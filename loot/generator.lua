@@ -4,6 +4,10 @@ local Data = require("loot.item_data")
 local Generator = {}
 local BASE_IDS = { "apprentice_wand", "thornwood_staff", "forest_leather", "mossweave_robe", "emerald_ring", "spore_amulet" }
 
+local ADVANCED_IDS={}
+for _,id in ipairs(BASE_IDS) do ADVANCED_IDS[#ADVANCED_IDS+1]=id end
+for _,id in ipairs({"ember_rod","ember_mail","ember_seal","mist_staff","mist_veil","mist_locket"}) do ADVANCED_IDS[#ADVANCED_IDS+1]=id end
+
 local function choose_weighted(rng, entries)
     local total = 0
     for _, entry in ipairs(entries) do total = total + entry.weight end
@@ -23,7 +27,7 @@ end
 function Generator.generate(seed, level, forced_rarity, guaranteed_effects, base_pool)
     assert(type(seed) == "number" and level >= 1, "нужны seed и уровень предмета >= 1")
     local rng = Random.new(seed)
-    local pool_ids = base_pool or BASE_IDS
+    local pool_ids = base_pool or (level>=3 and ADVANCED_IDS or BASE_IDS)
     local base_id = pool_ids[rng:integer(1, #pool_ids)]
     local base = Data.bases[base_id]
     local rarity = choose_weighted(rng, Data.rarities)

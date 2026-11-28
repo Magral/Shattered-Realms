@@ -41,6 +41,7 @@ function Crafting.upgrade(item, gold, essence)
 end
 function Crafting.salvage(item)
     if not item then return nil, false end
+    -- Вставки и пробуждение не возвращают затраченные ресурсы при разборе.
     local rarity_yield = ({ common = 1, uncommon = 2, rare = 3, epic = 5, legendary = 8, mythic = 12 })[item.rarity] or 1
     local essence = rarity_yield + math.max(0, (item.level or 1) - 1)
     local gold = math.max(1, math.floor((item.attack + item.defense + item.max_hp / 2) * 0.5))
