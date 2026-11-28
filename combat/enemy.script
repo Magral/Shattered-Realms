@@ -36,6 +36,7 @@ local function defeat(self)
         msg.post("/player#player","dungeon_defeated",{room=self.room,elite=self.elite==true,enemy_kind=self.kind})
     end
     local position = go.get_position()
+    if not self.room then
     local reward = Rewards.roll(self.kind, self.seed)
     local item = reward.item
     local affixes = {}
@@ -44,7 +45,7 @@ local function defeat(self)
             affixes[#affixes + 1] = affix.name .. " +" .. affix.value
         end
     end
-    if not self.room then msg.post("/player#player", "enemy_defeated", {
+    msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
         xp = reward.xp, gold = reward.gold, essence = reward.essence,
         item_id = item and item.id or nil, item_name = item and item.name or nil,
@@ -184,9 +185,13 @@ function update(self, dt)
             sprite.set_constant("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
-                local warning_kind=({ember_wave="slam",frost_nova="spore_ring",quake="slam",arcane_pulse="void_burst"})[self.pending.kind] or self.pending.kind
+                local warning_kind=Boss.warning(self.pending.kind)
                 sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..warning_kind))
                 msg.post(msg.url(nil,self.warning_id,"effect"),"warning_duration",{seconds=self.warning+0.2})
+            else
+                -- Не наносить урон без видимого предупреждения.
+                self.pending=nil
+                sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
             end
         end
     elseif distance <= self.data.aggro_range then
