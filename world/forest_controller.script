@@ -32,10 +32,16 @@ local function spawn_enemy(self, data)
     end
 end
 
-local function build_dungeon(self,seed,depth,curse,affinity,boss_curse)
+local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_secrets,used_altars)
     for _,id in ipairs(self.dungeon_props or {}) do if go.exists(id) then go.delete(id) end end
     self.dungeon_props={}
     local graph=Expedition.generate(seed,depth,curse)
+    for _,room_id in ipairs(revealed_secrets or {}) do
+        local room=graph.rooms[room_id]
+        if room and room.kind=="secret" then room.hidden=false; room.discovered=true end
+    end
+    local used={}
+    for _,room_id in ipairs(used_altars or {}) do used[room_id]=true end
     local layout=Layout.build(graph)
     self.layout=layout
     self.graph=graph
@@ -54,7 +60,8 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse)
             if r.kind=="altar" and prop then
                 self.altar_props[id]=prop
                 local colors={arcane=vmath.vector4(0.58,0.38,1,1),survival=vmath.vector4(0.35,0.92,0.48,1),relic=vmath.vector4(1,0.76,0.28,1),summoner=vmath.vector4(0.28,0.82,1,1)}
-                sprite.set_constant(msg.url(nil,prop,"sprite"),"tint",colors[self.altar_affinity] or colors.arcane)
+                sprite.set_constant(msg.url(nil,prop,"sprite"),"tint",used[id] and vmath.vector4(0.55,0.55,0.55,1) or (colors[self.altar_affinity] or colors.arcane))
+                if used[id] then go.set_scale(0.88,prop) end
             end
         end
     end
@@ -89,7 +96,8 @@ end
 function on_message(self,id,message)
     if id==hash("dungeon_build") then
         build_dungeon(self,message.seed,message.depth,message.curse,message.altar_affinity,
-            message.boss_curse_id and {id=message.boss_curse_id,hp_multiplier=message.boss_curse_hp_multiplier or 1,damage_multiplier=message.boss_curse_damage_multiplier or 1,reward_multiplier=message.boss_curse_reward_multiplier or 1} or nil)
+            message.boss_curse_id and {id=message.boss_curse_id,hp_multiplier=message.boss_curse_hp_multiplier or 1,damage_multiplier=message.boss_curse_damage_multiplier or 1,reward_multiplier=message.boss_curse_reward_multiplier or 1} or nil,
+            message.revealed_secrets,message.used_altars)
     elseif id==hash("dungeon_enter_room") then
         local room=message.room
         if self.active_rooms[room] then return end
