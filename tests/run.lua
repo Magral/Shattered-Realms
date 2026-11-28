@@ -893,14 +893,16 @@ do
  local Familiar=require("progression.familiar")
  local relic=Relics.generate(99173,14)
  assert(Equipment.valid_slot(relic.slot) and relic.rarity=="legendary")
+ local gear={}
+ gear[relic.slot]=relic
  local packed=Save.pack({
   level=9,hp=100,familiar_type="guardian",familiar_mutation="glacial",familiar_mutation_rolled=true,
-  inventory={relic},equipment={accessory=relic}
+  inventory={relic},equipment=gear
  })
  local loaded=Save.unpack(packed)
  assert(loaded.familiar_mutation=="glacial" and loaded.familiar_mutation_rolled==true)
  assert(loaded.inventory[1].unique_effects[1].power>0)
- assert(math.abs(loaded.equipment.accessory.unique_effects[1].power-relic.unique_effects[1].power)<0.000001)
+ assert(math.abs(loaded.equipment[relic.slot].unique_effects[1].power-relic.unique_effects[1].power)<0.000001)
  local active=Effects.stats(loaded.equipment)
  if relic.unique_effect=="phoenix" then assert(Effects.phoenix(active)>0)
  elseif relic.unique_effect=="living_ward" then assert(Effects.shield(active,100)>0)
