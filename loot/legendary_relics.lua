@@ -1,10 +1,10 @@
 -- Каталог гарантированных легендарных реликвий с детерминированными параметрами.
 local R={}
 R.catalog={
- {id="heart_of_ember",name="Сердце углей",slot="amulet",effect="phoenix",description="После смертельного удара оставляет 1 здоровье; перезарядка 180 секунд.",power=0.12},
- {id="eye_of_the_rift",name="Око разлома",slot="ring",effect="rift_sight",description="Повышает шанс редкой добычи, но усиливает получаемый урон.",power=0.10},
- {id="rootbound_crown",name="Корона древнего корня",slot="helmet",effect="living_ward",description="Периодически создаёт защитный барьер.",power=0.14},
- {id="hourglass_of_ashes",name="Песочные часы пепла",slot="relic",effect="time_fracture",description="Критические попадания замедляют ближайших врагов.",power=0.08},
+ {id="heart_of_ember",name="Сердце углей",slot="accessory",effect="phoenix",description="После смертельного удара оставляет 1 здоровье; перезарядка 180 секунд.",power=0.12},
+ {id="eye_of_the_rift",name="Око разлома",slot="accessory",effect="rift_sight",description="Повышает шанс редкой добычи, но усиливает получаемый урон.",power=0.10},
+ {id="rootbound_crown",name="Корона древнего корня",slot="accessory",effect="living_ward",description="Периодически создаёт защитный барьер.",power=0.14},
+ {id="hourglass_of_ashes",name="Песочные часы пепла",slot="accessory",effect="time_fracture",description="Критические попадания замедляют ближайших врагов.",power=0.08},
  {id="devourer_fang",name="Клык пожирателя",slot="weapon",effect="devour",description="Убийства временно увеличивают максимальное здоровье.",power=0.06},
  {id="starfall_seal",name="Печать звездопада",slot="relic",effect="starfall",description="Каждая четвёртая активная способность вызывает дополнительный удар.",power=0.16}
 }
