@@ -4,10 +4,14 @@ local AI = require("combat.enemy_ai")
 local Combat = require("combat.combat")
 local Rewards = require("combat.rewards")
 local Boss = require("combat.dungeon_boss")
+local Adaptation=require("combat.boss_adaptation")
 
-local function spawn_effect(self, position)
+local function spawn_effect(self, position, kind, critical)
     local effect = factory.create("#effect_factory", position, vmath.quat())
-    if effect then sprite.play_flipbook(msg.url(nil, effect, "sprite"), hash("hit_spark")) end
+    if effect then
+        sprite.play_flipbook(msg.url(nil,effect,"sprite"),hash("hit_spark"))
+        msg.post(msg.url(nil,effect,"effect"),"hit_style",{kind=kind or "physical",critical=critical==true})
+    end
 end
 
 local function spawn_spore(self, player_position)
@@ -123,10 +127,7 @@ function on_message(self, message_id, message, sender)
             hp,dealt,dead=Combat.apply_damage(self.hp,message.amount or 0)
         end
         self.hp = hp
-        spawn_effect(self, go.get_position())
-        if dead then
-            defeat(self)
-        end
+        if dead then defeat(self) else spawn_effect(self,go.get_position(),message.damage_type,message.critical) end
     end
 end
 
@@ -223,7 +224,8 @@ function update(self, dt)
     if self.report_timer <= 0 then
         msg.post("/player#player", "enemy_position", {
             x = position.x, y = position.y, hp = self.hp,
-            max_hp = self.max_hp, kind = self.kind
+            max_hp = self.max_hp, kind = self.kind,boss=self.boss~=nil,
+            adaptation=self.boss and (function() local p=Adaptation.profile(self.boss.adaptation);return p and (p.name.." "..math.floor(p.resistance*100).."%") or "" end)() or ""
         })
         self.report_timer = 0.14
     end
