@@ -272,6 +272,8 @@ function init(self)
     self.dead, self.respawn_timer = false, 0
     self.dungeon_claims = {}
     self.cleared_rooms={}
+    self.secret_revealed={}
+    self.altar_used={}
     self.expedition_seed,self.expedition_depth,self.expedition_curse_index=73421,1,1
     self.dungeon_graph = Expedition.generate(73421,1,1)
     self.dungeon_layout = Layout.build(self.dungeon_graph)
@@ -497,6 +499,7 @@ function on_message(self, message_id, message, sender)
         self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
         self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
         self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
+        self.secret_revealed={}; self.altar_used={}; self.near_secret=nil; self.near_altar=nil
         self.ritual_effect=nil
         self.ritual_effects={}
         self.boss_ritual_curse=nil
