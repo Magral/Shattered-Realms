@@ -1207,3 +1207,30 @@ for gx=-7,7 do for gy=-7,7 do
  assert(near(sx,cx) and near(sy,cy),"валидная клетка карты не должна обрезаться")
 end end
 print("OK: все 225 клеток леса доступны в пределах изометрической сетки")
+
+-- Проверка стыков и воспроизводимости потокового мира.
+local Chunks=require("world.chunks")
+local IsoChunk=require("world.isometric")
+local seen={}
+for cy=-2,2 do for cx=-2,2 do
+    local a,b=Chunks.generate(73421,cx,cy),Chunks.generate(73421,cx,cy)
+    assert(#a.tiles==144 and #a.props==#b.props)
+    for i,t in ipairs(a.tiles) do
+        local key=t.gx..":"..t.gy
+        assert(not seen[key],"duplicate world tile")
+        seen[key]=true
+        local x,y=Chunks.locate(t.x,t.y)
+        assert(x==cx and y==cy)
+        assert(t.animation==b.tiles[i].animation)
+    end
+end end
+local n=0
+for _ in pairs(seen) do n=n+1 end
+assert(n==3600)
+for gy=-24,35 do for gx=-24,35 do assert(seen[gx..":"..gy]) end end
+local old,new=Chunks.visible(0,0,2),Chunks.visible(1,0,2)
+local added,removed=0,0
+for k in pairs(new) do if not old[k] then added=added+1 end end
+for k in pairs(old) do if not new[k] then removed=removed+1 end end
+assert(added==5 and removed==5)
+print("OK: 3600 chunk cells, no gaps/duplicates, deterministic reload, 5 incoming/outgoing chunks")
