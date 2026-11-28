@@ -112,7 +112,7 @@ end
 
 local function update_hud(self, target)
     local target_data = target and target.data or nil
-    msg.post("/hud#hud", "hud_update", {
+    local snapshot = {
         hp = self.hp, max_hp = self.max_hp, level = self.level,
         xp = self.xp, next_xp = Progression.required_xp(self.level),
         gold = self.gold, essence = self.essence,
@@ -192,7 +192,19 @@ local function update_hud(self, target)
                 self.level, self.skill_points, self.hp, self.max_hp, attack, defense, haste,
                 attack / (ATTACK_COOLDOWN * (1 - haste / 100)), table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
         end)()
-    })
+    }
+    local batch={}
+    local size=0
+    for key,value in pairs(snapshot) do
+        local bytes=64+#key+(type(value)=="string" and #value or 16)
+        if size+bytes>900 and next(batch) then
+            msg.post("/hud#hud","hud_part",batch)
+            batch={};size=0
+        end
+        batch[key]=value;size=size+bytes
+    end
+    if next(batch) then msg.post("/hud#hud","hud_part",batch) end
+    msg.post("/hud#hud","hud_commit")
 end
 
 local function launch_attack(self, target, multiplier, visual)
