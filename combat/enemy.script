@@ -178,14 +178,14 @@ function update(self, dt)
                 if hit then msg.post("/player#player","take_damage",{amount=math.floor(a.damage*self.weaken_factor*self.damage_scale*(self.boss_curse and self.boss_curse.damage_multiplier or 1))}) end
                 clear_warning(self)
                 self.pending=nil
-                sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
+                go.set("#sprite","tint",vmath.vector4(1,1,1,1))
             end
         elseif distance<250 and self.attack_timer<=0 then
             self.pending=Boss.attack(self.boss,self.depth)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
             self.aim=self.pending.kind=="void_burst" and hero or position
-            sprite.set_constant("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
+            go.set("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
                 local warning_kind=Boss.warning(self.pending.kind)
@@ -194,7 +194,7 @@ function update(self, dt)
             else
                 -- Не наносить урон без видимого предупреждения.
                 self.pending=nil
-                sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1))
+                go.set("#sprite","tint",vmath.vector4(1,1,1,1))
             end
         end
     elseif distance <= self.data.aggro_range then
