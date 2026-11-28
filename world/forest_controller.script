@@ -1,6 +1,6 @@
 -- Процедурная лесная поляна и стартовая встреча.
 local Chunks = require("world.chunks")
-local Encounter = require("world.encounter_generator")
+local GameState = require("core.game_state")
 local Expedition=require("world.expedition")
 local Layout=require("world.dungeon_layout")
 local Iso=require("world.isometric")
@@ -76,32 +76,69 @@ end
 local function unload(self,key)
     for _,id in ipairs(self.chunks[key]) do if go.exists(id) then go.delete(id) end end
     self.chunks[key]=nil
+    local group=self.groups[key]
+    if group then
+        for _,slot in ipairs(group) do if slot.id and go.exists(slot.id) then go.delete(slot.id) end end
+        self.groups[key]=nil
+    end
+end
+local function load_chunk(self,key,coord)
+    local map=Chunks.generate(WORLD_SEED,coord.x,coord.y)
+    local ids={}
+    for _,tile in ipairs(map.tiles) do
+        local id=spawn_sprite(self,tile.animation,tile.x,tile.y,-10)
+        if id then ids[#ids+1]=id end
+    end
+    for _,prop in ipairs(map.props) do
+        local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)
+        if id then ids[#ids+1]=id end
+    end
+    self.chunks[key]=ids
+    self.groups[key]={}
+    for _,data in ipairs(Chunks.encounters(WORLD_SEED,coord.x,coord.y)) do
+        self.groups[key][#self.groups[key]+1]={data=data,ready=0}
+    end
 end
 local function stream(self,x,y)
     local cx,cy=Chunks.locate(x,y)
-    if cx==self.cx and cy==self.cy then return end
-    local wanted=Chunks.visible(cx,cy,2)
-    for key in pairs(self.chunks) do if not wanted[key] then unload(self,key) end end
-    for key,coord in pairs(wanted) do
-        if not self.chunks[key] then
-            local map=Chunks.generate(WORLD_SEED,coord.x,coord.y)
-            local ids={}
-            for _,tile in ipairs(map.tiles) do
-                local id=spawn_sprite(self,tile.animation,tile.x,tile.y,-10)
-                if id then ids[#ids+1]=id end
+    if cx~=self.cx or cy~=self.cy then
+        local wanted=Chunks.visible(cx,cy,2)
+        for key in pairs(self.chunks) do if not wanted[key] then unload(self,key) end end
+        self.queue={}
+        for key,coord in pairs(wanted) do
+            if not self.chunks[key] then self.queue[#self.queue+1]={key=key,coord=coord,d=math.max(math.abs(coord.x-cx),math.abs(coord.y-cy))} end
+        end
+        table.sort(self.queue,function(a,b) if a.d==b.d then return a.key<b.key end return a.d<b.d end)
+        self.cx,self.cy=cx,cy
+    end
+    local entry=table.remove(self.queue,1)
+    if entry then load_chunk(self,entry.key,entry.coord) end
+end
+local function update_groups(self,p,dt)
+    self.world_time=self.world_time+dt
+    local live=0
+    for _,group in pairs(self.groups) do
+        for _,slot in ipairs(group) do
+            if slot.id then
+                if go.exists(slot.id) then live=live+1
+                else slot.id=nil;slot.ready=self.world_time+25 end
             end
-            for _,prop in ipairs(map.props) do
-                local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)
-                if id then ids[#ids+1]=id end
-            end
-            self.chunks[key]=ids
         end
     end
-    self.cx,self.cy=cx,cy
+    for _,group in pairs(self.groups) do
+        for _,slot in ipairs(group) do
+            local d=(slot.data.x-p.x)^2+(slot.data.y-p.y)^2
+            if live<36 and not slot.id and self.world_time>=slot.ready and d>100^2 and d<480^2 then
+                slot.id=spawn_enemy(self,slot.data)
+                if slot.id then live=live+1 end
+            end
+        end
+    end
 end
 local function clear_chunks(self)
     for key in pairs(self.chunks) do unload(self,key) end
     self.cx,self.cy=nil,nil
+    self.queue={}
 end
 function init(self)
     self.spawned=0
@@ -110,16 +147,20 @@ function init(self)
     self.dungeon_props={}
     self.enemy_count=0
     self.chunks={}
+    self.groups={}
+    self.queue={}
+    self.world_time=0
     self.in_dungeon=false
     stream(self,0,0)
     self.ruin=spawn_sprite(self,"forest_ruin",224,0,-0.5)
-    for _,enemy in ipairs(Encounter.generate(ENCOUNTER_SEED)) do spawn_enemy(self,enemy) end
+    while #self.queue>0 do stream(self,0,0) end
     print("SR_CHUNKS_READY")
 end
 function update(self,dt)
     if not self.in_dungeon then
         local p=go.get_position("/player")
         stream(self,p.x,p.y)
+        if not GameState.paused then update_groups(self,p,dt) end
     end
 end
 
