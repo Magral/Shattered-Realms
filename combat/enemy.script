@@ -134,7 +134,7 @@ function on_message(self, message_id, message, sender)
         end
         if self.world_elite then local c=self.world_elite.tint;go.set("#sprite","tint",vmath.vector4(c[1],c[2],c[3],1)) end
         if self.world_boss then go.set_scale(1.65) end
-        if self.boss and self.rift then go.set_scale(self.rift.mythic and 1.65 or 1.25) end
+        if self.boss and self.rift then sprite.play_flipbook("#sprite",hash("rift_"..self.rift.biome.id.."_boss"));go.set_scale(self.rift.mythic and 1.65 or 1.25) end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -148,8 +148,9 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("take_damage") and self.configured then
         local hp, dealt, dead
         if self.boss then
-            Boss.observe(self.boss,message.damage_type,message.amount or 0)
-            dead=Boss.damage(self.boss,message.amount or 0,message.damage_type)
+            local amount=self.rift and Rift.guard_damage(self.pending,message.amount or 0) or (message.amount or 0)
+            Boss.observe(self.boss,message.damage_type,amount)
+            dead=Boss.damage(self.boss,amount,message.damage_type)
             hp=self.boss.hp
         else
             hp,dealt,dead=Combat.apply_damage(self.hp,Elite.incoming(self.world_elite,message.amount))
@@ -176,8 +177,9 @@ function update(self, dt)
         if self.burn_tick <= 0 then
             local hp, dead
             if self.boss then
-                Boss.observe(self.boss,"fire",self.burn_damage)
-                dead=Boss.damage(self.boss,self.burn_damage,"fire")
+                local amount=self.rift and Rift.guard_damage(self.pending,self.burn_damage) or self.burn_damage
+                Boss.observe(self.boss,"fire",amount)
+                dead=Boss.damage(self.boss,amount,"fire")
                 hp=self.boss.hp
             else
                 local dealt
@@ -215,8 +217,8 @@ function update(self, dt)
             self.pending=self.rift and Rift.attack(self.boss,self.depth,dx,dy,self.rift) or (self.world_boss and WorldBoss.attack(self.boss,self.depth,dx,dy) or Boss.attack(self.boss,self.depth))
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
-            self.aim=(self.pending.kind=="void_burst" or ((self.world_boss or self.rift) and self.pending.kind=="arcane_pulse")) and hero or position
-            go.set("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
+            self.aim=(self.pending.targeted or self.pending.kind=="void_burst" or ((self.world_boss or self.rift) and self.pending.kind=="arcane_pulse")) and hero or position
+            go.set("#sprite","tint",self.pending.guard and vmath.vector4(.45,.85,1,1) or vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
                 local warning_kind=Boss.warning(self.pending.kind)
@@ -258,7 +260,7 @@ function update(self, dt)
         msg.post("/player#player", "enemy_position", {
             x = position.x, y = position.y, hp = self.hp,
             max_hp = self.max_hp, kind = self.kind,boss=self.boss~=nil,
-            title=self.boss and self.rift and ((self.rift.mythic and "Мифический хранитель" or "Хранитель разлома").." "..self.rift.rank.." · "..self.boss.phase.."/3") or self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
+            title=self.boss and self.rift and ((self.rift.mythic and "Миф. " or "")..self.rift.biome.boss_name.." "..self.rift.rank.." · "..self.boss.phase.."/3") or self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
             adaptation=self.boss and (function() local p=Adaptation.profile(self.boss.adaptation);return p and (p.name.." "..math.floor(p.resistance*100).."%") or "" end)() or ""
         })
         self.report_timer = 0.14

@@ -208,3 +208,21 @@ animations { id: "world_camp" images { image: "/assets/world_camp.png" } playbac
 
 images { image: "/assets/world_lair.png" }
 animations { id: "world_lair" images { image: "/assets/world_lair.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_crystal_floor_0.png" }
+animations { id: "rift_crystal_floor_0" images { image: "/assets/rift_crystal_floor_0.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_crystal_floor_1.png" }
+animations { id: "rift_crystal_floor_1" images { image: "/assets/rift_crystal_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_cinder_floor_0.png" }
+animations { id: "rift_cinder_floor_0" images { image: "/assets/rift_cinder_floor_0.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_cinder_floor_1.png" }
+animations { id: "rift_cinder_floor_1" images { image: "/assets/rift_cinder_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_void_floor_0.png" }
+animations { id: "rift_void_floor_0" images { image: "/assets/rift_void_floor_0.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_void_floor_1.png" }
+animations { id: "rift_void_floor_1" images { image: "/assets/rift_void_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }

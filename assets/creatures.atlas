@@ -158,3 +158,14 @@ images { image: "/assets/moor_shaman.png" }
 images { image: "/assets/moor_shaman_1.png" }
 images { image: "/assets/moor_shaman_2.png" }
 animations { id: "moor_shaman" images { image: "/assets/moor_shaman.png" } images { image: "/assets/moor_shaman_1.png" } images { image: "/assets/moor_shaman_2.png" } images { image: "/assets/moor_shaman.png" } playback: PLAYBACK_LOOP_FORWARD fps: 5 }
+
+images { image: "/assets/rift_crystal_boss_0.png" }
+animations { id: "rift_crystal_boss" images { image: "/assets/rift_crystal_boss_0.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/rift_cinder_boss_0.png" }
+
+images { image: "/assets/rift_cinder_boss_1.png" }
+animations { id: "rift_cinder_boss" images { image: "/assets/rift_cinder_boss_0.png" } images { image: "/assets/rift_cinder_boss_1.png" } playback: PLAYBACK_LOOP_FORWARD fps: 4 }
+
+images { image: "/assets/rift_void_boss_0.png" }
+animations { id: "rift_void_boss" images { image: "/assets/rift_void_boss_0.png" } playback: PLAYBACK_NONE fps: 1 }

@@ -138,8 +138,8 @@ local function update_hud(self, target)
         shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
-        rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
-        rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.modifier.name..(p.mythic and " · Мифический" or "") end)(),
+        rift_path=Rift.path(self.rift.path).name,rift_path_ready=self.rift.best>=10,rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
+        rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.biome.name.."\n"..p.modifier.name..(p.secondary and (" + "..p.secondary.name) or "")..(p.mythic and " · Миф." or "") end)(),
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
         expedition_biome=self.preview_biome or self.dungeon_graph.biome.name, expedition_curse_index=self.preview_curse or self.expedition_curse_index or 1,
         near_altar=self.near_altar~=nil,
@@ -539,7 +539,7 @@ function update(self, dt)
                         familiar_stats.familiar_mutation=self.familiar_mutation
                         Familiar.apply_reward(reward,familiar_stats,self.familiar_type)
                         if r.kind=="boss" then
-                            if next_rift then self.rift=next_rift;self.materials=Materials.add(self.materials,"core",reward.cores or 0);refresh_equipment(self,self.max_hp) end
+                            if next_rift then self.rift=next_rift;self.materials=Materials.add(self.materials,"core",reward.cores or 0);self.materials=Materials.add(self.materials,"rift_shard",reward.shards or 0);self.materials=Materials.add(self.materials,"mythic_ember",reward.embers or 0);refresh_equipment(self,self.max_hp) end
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
                             self.ritual_effects={}
                             self.ritual_effect=nil
@@ -687,6 +687,9 @@ function on_message(self, message_id, message, sender)
         self.preview_curse=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.preview_curse or 1)))
         self.preview_biome=Expedition.generate(self.preview_seed,self.preview_depth,self.preview_curse).biome.name
         update_hud(self,nil)
+    elseif message_id==hash("rift_path") and not self.in_dungeon and not self.dead then
+        local state,ok=Rift.choose_path(self.rift)
+        if ok then local ratio=self.hp/math.max(1,self.max_hp);self.rift=state;refresh_equipment(self,nil);self.hp=math.max(1,math.floor(ratio*self.max_hp));save_progress(self);update_hud(self,nil) end
     elseif message_id==hash("rift_start") and not self.in_dungeon and not self.dead then
         local old_rank,was_mode=self.rift.rank,self.rift.mode
         local state,p=Rift.start(self.rift,self.level)

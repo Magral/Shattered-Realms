@@ -22,7 +22,7 @@ function E.generate(seed,depth,curse_index,rift_rank)
  local biome=E.biomes[rng:integer(1,#E.biomes)]
  local curse=E.curses[rng:integer(1,#E.curses)]
  g.biome=biome; g.curse=E.curses[curse_index] or curse
- if rift then g.rift=rift;g.curse={id=rift.modifier.id,hp=rift.hp,damage=rift.damage,reward=rift.reward} end
+ if rift then g.rift=rift;g.biome=rift.biome;g.curse={id=rift.modifier.id,hp=rift.hp,damage=rift.damage,reward=rift.reward} end
  for _,room in ipairs(g.rooms) do
     if room.kind=="treasure" then room.secret=true
     elseif room.kind=="trap" then room.event="altar" end
