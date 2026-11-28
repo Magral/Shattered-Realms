@@ -65,6 +65,14 @@ local function copy_boss_curse(curse)
     if type(curse)~="table" or curse.id~="blood_oath" then return nil end
     return {id="blood_oath",hp_multiplier=1.12,damage_multiplier=1.18,reward_multiplier=1.35}
 end
+local function copy_room_flags(flags)
+    local out={}
+    for key,value in pairs(type(flags)=="table" and flags or {}) do
+        local id=tonumber(key)
+        if value==true and id and id>=1 and id<=10000 and id==math.floor(id) then out[tostring(id)]=true end
+    end
+    return out
+end
 function Save.pack(state)
     local data = {
         version = Save.VERSION, level = math.max(1, math.floor(state.level or 1)),
@@ -79,6 +87,10 @@ function Save.pack(state)
         familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
         familiar_mutation_rolled = state.familiar_mutation_rolled == true,
         boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
+        expedition_seed = math.max(1, math.min(2147483646, math.floor(tonumber(state.expedition_seed) or 73421))),
+        expedition_depth = math.max(1, math.min(20, math.floor(tonumber(state.expedition_depth) or 1))),
+        expedition_curse_index = math.max(1, math.min(4, math.floor(tonumber(state.expedition_curse_index) or 1))),
+        secret_revealed = copy_room_flags(state.secret_revealed), altar_used = copy_room_flags(state.altar_used),
         inventory = {}, equipment = {}, dungeon_claims = {}
     }
     if type(state.dungeon_claims)=="table" then
