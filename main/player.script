@@ -75,7 +75,8 @@ local function save_progress(self)
         familiar_type = self.familiar_type, familiar_mutation=self.familiar_mutation, familiar_mutation_rolled=self.familiar_mutation_rolled, boss_ritual_curse = self.boss_ritual_curse
     })
     local ok, err = sys.save(sys.get_save_file("shattered_realms", SAVE_KEY), data)
-    if not ok then print("Не удалось сохранить прогресс: " .. tostring(err)) end
+    if not ok then print("Не удалось сохранить прогресс: " .. tostring(err))
+    elseif not self.smoke_save_reported then print("SR_SAVE_WRITTEN"); self.smoke_save_reported=true end
     return ok
 end
 
@@ -121,6 +122,8 @@ local function restore_progress(self)
     self.familiar_mutation_rolled=state.familiar_mutation_rolled==true
     self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp + Rift.mastery(self.rift).max_hp
     self.hp = math.min(state.hp, self.max_hp)
+    print(string.format("SR_SAVE_RESTORED_V3 level=%d xp=%d items=%d",self.level,self.xp,#self.inventory))
+    if self.xp>0 then print("SR_SAVE_PROGRESS_POSITIVE") end
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
 end
 
