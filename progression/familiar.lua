@@ -52,7 +52,7 @@ function F.stats(spec,ritual_multiplier,selected_type)
   type=kind.id,name=kind.name,role=kind.role,grade=grade.name,grade_rank=rank,
   interval=math.max(2.2,base_interval*kind.interval),damage_multiplier=damage,
   shots=kind.shots,projectile_visual=kind.visual,projectile_speed=kind.speed,
-  animation=kind.sprite,tint=tint,damage_type=mutation and mutation.resistance=="fire" and "fire" or (mutation and mutation.resistance=="ice" and "ice" or "arcane"),mutation_slow=mutation and mutation.slow or 0,ability=evolution.ability,evolution=evolved,mutation=mutation,defense_bonus=kind.defense+(mutation and mutation.defense or 0),
+  animation=kind.sprite,tint=tint,damage_type=mutation and mutation.resistance=="fire" and "fire" or (mutation and mutation.resistance=="ice" and "ice" or "arcane"),mutation_slow=mutation and mutation.slow or 0,defense_bonus=kind.defense+(mutation and mutation.defense or 0),
   loot_multiplier=kind.loot*(1+(mutation and mutation.loot or 0)),
   scale=grade.scale,follow_x=kind.follow_x,follow_y=kind.follow_y,follow_speed=kind.follow_speed,
   ability=evolution.ability,evolution=evolved,mutation=mutation
