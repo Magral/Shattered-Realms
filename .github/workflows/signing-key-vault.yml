@@ -52,10 +52,6 @@ jobs:
             echo "::error::No existing signing key. Run workflow_dispatch with mode=bootstrap first."
             exit 1
           fi
-          else
-            echo "::error::Unknown mode"
-            exit 1
-          fi
       - name: Store private backup artifact
         uses: actions/upload-artifact@v4
         with:
