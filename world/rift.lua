@@ -23,7 +23,7 @@ function M.profile(rank)
  local mythic=rank%5==0
  return {rank=rank,seed=seed,depth=8+math.min(12,math.floor((rank-1)/5)),curse=1,modifier=mod,mythic=mythic,
  hp=(1+.085*(rank-1))*mod.hp*(mythic and 1.20 or 1),
- damage=(1+.045*(rank-1))*mod.damage*(mythic and 1.12 or 1),reward=mod.reward,tempo=mod.tempo*(mythic and .90 or 1)}
+ damage=(1+.009*(rank-1))*mod.damage*(mythic and 1.12 or 1),reward=mod.reward,tempo=mod.tempo*(mythic and .90 or 1)}
 end
 function M.normalize(v)
  v=type(v)=="table" and v or {}
