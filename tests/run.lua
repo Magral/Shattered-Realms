@@ -913,7 +913,30 @@ do
  local spec={summon_rank=3,summon_interval=3.2,summon_damage=0.25,familiar_mutation=loaded.familiar_mutation}
  local familiar=Familiar.stats(spec,1,"guardian")
  assert(familiar.mutation and familiar.mutation.id=="glacial" and familiar.damage_type=="ice" and familiar.mutation_slow>0)
- print("OK: экипируемые реликвии, сохранение силы эффектов и мутаций фамильяра")
+ local ember=Familiar.stats({summon_rank=2,summon_interval=3,summon_damage=.2,familiar_mutation="ember"},1,"wisp")
+ local void=Familiar.stats({summon_rank=2,summon_interval=3,summon_damage=.2,familiar_mutation="void"},1,"relic")
+ local verdant=Familiar.stats({summon_rank=2,summon_interval=3,summon_damage=.2,familiar_mutation="verdant"},1,"guardian")
+ assert(ember.damage_type=="fire" and ember.mutation.damage>0)
+ assert(void.loot_multiplier>1)
+ assert(verdant.defense_bonus==4)
+ local seen={}
+ for seed=1,200 do
+  local item=Relics.generate(seed,1)
+  if not seen[item.unique_effect] then
+   local equipped={}; equipped[item.slot]=item
+   local active_effects=Effects.stats(equipped)
+   if item.unique_effect=="phoenix" then assert(Effects.phoenix(active_effects)>0)
+   elseif item.unique_effect=="rift_sight" then assert(Effects.loot_multiplier(active_effects)>1 and Effects.incoming_multiplier(active_effects)>1)
+   elseif item.unique_effect=="living_ward" then assert(Effects.shield(active_effects,100)>0)
+   elseif item.unique_effect=="time_fracture" then assert(active_effects.time_fracture>0)
+   elseif item.unique_effect=="devour" then assert(active_effects.devour>0)
+   elseif item.unique_effect=="starfall" then assert(active_effects.starfall>0) end
+   seen[item.unique_effect]=true
+  end
+ end
+ local relic_count=0;for _ in pairs(seen) do relic_count=relic_count+1 end
+ assert(relic_count==6,"все шесть эффектов должны быть доступны через генератор")
+ print("OK: экипируемые реликвии, все шесть эффектов, сохранение и четыре мутации фамильяров")
 end
 
 -- Скрытая дверь физически блокирует проход до правильной подсказки.
