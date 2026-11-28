@@ -5,7 +5,8 @@ local function vec3(x,y,z) return setmetatable({x=x,y=y,z=z},{__add=function(a,b
 _G.vmath = { vector3=vec3, vector4=function(x,y,z,w)return {x=x,y=y,z=z,w=w}end }
 _G.hash = function(v)return v end
 local exit_called=false
-_G.sys={exit=function(code) exit_called=code==0 end}
+local settings={}
+_G.sys={exit=function(code) exit_called=code==0 end,get_save_file=function(a,b)return a.."/"..b end,load=function(path)return settings[path] or {} end,save=function(path,data)settings[path]=data;return true end}
 local sent = {}
 _G.msg = { post=function(url,id,payload) sent[#sent+1]={url=url,id=id,payload=payload} end }
 local next_id=0
@@ -41,7 +42,7 @@ local self={}
 init(self)
 assert(self.pause_open and GameState.paused,"startup menu must pause")
 on_input(self,"touch",{pressed=true,x=self.settings_bg.x,y=self.settings_bg.y})
-assert(GameState.sensitivity==1.25)
+assert(GameState.sensitivity==1.25 and settings["shattered_realms/settings"].sensitivity==1.25)
 on_input(self,"touch",{pressed=true,x=self.save_bg.x,y=self.save_bg.y})
 assert(sent[#sent].id=="save_now")
 on_input(self,"touch",{pressed=true,x=self.resume_bg.x,y=self.resume_bg.y})
@@ -78,6 +79,12 @@ for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x>0 then moved=tr
 assert(moved,"joystick movement must post a positive move_input")
 on_input(self,"touch",{released=true,x=cx+self.radius*.4,y=cy})
 assert(not self.stick_active,"touch release must stop joystick")
+on_input(self,"touch",{touch={{id=7,pressed=true,x=cx,y=cy}}})
+assert(self.stick_active and self.touch_id==7)
+on_input(self,"touch",{touch={{id=8,released=true,x=cx,y=cy},{id=7,x=cx+self.radius*.5,y=cy}}})
+assert(self.stick_active and self.touch_id==7)
+on_input(self,"touch",{touch={{id=7,released=true,x=cx,y=cy}}})
+assert(not self.stick_active and self.touch_id==nil)
 local stopped=false
 for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
 assert(stopped,"joystick release must send zero movement")
