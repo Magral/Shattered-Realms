@@ -33,22 +33,14 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/signing"
           PREVIOUS_RUN=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow signing-key-vault.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ "$MODE" == "bootstrap" ]]; then
-            if [[ -n "$PREVIOUS_RUN" ]]; then
-              echo "::error::A signing key backup already exists. Refusing to generate a replacement."
-              exit 1
-            fi
+          if [[ "$MODE" == "bootstrap" && -z "$PREVIOUS_RUN" ]]; then
             PASS=$(openssl rand -hex 32)
             keytool -genkeypair -v -keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" -storetype JKS -alias shattered-realms-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shattered Realms, O=Magral, C=DE" -storepass "$PASS" -keypass "$PASS"
             printf '%s' "$PASS" > "$RUNNER_TEMP/signing/keystore-password.txt"
             printf '%s' 'shattered-realms-release' > "$RUNNER_TEMP/signing/key-alias.txt"
-            printf '%s\n' 'Permanent Android signing key. Keep this private artifact restricted to trusted repository collaborators. Never commit its contents.' > "$RUNNER_TEMP/signing/README.txt"
+            printf '%s\\n' 'Permanent Android signing key. Keep this private artifact restricted to trusted repository collaborators. Never commit its contents.' > "$RUNNER_TEMP/signing/README.txt"
             keytool -list -keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" -storepass "$PASS" -alias shattered-realms-release >/dev/null
-          elif [[ "$MODE" == "refresh" ]]; then
-            if [[ -z "$PREVIOUS_RUN" ]]; then
-              echo "::error::No existing signing backup. Run workflow_dispatch with mode=bootstrap first."
-              exit 1
-            fi
+          elif [[ -n "$PREVIOUS_RUN" ]]; then
             gh run download "$PREVIOUS_RUN" --repo "$GITHUB_REPOSITORY" --name shattered-realms-signing-backup --dir "$RUNNER_TEMP/signing"
             test -s "$RUNNER_TEMP/signing/shattered-realms-release.keystore"
             test -s "$RUNNER_TEMP/signing/keystore-password.txt"
@@ -56,6 +48,10 @@ jobs:
             PASS=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
             ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
             keytool -list -keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" -storepass "$PASS" -alias "$ALIAS" >/dev/null
+          else
+            echo "::error::No existing signing key. Run workflow_dispatch with mode=bootstrap first."
+            exit 1
+          fi
           else
             echo "::error::Unknown mode"
             exit 1
