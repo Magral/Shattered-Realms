@@ -24,7 +24,7 @@ local ATTACK_RANGE = 248
 local BASE_ATTACK = 16
 local ATTACK_COOLDOWN = 0.88
 local PROJECTILE_SPEED = 390
-local MOVE_SPEED = 142
+local MOVE_SPEED = 108
 local SAVE_KEY = "shattered_realms"
 
 local function affix_text(item)
@@ -385,7 +385,7 @@ function update(self, dt)
         local dx, dy = Movement.displacement(self.move_x, self.move_y, MOVE_SPEED, dt)
         self.position.x, self.position.y = self.position.x + dx, self.position.y + dy
         if not self.in_dungeon then
-            self.position.x, self.position.y = Movement.clamp_isometric(self.position.x, self.position.y, -6, 6, 64, 32)
+            self.position.x, self.position.y = Movement.clamp_isometric(self.position.x, self.position.y, -7, 7, 64, 32)
         end
         if self.animation ~= "walk" then
             sprite.play_flipbook("#sprite", hash("walk"))
