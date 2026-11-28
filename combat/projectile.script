@@ -38,6 +38,8 @@ function update(self, dt)
             end
             if self.source == "familiar" then
                 msg.post("/player#player","familiar_hit",{critical=critical,target=self.target,damage=dealt})
+            elseif self.source=="player" and critical then
+                msg.post("/player#player","player_critical",{target=self.target,damage=dealt})
             end
         end
         local effect = factory.create("#effect_factory", self.target_position, vmath.quat())
