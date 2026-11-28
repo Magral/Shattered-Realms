@@ -5,8 +5,8 @@ R.catalog={
  {id="eye_of_the_rift",name="Око разлома",slot="accessory",effect="rift_sight",description="Повышает шанс редкой добычи, но усиливает получаемый урон.",power=0.10},
  {id="rootbound_crown",name="Корона древнего корня",slot="accessory",effect="living_ward",description="Периодически создаёт защитный барьер.",power=0.14},
  {id="hourglass_of_ashes",name="Песочные часы пепла",slot="accessory",effect="time_fracture",description="Критические попадания замедляют ближайших врагов.",power=0.08},
- {id="devourer_fang",name="Клык пожирателя",slot="weapon",effect="devour",description="Убийства временно увеличивают максимальное здоровье.",power=0.06},
- {id="starfall_seal",name="Печать звездопада",slot="accessory",effect="starfall",description="Каждая четвёртая активная способность вызывает дополнительный удар.",power=0.16}
+ {id="devourer_fang",name="Клык пожирателя",slot="weapon",effect="devour",description="Убийство элитного врага восстанавливает часть здоровья.",power=0.06},
+ {id="starfall_seal",name="Печать звездопада",slot="accessory",effect="starfall",description="Каждая четвёртая активная способность получает усиленный дополнительный импульс.",power=0.16}
 }
 function R.generate(seed,depth)
  seed=math.floor(math.abs(tonumber(seed) or 1))
