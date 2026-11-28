@@ -11,7 +11,7 @@ R.catalog={
 function R.generate(seed,depth)
  seed=math.floor(math.abs(tonumber(seed) or 1))
  depth=math.max(1,math.min(20,math.floor(tonumber(depth) or 1)))
- local index=(seed*48271+depth*69621)%#R.catalog+1
+ local index=(seed*17+depth*31+math.floor(seed/7))%#R.catalog+1
  local base=R.catalog[index]
  local roll=(seed*1103515245+depth*12345)%10000
  local power=base.power*(0.9+(roll%201)/1000)*(1+depth*0.008)
