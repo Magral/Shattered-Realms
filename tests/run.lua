@@ -1113,3 +1113,31 @@ do
  assert(not B.hit("unknown",0,0) and B.warning("unknown")==nil)
  print("OK: 26047 проверок совпадения формы предупреждений")
 end
+
+-- Боевые комнаты выдают валюту и опыт независимо от сумки, строго один раз.
+do
+ local R=require("loot.room_rewards")
+ local S=require("loot.save_data")
+ local P=require("combat.progression")
+ local claims={}
+ local xp,level=0,1
+ for depth=1,20 do
+  local regular=R.reward(depth,"combat")
+  local elite=R.reward(depth,"elite")
+  assert(elite.xp>regular.xp and elite.gold>regular.gold and elite.essence>=regular.essence)
+  for i=1,50 do
+   local seed=depth*100000+i
+   for room,kind in ipairs({"combat","elite","boss"}) do
+    local reward=R.claim(claims,seed,depth,room,kind)
+    assert(reward and reward.xp>0 and reward.gold>=0 and reward.essence>=0)
+    xp,level=P.add_xp(xp,level,reward.xp)
+    assert(not R.claim(claims,seed,depth,room,kind))
+   end
+  end
+ end
+ local restored=S.unpack(S.pack({dungeon_claims=claims,level=level,xp=xp}))
+ assert(restored and restored.level==level)
+ assert(not R.claim(restored.dungeon_claims,2000050,20,3,"boss"))
+ assert(R.reward(1,"treasure")==nil)
+ print("OK: 3000 боевых наград, повторная выдача и сохранение")
+end
