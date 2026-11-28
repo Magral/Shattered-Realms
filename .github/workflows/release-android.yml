@@ -1,4 +1,4 @@
-name: Релиз Android 0.1.3
+name: Релиз Android 0.1.3 — управление и меню
 on:
   push:
     branches: [main]
