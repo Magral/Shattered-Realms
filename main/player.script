@@ -1,3 +1,4 @@
+local Navigation=require("world.navigation")
 local Chunks=require("world.chunks")
 local GameState=require("core.game_state")
 -- Управление магом, автоматический бой, добыча, экипировка и сохранения.
@@ -205,6 +206,20 @@ local function update_hud(self, target)
     end
     if next(batch) then msg.post("/hud#hud","hud_part",batch) end
     msg.post("/hud#hud","hud_commit")
+    local markers={}
+    if not self.in_dungeon then
+        local points=Navigation.points(73421,self.position.x,self.position.y)
+        for i=1,math.min(8,#points) do
+            local p=points[i]
+            markers[#markers+1]={x=p.x-self.position.x,y=p.y-self.position.y,kind=p.kind}
+        end
+        for _,e in pairs(self.enemies) do
+            if #markers>=18 then break end
+            if e.x and e.y then markers[#markers+1]={x=e.x-self.position.x,y=e.y-self.position.y,kind="enemy"} end
+        end
+        local p=points[1]
+        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=Navigation.names[p.kind],near=p.kind~="portal" and not self.visited_landmarks[p.id] and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2})
+    else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
 end
 
 local function launch_attack(self, target, multiplier, visual)
@@ -318,6 +333,7 @@ function init(self)
     self.boss_ritual_curse=nil
     self.inventory, self.equipment = {}, {}
     self.selected_index = 1
+    self.visited_landmarks=sys.load(sys.get_save_file("shattered_realms","landmarks")) or {}
     self.enemies = {}
     self.attack_timer, self.invulnerable = 0.45, 0
     self.elapsed, self.hud_timer = 0, 0
@@ -520,7 +536,17 @@ function update(self, dt)
 end
 
 function on_message(self, message_id, message, sender)
-    if message_id==hash("save_and_exit") then
+    if message_id==hash("landmark_interact") and not self.in_dungeon and not self.dead and not GameState.paused then
+        local p=Navigation.points(73421,self.position.x,self.position.y)[1]
+        local reward=Navigation.claim(self.visited_landmarks,p,self.position.x,self.position.y)
+        if reward then
+            self.gold=self.gold+(reward.gold or 0); self.essence=self.essence+(reward.essence or 0)
+            self.hp=math.min(self.max_hp,self.hp+math.floor(self.max_hp*(reward.heal or 0)))
+            sys.save(sys.get_save_file("shattered_realms","landmarks"),self.visited_landmarks)
+            save_progress(self);update_hud(self,nil)
+        end
+        return
+    elseif message_id==hash("save_and_exit") then
         self.move_x,self.move_y=0,0
         if save_progress(self) then msg.post("@system:","exit",{code=0})
         else msg.post("/hud#hud","save_result",{ok=false}) end
