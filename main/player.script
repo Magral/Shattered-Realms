@@ -106,7 +106,7 @@ local function update_hud(self, target)
             if not s then return "" end
             local detail=s.evolution and s.evolution.name or s.grade
             if s.mutation then detail=detail.." · "..s.mutation.name end
-            return s.ability.name.."\\n"..detail
+            return s.ability.name.."\n"..detail
         end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
         skill_points = self.skill_points, active_skill = self.active_skill,
