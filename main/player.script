@@ -178,13 +178,14 @@ local function update_familiar(self,target)
         self.familiar_signature=nil
     end
     if self.familiar and go.exists(self.familiar) then
+        local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
+        local synergy=Synergy.stats(self.equipment,self.skills)
+        local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier))
         local signature=table.concat({summon.type,summon.grade_rank,string.format("%.3f",summon.interval),
-            string.format("%.3f",summon.damage_multiplier),summon.shots,summon.projectile_visual},":")
+            string.format("%.3f",summon.damage_multiplier),summon.shots,summon.projectile_visual,damage},":")
         if signature~=self.familiar_signature then
             msg.post(msg.url(nil,self.familiar,"familiar"),"configure",{
-                kind=summon.type,interval=summon.interval,damage=math.max(1,math.floor((BASE_ATTACK+
-                    Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier).attack+
-                    Synergy.stats(self.equipment,self.skills).attack)*summon.damage_multiplier)),
+                kind=summon.type,interval=summon.interval,damage=damage,
                 shots=summon.shots,visual=summon.projectile_visual,projectile_speed=summon.projectile_speed,
                 animation=summon.animation,tint=summon.tint,scale=summon.scale,
                 follow_x=summon.follow_x,follow_y=summon.follow_y,follow_speed=summon.follow_speed
@@ -192,9 +193,6 @@ local function update_familiar(self,target)
             self.familiar_signature=signature
         end
         if target then
-            local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
-            local synergy=Synergy.stats(self.equipment,self.skills)
-            local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier))
             msg.post(msg.url(nil,self.familiar,"familiar"),"set_target",{
                 target=target.url,target_x=target.data.x,target_y=target.data.y,damage=damage
             })

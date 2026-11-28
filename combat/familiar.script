@@ -32,6 +32,7 @@ function on_message(self,id,message)
  elseif id==hash("set_target") then
   self.target=message.target
   self.target_x,self.target_y=message.target_x,message.target_y
+  self.damage=math.max(1,message.damage or self.damage or 1)
  elseif id==hash("clear_target") then
   self.target=nil
  end
