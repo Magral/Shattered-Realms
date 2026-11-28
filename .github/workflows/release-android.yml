@@ -1,4 +1,4 @@
-name: Релиз Android 0.1.0
+name: Релиз Android 0.1.1
 on:
   workflow_dispatch:
   workflow_run:
@@ -9,7 +9,7 @@ permissions:
   actions: read
   contents: write
 concurrency:
-  group: android-release-0.1.0
+  group: android-release-0.1.1
   cancel-in-progress: false
 jobs:
   release:
@@ -24,7 +24,8 @@ jobs:
           java-version: '25'
       - name: Проверить версию и тесты
         run: |
-          grep -qx 'version = 0.1.0' game.project
+          grep -qx 'version = 0.1.1' game.project
+          grep -q 'input: TOUCH_MULTI' input/game.input_binding
           sudo apt-get update
           sudo apt-get install -y lua5.4
           find core world main tests loot progression ui combat -type f \( -name '*.lua' -o -name '*.script' -o -name '*.gui_script' \) -print0 | xargs -0 -r -n1 luac5.4 -p
@@ -67,21 +68,21 @@ jobs:
           mkdir -p dist
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
-          cp "${apks[0]}" dist/Shattered-Realms-0.1.0-arm64.apk
+          cp "${apks[0]}" dist/Shattered-Realms-0.1.1-arm64.apk
           APKSIGNER=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
           test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs dist/Shattered-Realms-0.1.0-arm64.apk
+          "$APKSIGNER" verify --verbose --print-certs dist/Shattered-Realms-0.1.1-arm64.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
       - name: Опубликовать релиз
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.1.0 >/dev/null 2>&1; then
-            echo "::error::Релиз v0.1.0 уже существует; перезапись запрещена."
+          if gh release view v0.1.1 >/dev/null 2>&1; then
+            echo "::error::Релиз v0.1.1 уже существует; перезапись запрещена."
             exit 1
           fi
-          gh release create v0.1.0 dist/Shattered-Realms-0.1.0-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.0" --notes "Первый релиз Android ARM64. Автоматические тесты пройдены. Проверка на реальном устройстве выполняется после публикации." --latest
+          gh release create v0.1.1 dist/Shattered-Realms-0.1.1-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.1" --notes "Первый релиз Android ARM64. Автоматические тесты пройдены. Проверка на реальном устройстве выполняется после публикации." --latest
       - name: Удалить временный ключ
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
