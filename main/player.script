@@ -585,7 +585,9 @@ function on_message(self, message_id, message, sender)
         local currency=Rituals.apply_reward({gold=message.gold or 0,essence=message.essence or 0},self.ritual_effect)
         currency.gold=math.floor(currency.gold*RelicEffects.loot_multiplier(self.relic_stats))
         currency.essence=math.floor(currency.essence*RelicEffects.loot_multiplier(self.relic_stats))
-        (function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;Familiar.apply_reward(currency,s,self.familiar_type) end)()
+        local currency_familiar_stats=Specializations.stats(self.specializations)
+        currency_familiar_stats.familiar_mutation=self.familiar_mutation
+        Familiar.apply_reward(currency,currency_familiar_stats,self.familiar_type)
         self.gold = self.gold + currency.gold
         self.essence = self.essence + currency.essence
         if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15); self.skill_points = self.skill_points + gained end
