@@ -1,92 +1,107 @@
-name: Релиз Android 0.1.4 — главное меню и камера
+name: Релиз Android 0.2.0
 on:
   workflow_dispatch:
+    inputs:
+      device_verified:
+        description: Подтверждена проверка на Poco X8 Pro
+        required: true
+        type: boolean
+        default: false
+      publish_release:
+        description: Подтвердить публикацию стабильного 0.2.0
+        required: true
+        type: boolean
+        default: false
+
 permissions:
-  actions: read
   contents: write
+
 concurrency:
-  group: android-release-0.1.4
+  group: android-release-0.2.0
   cancel-in-progress: false
+
 jobs:
   release:
-    if: false # Блокировка публикации до завершения переработки 0.2.0
+    if: github.ref == 'refs/heads/main' && inputs.device_verified == true && inputs.publish_release == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Проверить приватность хранилища подписи
-        env:
-          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
-        run: |
-          if [[ "$REPOSITORY_PRIVATE" != "true" ]]; then
-            echo "::error::Публикация и резервное копирование ключа через Actions artifact запрещены в публичном репозитории."
-            exit 1
-          fi
-      - uses: actions/checkout@v7
-      - uses: actions/setup-java@v6
+      - name: Получить исходный код
+        uses: actions/checkout@v7
+
+      - name: Установить Java 25
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '25'
-      - name: Проверить версию и тесты
+
+      - name: Проверить версию, ключ и тесты
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          grep -qx 'version = 0.1.4' game.project
-          grep -q 'input: TOUCH_MULTI' input/game.input_binding
+          set -euo pipefail
+          grep -qx 'version = 0.2.0' game.project
+          test -n "$ANDROID_KEYSTORE_BASE64"
+          test -n "$ANDROID_KEYSTORE_PASSWORD"
+          test -n "$ANDROID_KEY_ALIAS"
+          mkdir -p "$RUNNER_TEMP/signing"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/signing/release.keystore"
+          test -s "$RUNNER_TEMP/signing/release.keystore"
+          keytool -list -keystore "$RUNNER_TEMP/signing/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null
           sudo apt-get update
           sudo apt-get install -y lua5.4
           find core world main tests loot progression ui combat -type f \( -name '*.lua' -o -name '*.script' -o -name '*.gui_script' \) -print0 | xargs -0 -r -n1 luac5.4 -p
           lua5.4 tests/run.lua
-      - name: Найти последний успешный backup постоянного ключа
-        id: signing
+
+      - name: Проверить сертификат подписи версии 0.1.4
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow signing-key-vault.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [[ -z "$RUN_ID" ]]; then
-            echo "::error::Сначала запустите Android signing key vault с mode=bootstrap."
-            exit 1
-          fi
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
-      - name: Скачать приватный backup ключа
-        uses: actions/download-artifact@v4
-        with:
-          name: shattered-realms-signing-backup
-          github-token: ${{ github.token }}
-          repository: ${{ github.repository }}
-          run-id: ${{ steps.signing.outputs.run_id }}
-          path: ${{ runner.temp }}/signing
-      - name: Проверить keystore
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download v0.1.4 --repo "$GITHUB_REPOSITORY" --pattern 'Shattered-Realms-0.1.4-arm64.apk' --dir "$RUNNER_TEMP/previous"
+          APKSIGNER=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$APKSIGNER"
+          OLD_APK="$RUNNER_TEMP/previous/Shattered-Realms-0.1.4-arm64.apk"
+          test -s "$OLD_APK"
+          "$APKSIGNER" verify --verbose "$OLD_APK"
+          keytool -exportcert -keystore "$RUNNER_TEMP/signing/release.keystore" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" -file "$RUNNER_TEMP/signing/release-cert.der"
+          OLD_CERT=$("$APKSIGNER" verify --print-certs "$OLD_APK" | awk -F': ' '/Signer #1 certificate SHA-256 digest:/ {print tolower($2)}')
+          NEW_CERT=$(keytool -printcert -file "$RUNNER_TEMP/signing/release-cert.der" | awk -F': ' '/SHA256:/ {gsub(":", "", $2); print tolower($2)}')
+          test -n "$OLD_CERT"
+          test -n "$NEW_CERT"
+          test "$OLD_CERT" = "$NEW_CERT"
+
+      - name: Собрать подписанный APK во временном каталоге
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           set -euo pipefail
-          test -s "$RUNNER_TEMP/signing/shattered-realms-release.keystore"
-          KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
-          KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
-          keytool -list -keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-      - name: Собрать подписанный релиз
-        run: |
-          set -euo pipefail
-          KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
-          KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
-          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/signing/keystore-pass.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.1/bob.jar
-          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" --keystore-pass "$RUNNER_TEMP/signing/keystore-pass.txt" --keystore-alias "$KEY_ALIAS" build bundle
-          mkdir -p dist
+          APKSIGNER=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$APKSIGNER"
+          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/release.keystore" --keystore-pass "$ANDROID_KEYSTORE_PASSWORD" --keystore-alias "$ANDROID_KEY_ALIAS" build bundle
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
-          cp "${apks[0]}" dist/Shattered-Realms-0.1.4-arm64.apk
-          APKSIGNER=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
-          test -n "$APKSIGNER"
-          "$APKSIGNER" verify --verbose --print-certs dist/Shattered-Realms-0.1.4-arm64.apk
+          "$APKSIGNER" verify --verbose --print-certs "${apks[0]}"
+          mkdir -p dist
+          cp "${apks[0]}" dist/Shattered-Realms-0.2.0-arm64.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
-      - name: Опубликовать релиз
+
+      - name: Опубликовать стабильный релиз
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if gh release view v0.1.4 >/dev/null 2>&1; then
-            echo "::error::Релиз v0.1.4 уже существует; перезапись запрещена."
+          if gh release view v0.2.0 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Релиз v0.2.0 уже существует; перезапись запрещена."
             exit 1
           fi
-          gh release create v0.1.4 dist/Shattered-Realms-0.1.4-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.4" --notes "Главное меню, пауза, сохранение перед выходом, настройки чувствительности, камера без запаздывания и декоративные границы леса. Проверка на устройстве после публикации." --latest
-      - name: Удалить временный ключ
+          gh release create v0.2.0 dist/Shattered-Realms-0.2.0-arm64.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Shattered Realms 0.2.0" --notes "Расширенный эндгейм с разломами, биомами и путями мастерства. Совместимость сохранений v3. Автоматические проверки Lua, Defold 1.14.1 ARM64 и Linux runtime пройдены; установка и запуск проверены на Poco X8 Pro." --latest
+
+      - name: Удалить временные данные подписи и сборки
         if: always()
-        run: rm -rf "$RUNNER_TEMP/signing"
+        run: rm -rf "$RUNNER_TEMP/signing" "$RUNNER_TEMP/previous" "$RUNNER_TEMP/bundle" dist

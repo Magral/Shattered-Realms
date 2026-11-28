@@ -1,44 +1,40 @@
-# Настройка постоянной подписи Android
+# Подготовка подписи Android 0.2.0
 
-Релиз 0.1.0 подписывается постоянным ключом владельца проекта. Не коммитьте keystore в Git и не отправляйте его или пароль в чат.
+Публичный репозиторий не хранит keystore в Git или Actions artifacts. Релизный workflow читает signing credentials только из GitHub Actions Secrets. Никогда не публикуйте файл ключа, пароль или Base64 в issue, логах либо чате.
 
-## 1. Создать ключ локально
+## Сохранить совместимость обновления
 
-Нужен JDK 25 (keytool). Выполните команду в локальном терминале:
+Для обновления поверх 0.1.4 нужен тот же ключ, которым подписан APK [Shattered Realms 0.1.4](https://github.com/Magral/Shattered-Realms/releases/tag/v0.1.4). Не создавайте новый ключ, если старый доступен.
 
-    keytool -genkeypair -v -keystore shattered-realms-release.keystore -storetype JKS -alias shattered-realms-release -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Shattered Realms, O=Magral, C=DE"
+В настройках репозитория откройте **Settings → Secrets and variables → Actions** и добавьте или обновите:
 
-Задайте длинный уникальный пароль хранилища. Когда keytool запросит пароль ключа, нажмите Enter, чтобы использовать тот же пароль. Надёжно сохраните файл и пароль в двух безопасных местах. Без них будущие обновления APK с тем же application id подписать тем же сертификатом не получится.
+- `ANDROID_KEYSTORE_BASE64` — Base64 исходного keystore одной строкой.
+- `ANDROID_KEYSTORE_PASSWORD` — пароль keystore.
+- `ANDROID_KEY_ALIAS` — alias прежнего сертификата (для текущего ключа: `shattered-realms-release`).
 
-## 2. Добавить три GitHub Actions Secrets
-
-Откройте Settings -> Secrets and variables -> Actions -> New repository secret в Magral/Shattered-Realms.
-
-Создайте:
-
-- ANDROID_KEYSTORE_BASE64 — содержимое keystore в Base64 одной строкой.
-- ANDROID_KEYSTORE_PASSWORD — пароль хранилища.
-- ANDROID_KEY_ALIAS — shattered-realms-release.
-
-Base64:
+Для Base64 используйте локально:
 
 Linux:
-    base64 -w0 shattered-realms-release.keystore
+```sh
+base64 -w0 shattered-realms-release.keystore
+```
 
 macOS:
-    base64 < shattered-realms-release.keystore | tr -d '\n'
+```sh
+base64 < shattered-realms-release.keystore | tr -d '\n'
+```
 
 PowerShell:
-    [Convert]::ToBase64String([IO.File]::ReadAllBytes("shattered-realms-release.keystore")) | Set-Clipboard
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("shattered-realms-release.keystore"))
+```
 
-Вставьте Base64 непосредственно в поле GitHub Secret. Не помещайте его в репозиторий, issue, workflow log или чат.
+Вставляйте значения прямо в поле GitHub Secret; не сохраняйте результат Base64 в репозитории.
 
-## 3. Запустить публикацию
+## Условия публикации
 
-После сохранения всех трёх secrets откройте Actions -> Релиз Android 0.1.0 -> Run workflow -> main.
+Workflow **«Релиз Android 0.2.0»** запускается вручную из `main`. Он требует одновременно отметить проверку на Poco X8 Pro и подтвердить публикацию. До сборки workflow запускает тесты Lua, проверяет keystore и сравнивает его сертификат с подписью APK 0.1.4. При несовпадении сертификата сборка и публикация останавливаются.
 
-Workflow повторно запускает Lua-тесты, проверяет alias и keystore, собирает ARM64 APK через Defold Bob 1.14.1, проверяет сертификат через apksigner и публикует v0.1.0 с SHA-256. Повторная публикация существующего тега блокируется.
+APK собирается во временном каталоге, проверяется через `apksigner` и публикуется только как часть стабильного GitHub Release `v0.2.0`. Резервная копия ключа в Actions artifacts для публичного репозитория не используется.
 
-## Текущий статус
-
-Первый автоматический запуск #1 остановился на проверке отсутствующих secrets; APK не собирался и релиз не создавался. Workflow не имеет права читать/создавать secrets через GitHub API, поэтому добавление ключа выполняет владелец в Settings.
+На текущем этапе workflow ещё не готов к запуску: `game.project` должен быть обновлён до `0.2.0` только после завершения релизной проверки. Не запускайте его до этого и до проверки на устройстве.
