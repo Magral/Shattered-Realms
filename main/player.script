@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- Управление магом, автоматический бой, добыча, экипировка и сохранения.
 local Movement = require("world.movement")
 local Combat = require("combat.combat")
@@ -328,6 +329,7 @@ local function feedback(self,kind)
 end
 
 function update(self, dt)
+    if GameState.paused then return end
     self.elapsed = self.elapsed + dt
     self.attack_timer = math.max(0, self.attack_timer - dt)
     self.skill_cooldown = math.max(0, self.skill_cooldown - dt)
@@ -503,7 +505,15 @@ function update(self, dt)
 end
 
 function on_message(self, message_id, message, sender)
-    if message_id==hash("secret_interact") and self.in_dungeon and self.near_secret then
+    if message_id==hash("save_and_exit") then
+        self.move_x,self.move_y=0,0
+        save_progress(self)
+        msg.post("@system:","exit",{code=0})
+        return
+    elseif message_id==hash("save_now") then
+        save_progress(self)
+        return
+    elseif message_id==hash("secret_interact") and self.in_dungeon and self.near_secret then
         local room_id=self.near_secret
         local room=self.dungeon_graph.rooms[room_id]
         if room and Dungeon.discover_secret(self.dungeon_graph,room.discovery_hint) then
@@ -582,7 +592,7 @@ function on_message(self, message_id, message, sender)
         save_progress(self)
         update_hud(self,nil)
     elseif message_id == hash("move_input") then
-        self.move_x, self.move_y = message.x or 0, message.y or 0
+        self.move_x, self.move_y = GameState.paused and 0 or (message.x or 0), GameState.paused and 0 or (message.y or 0)
     elseif message_id == hash("dungeon_defeated") then
         if self.dead or not self.in_dungeon or self.locked_room~=message.room then return end
         local room=self.dungeon_graph.rooms[message.room]
