@@ -54,7 +54,8 @@ local function save_progress(self)
         hp = self.hp, inventory = self.inventory, equipment = self.equipment,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
-        ritual_effect = self.ritual_effect, boss_ritual_curse = self.boss_ritual_curse
+        ritual_effect = self.ritual_effect, ritual_effects = self.ritual_effects,
+        familiar_type = self.familiar_type, boss_ritual_curse = self.boss_ritual_curse
     })
     local ok, err = sys.save(SAVE_KEY, data)
     if not ok then print("Не удалось сохранить прогресс: " .. tostring(err)) end
@@ -70,8 +71,10 @@ local function restore_progress(self)
     self.active_skill = state.active_skill or "mana_surge"
     self.specializations = state.specializations or {}
     self.dungeon_claims = state.dungeon_claims or {}
-    self.ritual_effect = state.ritual_effect
-    self.boss_ritual_curse = state.boss_ritual_curse
+    self.ritual_effects = state.ritual_effects or (state.ritual_effect and {state.ritual_effect} or {})
+    self.ritual_effect = Rituals.combine(self.ritual_effects)
+    self.boss_ritual_curse = Rituals.boss_curse(self.ritual_effects) or state.boss_ritual_curse
+    self.familiar_type = Familiar.valid_type(state.familiar_type) and state.familiar_type or "wisp"
     self.max_hp = 100 + Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).max_hp + Synergy.stats(self.equipment, self.skills).max_hp + Specializations.stats(self.specializations).max_hp
     self.hp = math.min(state.hp, self.max_hp)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
@@ -89,6 +92,9 @@ local function update_hud(self, target)
         expedition_seed=self.expedition_seed or 73421, expedition_depth=self.expedition_depth or 1,
         expedition_biome=self.dungeon_graph.biome.name, expedition_curse_index=self.expedition_curse_index or 1,
         near_altar=self.near_altar~=nil,
+        familiar_unlocked=Familiar.stats(Specializations.stats(self.specializations),Rituals.summon_multiplier(self.ritual_effect),self.familiar_type)~=nil,
+        familiar_label=Familiar.label(self.familiar_type,Specializations.stats(self.specializations)),
+        familiar_type=self.familiar_type,
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
@@ -159,26 +165,38 @@ end
 
 local function update_familiar(self,target)
     local spec=Specializations.stats(self.specializations)
-    local summon=Familiar.stats(spec,Rituals.summon_multiplier(self.ritual_effect))
+    local summon=Familiar.stats(spec,Rituals.summon_multiplier(self.ritual_effect),self.familiar_type)
     if not summon then
         if self.familiar and go.exists(self.familiar) then go.delete(self.familiar) end
         self.familiar=nil
+        self.familiar_signature=nil
         return
     end
     if not self.familiar or not go.exists(self.familiar) then
         local pos=go.get_position()
         self.familiar=factory.create("#familiar_factory",vmath.vector3(pos.x-24,pos.y+18,pos.z+0.12),vmath.quat())
-        if self.familiar then
-            msg.post(msg.url(nil,self.familiar,"familiar"),"configure",{interval=summon.interval})
-        end
+        self.familiar_signature=nil
     end
     if self.familiar and go.exists(self.familiar) then
+        local signature=table.concat({summon.type,summon.grade_rank,string.format("%.3f",summon.interval),
+            string.format("%.3f",summon.damage_multiplier),summon.shots,summon.projectile_visual},":")
+        if signature~=self.familiar_signature then
+            msg.post(msg.url(nil,self.familiar,"familiar"),"configure",{
+                kind=summon.type,interval=summon.interval,damage=math.max(1,math.floor((BASE_ATTACK+
+                    Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier).attack+
+                    Synergy.stats(self.equipment,self.skills).attack)*summon.damage_multiplier)),
+                shots=summon.shots,visual=summon.projectile_visual,projectile_speed=summon.projectile_speed,
+                animation=summon.animation,tint=summon.tint,scale=summon.scale,
+                follow_x=summon.follow_x,follow_y=summon.follow_y,follow_speed=summon.follow_speed
+            })
+            self.familiar_signature=signature
+        end
         if target then
             local gear=Equipment.stats(self.equipment,SkillTree.stats(self.skills).gear_multiplier*spec.gear_multiplier)
             local synergy=Synergy.stats(self.equipment,self.skills)
-            local damage=math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier)
+            local damage=math.max(1,math.floor((BASE_ATTACK+gear.attack+synergy.attack)*summon.damage_multiplier))
             msg.post(msg.url(nil,self.familiar,"familiar"),"set_target",{
-                target=target.url,target_x=target.data.x,target_y=target.data.y,damage=damage
+                target=target.url,target_x=target.x,target_y=target.y,damage=damage
             })
         else
             msg.post(msg.url(nil,self.familiar,"familiar"),"clear_target")
@@ -224,7 +242,10 @@ function init(self)
     self.active_skill, self.skill_cooldown = "mana_surge", 0
     self.specializations, self.summon_timer = {}, 0
     self.familiar=nil
+    self.familiar_signature=nil
+    self.familiar_type="wisp"
     self.ritual_effect=nil
+    self.ritual_effects={}
     self.boss_ritual_curse=nil
     self.inventory, self.equipment = {}, {}
     self.selected_index = 1
@@ -319,9 +340,12 @@ function update(self, dt)
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         Rituals.apply_reward(reward,self.ritual_effect)
+                        Familiar.apply_reward(reward,Specializations.stats(self.specializations),self.familiar_type)
                         if r.kind=="boss" then
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
-                            self.ritual_effect=Rituals.advance(self.ritual_effect,"boss")
+                            self.ritual_effects=Rituals.advance_chain(self.ritual_effects,"boss")
+                            self.ritual_effect=Rituals.combine(self.ritual_effects)
+                            self.boss_ritual_curse=nil
                         end
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
@@ -370,8 +394,9 @@ function on_message(self, message_id, message, sender)
             self.altar_used=self.altar_used or {}
             self.altar_used[room]=true
             if reward.hp_cost and reward.hp_cost>0 then self.hp=math.max(1,self.hp-reward.hp_cost) end
-            self.ritual_effect=Rituals.create(choice,reward.affinity,self.dungeon_graph.depth)
-            self.boss_ritual_curse=Rituals.boss_curse(self.ritual_effect)
+            self.ritual_effects=Rituals.append(self.ritual_effects,Rituals.create(choice,reward.affinity,self.dungeon_graph.depth))
+            self.ritual_effect=Rituals.combine(self.ritual_effects)
+            self.boss_ritual_curse=Rituals.boss_curse(self.ritual_effects)
             msg.post("/forest#forest_controller","dungeon_altar_activated",{room=room,choice=choice,affinity=reward.affinity})
             if self.boss_ritual_curse then
                 msg.post("/forest#forest_controller","dungeon_boss_curse",{id=self.boss_ritual_curse.id,hp_multiplier=self.boss_ritual_curse.hp_multiplier,damage_multiplier=self.boss_ritual_curse.damage_multiplier,reward_multiplier=self.boss_ritual_curse.reward_multiplier})
@@ -380,6 +405,15 @@ function on_message(self, message_id, message, sender)
         end
         self.near_altar=nil
         update_hud(self,nil)
+    elseif message_id==hash("familiar_cycle") then
+        if Familiar.stats(Specializations.stats(self.specializations),1,self.familiar_type) then
+            self.familiar_type=Familiar.next_type(self.familiar_type)
+            if self.familiar and go.exists(self.familiar) then go.delete(self.familiar) end
+            self.familiar=nil
+            self.familiar_signature=nil
+            save_progress(self)
+            update_hud(self,nil)
+        end
     elseif message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
         self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
         self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
@@ -394,6 +428,7 @@ function on_message(self, message_id, message, sender)
         self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
         self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
         self.ritual_effect=nil
+        self.ritual_effects={}
         self.boss_ritual_curse=nil
         self.dungeon_layout=Layout.build(self.dungeon_graph)
         self.position.x,self.position.y=224,0
@@ -406,7 +441,9 @@ function on_message(self, message_id, message, sender)
             self.cleared_rooms[message.room]=true; self.locked_room=nil
             local room=self.dungeon_graph.rooms[message.room]
             if not room or room.kind~="boss" then
-                self.ritual_effect=Rituals.advance(self.ritual_effect,room and room.kind)
+                self.ritual_effects=Rituals.advance_chain(self.ritual_effects,room and room.kind)
+                self.ritual_effect=Rituals.combine(self.ritual_effects)
+                self.boss_ritual_curse=Rituals.boss_curse(self.ritual_effects)
                 save_progress(self)
             end
             msg.post("/forest#forest_controller","dungeon_open_doors")
@@ -430,6 +467,7 @@ function on_message(self, message_id, message, sender)
         local gained
         self.xp, self.level, gained = Progression.add_xp(self.xp, self.level, message.xp or 0)
         local currency=Rituals.apply_reward({gold=message.gold or 0,essence=message.essence or 0},self.ritual_effect)
+        Familiar.apply_reward(currency,Specializations.stats(self.specializations),self.familiar_type)
         self.gold = self.gold + currency.gold
         self.essence = self.essence + currency.essence
         if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15); self.skill_points = self.skill_points + gained end
@@ -535,7 +573,7 @@ function on_message(self, message_id, message, sender)
         if ok then self.inventory[self.selected_index] = updated; self.essence = essence; save_progress(self); update_hud(self, nil) end
     elseif message_id == hash("take_damage") and not self.dead and self.invulnerable <= 0 then
         local defense = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).defense + SkillTree.stats(self.skills).defense + Specializations.stats(self.specializations).defense + Synergy.stats(self.equipment, self.skills).defense
-        defense=defense+Rituals.defense_bonus(self.ritual_effect)
+        defense=defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(Specializations.stats(self.specializations),self.familiar_type)
         local incoming = math.max(1, (message.amount or 0) - defense)
         self.hp = math.max(0, self.hp - incoming)
         self.invulnerable = 0.42

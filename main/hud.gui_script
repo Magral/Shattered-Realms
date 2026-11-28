@@ -65,6 +65,8 @@ local function place_nodes(self)
     gui.set_position(self.altar_text,vmath.vector3(width*.5-78,height*.18,5))
     gui.set_position(self.altar_cursed_bg,vmath.vector3(width*.5+78,height*.18,4))
     gui.set_position(self.altar_cursed_text,vmath.vector3(width*.5+78,height*.18,5))
+    gui.set_position(self.familiar_cycle_bg,vmath.vector3(width-92,height-132,3))
+    gui.set_position(self.familiar_cycle_text,vmath.vector3(width-92,height-132,4))
     self.panel_w, self.panel_h = layout.panel_w, layout.panel_h
     self.panel_x, self.panel_y = layout.panel_x, layout.panel_y
     gui.set_position(self.panel, vmath.vector3(self.panel_x, self.panel_y, 2))
@@ -196,6 +198,8 @@ function init(self)
     button(self, "open", "RPG", vmath.vector4(0.16, 0.22, 0.18, 0.94), 112, 36)
     button(self,"altar","Благословение",vmath.vector4(.20,.38,.24,.98),150,42)
     button(self,"altar_cursed","Проклятый дар",vmath.vector4(.48,.18,.16,.98),150,42)
+    button(self,"familiar_cycle","Дух: Искра",vmath.vector4(.12,.28,.34,.96),168,32)
+    gui.set_enabled(self.familiar_cycle_bg,false);gui.set_enabled(self.familiar_cycle_text,false)
     gui.set_enabled(self.altar_bg,false);gui.set_enabled(self.altar_text,false)
     gui.set_enabled(self.altar_cursed_bg,false);gui.set_enabled(self.altar_cursed_text,false)
     self.panel = box(0, 0, 420, 400, 2, vmath.vector4(0.045, 0.06, 0.075, 0.98))
@@ -272,6 +276,9 @@ function on_message(self, message_id, message, sender)
     gui.set_enabled(self.altar_text,message.near_altar==true)
     gui.set_enabled(self.altar_cursed_bg,message.near_altar==true)
     gui.set_enabled(self.altar_cursed_text,message.near_altar==true)
+    gui.set_enabled(self.familiar_cycle_bg,message.familiar_unlocked==true)
+    gui.set_enabled(self.familiar_cycle_text,message.familiar_unlocked==true)
+    gui.set_text(self.familiar_cycle_text,message.familiar_label and ("Дух: "..message.familiar_label.." ↻") or "Фамильяр")
     self.skill_points, self.active_skill = message.skill_points or 0, message.active_skill or "mana_surge"
     self.expedition_seed=message.expedition_seed or self.expedition_seed
     self.expedition_depth=message.expedition_depth or self.expedition_depth
@@ -301,6 +308,7 @@ function on_input(self, action_id, action)
     if action.pressed then
         if gui.pick_node(self.altar_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="blessing"});return true end
         if gui.pick_node(self.altar_cursed_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="cursed"});return true end
+        if gui.pick_node(self.familiar_cycle_bg,action.x,action.y) then msg.post("/player#player","familiar_cycle",{});return true end
         if gui.pick_node(self.open_bg, action.x, action.y) then
             self.panel_open = not self.panel_open
             show_page(self, self.page)
