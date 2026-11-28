@@ -281,7 +281,7 @@ assert(unique_found.forest_echo and unique_found.spore_heart and unique_found.st
 -- Этап 5: интерактивный выбор узлов, предпросмотр мастерской и адаптивные экраны.
 local Layout = require("ui.layout")
 local layout_cases = {
-    {320, 480}, {540, 960}, {960, 540}, {1440, 320}, {1280, 720}
+    {240, 320}, {320, 240}, {320, 480}, {360, 640}, {393, 873}, {412, 915}, {540, 960}, {800, 600}, {960, 540}, {1280, 400}, {1440, 320}, {1280, 720}, {1920, 1080}, {2560, 1080}
 }
 for _, size in ipairs(layout_cases) do
     local view = Layout.compute(size[1], size[2])
