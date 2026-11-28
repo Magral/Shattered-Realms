@@ -3,6 +3,7 @@ local RNG=require("core.random")
 local Items=require("loot.generator")
 local Boss=require("combat.dungeon_boss")
 local WorldBoss=require("combat.world_boss")
+local Dungeon=require("world.dungeon")
 local M={MAX_RANK=1000000,UNLOCK_LEVEL=15}
 M.modifiers={
  {id="iron",name="Железный заслон",hp=1.25,damage=1,reward=1.20,tempo=1},
@@ -63,6 +64,8 @@ function M.reward(rank)
 end
 function M.finish(state,rank,count,capacity)
  if not state.mode or state.rank~=rank or rank~=state.best+1 or count>=capacity then return nil end
+ local p=M.profile(rank);local boss=Dungeon.generate(p.seed,p.depth).boss
+ if not state.claims or not state.claims[p.seed..":"..p.depth..":"..boss..":combat"] then return nil end
  local out=M.normalize(state);out.best=rank;return out,M.reward(rank)
 end
 function M.attack(boss,depth,dx,dy,p)

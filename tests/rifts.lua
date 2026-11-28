@@ -19,6 +19,7 @@ for rank=1,5000 do
  assert(L.build(graph).rooms[graph.boss])
  local normal=X.generate(p.seed,p.depth,1);assert(not normal.rift and normal.curse.hp==1)
  local id=graph.boss
+ assert(not R.finish(state,rank,0,40))
  assert(Room.claim(state.claims,p.seed,p.depth,id,"boss"))
  assert(not Room.claim(state.claims,p.seed,p.depth,id,"boss"))
  local saved=S.unpack(S.pack({rift=state,expedition_seed=p.seed,expedition_depth=p.depth}))
@@ -67,3 +68,36 @@ for _,b in ipairs(builds) do
 end
 assert(low>high and low>0)
 print("OK: 5000 rift ranks, 6000 model fights, reward replay/full inventory and v3")
+
+-- Контроль прогрессии с экипировкой уровня награды предыдущих рангов, тремя
+-- сокетами, завершённой эволюцией и высокоуровневыми пассивными навыками.
+local Skill=require("progression.skill_tree")
+local Spec=require("progression.specializations")
+local ranks={arcane_focus=5,quick_cast=5,ward=5,relic_bond=3}
+local spec_ranks={arcane_path=3,survival_path=3,relic_path=3,arcane_mastery=2,survival_instinct=2,relic_resonance=2}
+assert(Skill.validate(ranks) and Spec.validate(spec_ranks))
+local sk,sp=Skill.stats(ranks),Spec.stats(spec_ranks)
+for _,b in ipairs(builds) do
+ for _,rank in ipairs({10,30,100,300}) do
+  local g=X.generate(1,1,1,rank)
+  local wins,seconds=0,0
+  local level=12+math.floor((rank-1)/2)
+  for i=1,500 do
+   local eq={}
+   for j,id in ipairs(b[2]) do
+    local item=G.generate(i*7919+j*65537,level,"mythic",true,{id})
+    item.sockets={b[3],b[3],"rune_aegis"};item.awakened=true;item.evolution=3
+    eq[item.slot]=item
+   end
+   local gear,syn=Gear.stats(eq,sk.gear_multiplier*sp.gear_multiplier),Syn.stats(eq,ranks)
+   local master=R.mastery({best=rank-1})
+   local hero={hp=100+gear.max_hp+syn.max_hp+sp.max_hp+master.max_hp,defense=gear.defense+syn.defense+sk.defense+sp.defense+master.defense,
+    dps=(16+gear.attack+syn.attack+master.attack)*syn.damage_multiplier*sk.damage_multiplier*sp.damage_multiplier/(.88*(1-math.min(30,gear.haste+syn.haste+sk.haste)/100)),dodge=.35}
+   local result=R.simulate(g,i*104729,hero)
+   assert(result.attacks<=200 and result.seconds>0)
+   if result.won then wins=wins+1 end;seconds=seconds+result.seconds
+  end
+  print(string.format("RIFT GROWTH %s rank %d gear %d: %d/500, average %.2fs",b[1],rank,level,wins,seconds/500))
+ end
+end
+print("OK: 6000 additional progression-model fights with maxed passive skills and evolved gear")
