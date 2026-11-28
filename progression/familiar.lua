@@ -1,4 +1,5 @@
 -- Три архетипа фамильяров, их боевые роли и ступени эволюции.
+local Evolution=require("progression.familiar_evolution")
 local F={}
 F.types={
  wisp={id="wisp",name="Искра",role="дальний урон",sprite="familiar_wisp",visual="magic_bolt",
@@ -21,9 +22,7 @@ F.grades={
 }
 function F.valid_type(id) return F.types[id]~=nil end
 function F.next_type(id)
- for i,current in ipairs(F.order) do
-  if current==id then return F.order[i%#F.order+1] end
- end
+ for i,current in ipairs(F.order) do if current==id then return F.order[i%#F.order+1] end end
  return F.order[1]
 end
 function F.grade(spec)
@@ -40,20 +39,25 @@ function F.stats(spec,ritual_multiplier,selected_type)
  local kind=F.types[selected_type] or F.types.wisp
  local rank,grade=F.grade(spec)
  if not grade then return nil end
+ local evolution=Evolution.resolve(kind.id,rank,spec.familiar_mutation)
+ local mutation=evolution.mutation
+ local evolved=evolution.evolution
  local damage=(0.35+(tonumber(spec.summon_damage) or 0))*(ritual_multiplier or 1)
+ damage=damage*grade.multiplier*kind.damage*(1+(mutation and mutation.damage or 0)+(evolved and evolved.bonus or 0))
  return {
   type=kind.id,name=kind.name,role=kind.role,grade=grade.name,grade_rank=rank,
-  interval=math.max(2.2,base_interval*kind.interval),
-  damage_multiplier=damage*grade.multiplier*kind.damage,
+  interval=math.max(2.2,base_interval*kind.interval),damage_multiplier=damage,
   shots=kind.shots,projectile_visual=kind.visual,projectile_speed=kind.speed,
-  animation=kind.sprite,tint=kind.tint,defense_bonus=kind.defense,loot_multiplier=kind.loot,
-  scale=grade.scale,follow_x=kind.follow_x,follow_y=kind.follow_y,follow_speed=kind.follow_speed
+  animation=kind.sprite,tint=kind.tint,defense_bonus=kind.defense+(mutation and mutation.defense or 0),
+  loot_multiplier=kind.loot*(1+(mutation and mutation.loot or 0)),
+  scale=grade.scale,follow_x=kind.follow_x,follow_y=kind.follow_y,follow_speed=kind.follow_speed,
+  ability=evolution.ability,evolution=evolved,mutation=mutation
  }
 end
 function F.label(selected_type,spec)
  local s=F.stats(spec,1,selected_type)
  if not s then return "Фамильяр не пробуждён" end
- return s.name.." · "..s.grade
+ return s.name.." · "..s.grade..(s.evolution and " · "..s.evolution.name or "")
 end
 function F.defense_bonus(spec,selected_type)
  local s=F.stats(spec,1,selected_type)
