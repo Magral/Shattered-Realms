@@ -113,8 +113,8 @@ local function update_hud(self, target)
         target_title = target_data and target_data.title or Rituals.label(self.ritual_effect),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
-        expedition_seed=self.expedition_seed or 73421, expedition_depth=self.expedition_depth or 1,
-        expedition_biome=self.dungeon_graph.biome.name, expedition_curse_index=self.expedition_curse_index or 1,
+        expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
+        expedition_biome=self.preview_biome or self.dungeon_graph.biome.name, expedition_curse_index=self.preview_curse or self.expedition_curse_index or 1,
         near_altar=self.near_altar~=nil,
         near_secret=self.near_secret~=nil, secret_hint=self.near_secret and self.dungeon_graph.rooms[self.near_secret].discovery_hint or "",
         familiar_unlocked=Familiar.stats(Specializations.stats(self.specializations),Rituals.summon_multiplier(self.ritual_effect),self.familiar_type)~=nil,
@@ -531,22 +531,28 @@ function on_message(self, message_id, message, sender)
             update_hud(self,nil)
         end
     elseif message_id==hash("expedition_select") and not self.in_dungeon and not self.dead then
-        self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
-        self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
-        self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
-        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
-        self.dungeon_layout=Layout.build(self.dungeon_graph)
+        self.preview_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.preview_seed or 73421)))
+        self.preview_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.preview_depth or 1)))
+        self.preview_curse=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.preview_curse or 1)))
+        self.preview_biome=Expedition.generate(self.preview_seed,self.preview_depth,self.preview_curse).biome.name
         update_hud(self,nil)
     elseif message_id==hash("expedition_start") and not self.in_dungeon and not self.dead then
+        local old_seed,old_depth=self.expedition_seed,self.expedition_depth
         self.expedition_seed=math.max(1,math.min(2147483646,math.floor(tonumber(message.seed) or self.expedition_seed or 73421)))
         self.expedition_depth=math.max(1,math.min(20,math.floor(tonumber(message.depth) or self.expedition_depth or 1)))
         self.expedition_curse_index=math.max(1,math.min(4,math.floor(tonumber(message.curse) or self.expedition_curse_index or 1)))
-        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth)
-        self.dungeon_graph.curse=Expedition.curses[self.expedition_curse_index]
-        self.secret_revealed={}; self.altar_used={}; self.near_secret=nil; self.near_altar=nil
-        self.ritual_effect=nil
-        self.ritual_effects={}
-        self.boss_ritual_curse=nil
+        local same=old_seed==self.expedition_seed and old_depth==self.expedition_depth
+        self.preview_seed,self.preview_depth,self.preview_curse,self.preview_biome=nil,nil,nil,nil
+        self.dungeon_graph=Expedition.generate(self.expedition_seed,self.expedition_depth,self.expedition_curse_index)
+        if not same then
+            self.secret_revealed={}; self.altar_used={}
+            self.ritual_effect=nil; self.ritual_effects={}; self.boss_ritual_curse=nil
+        end
+        for id in pairs(self.secret_revealed or {}) do
+            local room=self.dungeon_graph.rooms[id]
+            if room and room.kind=="secret" then Dungeon.discover_secret(self.dungeon_graph,room.discovery_hint) end
+        end
+        self.near_secret=nil; self.near_altar=nil
         self.dungeon_layout=Layout.build(self.dungeon_graph)
         self.position.x,self.position.y=224,0
         save_progress(self)
