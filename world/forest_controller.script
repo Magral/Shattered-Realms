@@ -133,12 +133,16 @@ local function update_groups(self,p,dt)
             end
         end
     end
+    self.spawn_cooldown=math.max(0,(self.spawn_cooldown or 0)-dt)
+    if self.spawn_cooldown>0 then return end
+    local starter=p.x*p.x+p.y*p.y<320^2
+    local limit=starter and 6 or 18
     for _,group in pairs(self.groups) do
         for _,slot in ipairs(group) do
             local d=(slot.data.x-p.x)^2+(slot.data.y-p.y)^2
-            if live<36 and not slot.id and self.world_time>=slot.ready and d>100^2 and d<480^2 then
+            if live<limit and not slot.id and self.world_time>=slot.ready and d>(starter and 220 or 160)^2 and d<480^2 then
                 slot.id=spawn_enemy(self,slot.data)
-                if slot.id then live=live+1 end
+                if slot.id then self.spawn_cooldown=starter and 2 or .7;return end
             end
         end
     end
