@@ -68,8 +68,11 @@ local function place_nodes(self)
     gui.set_size(self.knob, gui_vector(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.stick_active then gui.set_position(self.knob, self.center) end
     gui.set_position(self.tutorial, gui_vector(12, height-16, 2))
-    gui.set_position(self.hp_back,gui_vector(width-92,height-65,2))
-    gui.set_position(self.hp_fill,gui_vector(width-172,height-65,3))
+    gui.set_position(self.status_bg,gui_vector(width-174,height-48,0))
+    gui.set_position(self.hp_back,gui_vector(width-174,height-60,2))
+    gui.set_position(self.xp_back,gui_vector(width-174,height-77,2))
+    gui.set_position(self.xp_fill,gui_vector(width-330,height-77,3))
+    gui.set_position(self.hp_fill,gui_vector(width-330,height-60,3))
     gui.set_position(self.cooldowns,gui_vector(12,height-92,2))
     gui.set_position(self.stats, gui_vector(width - 12, height - 16, 2))
     gui.set_position(self.economy, gui_vector(width - 12, height - 36, 2))
@@ -135,7 +138,7 @@ local function place_nodes(self)
     if self.map_bg then
         gui.set_position(self.map_bg,gui_vector(width-86,110,0))
         gui.set_position(self.map_hero,gui_vector(width-86,110,0))
-        gui.set_position(self.nav_label,gui_vector(width-86,195,0))
+        gui.set_position(self.nav_label,gui_vector(width-14,197,0))
         put_button(self,"landmark",width/2,45,220,38)
     end
     if self.pause_bg then
@@ -155,6 +158,10 @@ local function set_pause(self,value)
     GameState.set_paused(value or self.panel_open)
     gui.set_enabled(self.pause_bg,value)
     gui.set_enabled(self.pause_title,value)
+    if self.map_bg then
+        gui.set_enabled(self.map_bg,not value);gui.set_enabled(self.map_hero,not value);gui.set_enabled(self.nav_label,not value)
+        if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
+    end
     gui.set_enabled(self.base,not value)
     gui.set_enabled(self.knob,not value)
     for _,key in ipairs({"resume","settings","save","quit"}) do
@@ -244,8 +251,12 @@ function init(self)
     self.skill_row_keys = {}
     self.tutorial = label(0,0,"Джойстик — движение\nАтака автоматическая\nСумка — экипировка",2,vmath.vector4(0.85,0.9,0.85,1))
     gui.set_pivot(self.tutorial,gui.PIVOT_NW)
-    self.hp_back=box(0,0,160,6,2,vmath.vector4(0.16,0.12,0.15,1))
-    self.hp_fill=box(0,0,160,6,3,vmath.vector4(0.35,0.85,0.45,1))
+    self.status_bg=box(0,0,336,88,0,vmath.vector4(.035,.055,.075,.92))
+    self.xp_back=box(0,0,312,7,2,vmath.vector4(.12,.15,.24,1))
+    self.xp_fill=box(0,0,312,7,3,vmath.vector4(.35,.65,1,1))
+    gui.set_pivot(self.xp_fill,gui.PIVOT_W)
+    self.hp_back=box(0,0,312,10,2,vmath.vector4(0.16,0.12,0.15,1))
+    self.hp_fill=box(0,0,312,10,3,vmath.vector4(0.35,0.85,0.45,1))
     gui.set_pivot(self.hp_fill,gui.PIVOT_W)
     self.cooldowns=label(0,0,"",2,vmath.vector4(0.9,0.85,0.65,1))
     gui.set_pivot(self.cooldowns,gui.PIVOT_NW)
@@ -330,6 +341,7 @@ function init(self)
     self.map_bg=box(0,0,144,144,0,vmath.vector4(.04,.08,.07,.9))
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
+    gui.set_pivot(self.nav_label,gui.PIVOT_E)
     self.map_marks={}
     for i=1,18 do self.map_marks[i]=box(0,0,6,6,0,vmath.vector4(1,.4,.2,1));gui.set_enabled(self.map_marks[i],false) end
     button(self,"landmark","Исследовать",vmath.vector4(.25,.45,.3,1),220,38)
@@ -382,7 +394,8 @@ function on_message(self, message_id, message, sender)
     elseif message_id ~= hash("hud_update") then return end
     gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
-    gui.set_size(self.hp_fill,gui_vector(160*hp_ratio,6,0))
+    gui.set_size(self.hp_fill,gui_vector(312*hp_ratio,10,0))
+    gui.set_size(self.xp_fill,gui_vector(312*clamp(message.xp/math.max(1,message.next_xp),0,1),7,0))
     gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(0.95,0.28,0.24,1) or vmath.vector4(0.35,0.85,0.45,1))
     local cd=message.skill_cooldown or 0
     local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
