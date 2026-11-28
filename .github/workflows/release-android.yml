@@ -2,6 +2,7 @@ name: Релиз Android 0.1.0
 on:
   workflow_dispatch:
 permissions:
+  actions: read
   contents: write
 concurrency:
   group: android-release-0.1.0
@@ -23,28 +24,40 @@ jobs:
           sudo apt-get install -y lua5.4
           find core world main tests loot progression ui combat -type f \( -name '*.lua' -o -name '*.script' -o -name '*.gui_script' \) -print0 | xargs -0 -r -n1 luac5.4 -p
           lua5.4 tests/run.lua
-      - name: Подготовить постоянный ключ подписи
+      - name: Найти последний успешный backup постоянного ключа
+        id: signing
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -z "$KEYSTORE_B64" || -z "$KEYSTORE_PASSWORD" || -z "$KEY_ALIAS" ]]; then
-            echo "::error::Настройте постоянный ключ Android в GitHub Actions Secrets."
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow signing-key-vault.yml --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "$RUN_ID" ]]; then
+            echo "::error::Сначала запустите Android signing key vault с mode=bootstrap."
             exit 1
           fi
-          umask 077
-          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
-      - name: Собрать подписанный релиз
-        env:
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+      - name: Скачать приватный backup ключа
+        uses: actions/download-artifact@v4
+        with:
+          name: shattered-realms-signing-backup
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ steps.signing.outputs.run_id }}
+          path: ${{ runner.temp }}/signing
+      - name: Проверить keystore
         run: |
           set -euo pipefail
+          test -s "$RUNNER_TEMP/signing/shattered-realms-release.keystore"
+          KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
+          KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
+          keytool -list -keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+      - name: Собрать подписанный релиз
+        run: |
+          set -euo pipefail
+          KEY_ALIAS=$(cat "$RUNNER_TEMP/signing/key-alias.txt")
+          KEYSTORE_PASSWORD=$(cat "$RUNNER_TEMP/signing/keystore-password.txt")
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.1/bob.jar
-          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/release.keystore" --keystore-pass "$KEYSTORE_PASSWORD" --keystore-alias "$KEY_ALIAS" build bundle
+          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/shattered-realms-release.keystore" --keystore-pass "$KEYSTORE_PASSWORD" --keystore-alias "$KEY_ALIAS" build bundle
           mkdir -p dist
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
@@ -65,4 +78,4 @@ jobs:
           gh release create v0.1.0 dist/Shattered-Realms-0.1.0-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.0" --notes "Первый релиз Android ARM64. Автоматические тесты пройдены. Проверка на реальном устройстве выполняется после публикации." --latest
       - name: Удалить временный ключ
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.keystore"
+        run: rm -rf "$RUNNER_TEMP/signing"
