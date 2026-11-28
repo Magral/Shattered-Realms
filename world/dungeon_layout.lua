@@ -30,5 +30,21 @@ function L.cell(layout,x,y)
  local a,b=Iso.to_world(x,y,64,32)
  return layout.cells[math.floor(a+0.5)..":"..math.floor(b+0.5)]
 end
-function L.walkable(layout,x,y) return L.cell(layout,x,y)~=nil end
+function L.reveal_secret(layout,room_id)
+ local door=layout.doors and layout.doors[room_id]
+ if not door or not door.hidden then return false end
+ door.hidden=false
+ return true
+end
+function L.door_blocked(layout,x,y)
+ local a,b=Iso.to_world(x,y,64,32)
+ a,b=math.floor(a+0.5),math.floor(b+0.5)
+ for _,door in pairs(layout.doors or {}) do
+  if door.hidden and door.x==a and door.y==b then return true end
+ end
+ return false
+end
+function L.walkable(layout,x,y)
+ return L.cell(layout,x,y)~=nil and not L.door_blocked(layout,x,y)
+end
 return L
