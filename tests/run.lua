@@ -1264,3 +1264,21 @@ do
  assert(nx==x and ny==y)
  print(string.format("OK: 1681 chunks, %d cells, %d landmarks, 108000 movement steps",free+blocked,pois))
 end
+
+do
+ local R=require("world.respawn")
+ local cache={}
+ for i=1,10000 do
+  local key="chunk:"..i
+  local now=i*30
+  local ready=R.dead(now)
+  R.store(cache,key,ready,now+2)
+  assert(R.restore(cache,key,now+10)==ready)
+  assert(R.restore(cache,key,now+24)==ready)
+  assert(R.restore(cache,key,now+25)==0)
+  assert(cache[key]==nil)
+ end
+ R.store(cache,"a",25,0); R.prune(cache,24); assert(cache.a==25)
+ R.prune(cache,25); assert(next(cache)==nil)
+ print("OK: 10000 respawn unload/reload cycles")
+end
