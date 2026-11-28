@@ -115,11 +115,16 @@ local function place_nodes(self)
     local bw=(self.panel_w-36)/2
     put_button(self,"forge_mode",self.panel_x,body_top-14,math.min(280,self.panel_w-30),26)
     gui.set_position(self.workshop_preview,gui_vector(left+14,body_top-36,5))
-    gui.set_position(self.material_preview,gui_vector(left+14,body_top-36,5))
-    for _,keys in ipairs({{"forge_upgrade","forge_salvage","forge_reforge","forge_awaken"},{"forge_cycle","forge_insert","forge_craft","forge_extract"},{"forge_prev","forge_next"}}) do
+    gui.set_position(self.material_preview,gui_vector(left+14,body_top-99,5))
+    local iw=(self.panel_w-30)/6
+    for i,entry in ipairs(self.material_icons) do
+        local x=left+15+iw*((i-1)%6+.5);local y=body_top-48-math.floor((i-1)/6)*30
+        gui.set_position(entry.icon,gui_vector(x-14,y,5));gui.set_position(entry.count,gui_vector(x+9,y,5))
+    end
+    for _,keys in ipairs({{"forge_upgrade","forge_salvage","forge_reforge","forge_awaken"},{"forge_cycle","forge_insert","forge_craft","forge_extract","forge_socket"},{"forge_prev","forge_next"}}) do
         local is_nav=keys[1]=="forge_prev"
         for i,key in ipairs(keys) do
-            put_button(self,key,left+12+bw*.5+(i-1)%2*(bw+12),bottom+(is_nav and 62 or 126-math.floor((i-1)/2)*32),bw,28)
+            put_button(self,key,left+12+bw*.5+(i-1)%2*(bw+12),bottom+(is_nav and 62 or (keys[1]=="forge_cycle" and 154 or 126)-math.floor((i-1)/2)*32),bw,28)
         end
     end
     put_button(self,"forge_filter",self.panel_x,bottom+28,math.min(280,self.panel_w-30),26)
@@ -312,10 +317,15 @@ function init(self)
     self.workshop_preview = label(0, 0, "Выбери предмет в сумке.", 5, vmath.vector4(0.91, 0.88, 0.78, 1))
     gui.set_pivot(self.workshop_preview, gui.PIVOT_NW)
     self.material_preview=label(0,0,"Материалы",5,vmath.vector4(.91,.88,.78,1));gui.set_pivot(self.material_preview,gui.PIVOT_NW)
+    self.material_icons={}
+    for _,id in ipairs(require("loot.materials").ids) do
+        local n=box(0,0,24,24,5,vmath.vector4(1,1,1,1));gui.set_texture(n,"controls");gui.play_flipbook(n,hash("mat_"..id))
+        self.material_icons[#self.material_icons+1]={icon=n,count=label(0,0,"0",5,vmath.vector4(.95,.95,.95,1))}
+    end
     button(self, "forge_upgrade", "Улучшить", vmath.vector4(0.34, 0.27, 0.12, 1), 190, 34)
     button(self, "forge_salvage", "Разобрать", vmath.vector4(0.34, 0.16, 0.14, 1), 190, 34)
     button(self, "forge_reforge", "Перековать", vmath.vector4(0.24, 0.18, 0.36, 1), 190, 34)
-    for _,entry in ipairs({{"forge_awaken","Эволюция"},{"forge_cycle","Выбрать вставку"},{"forge_insert","Вставить"},{"forge_filter","Фильтр: все"},{"forge_craft","Создать"},{"forge_extract","Извлечь последнюю"},{"forge_mode","Материалы / рецепты"},{"forge_prev","Предыдущий"},{"forge_next","Следующий"}}) do
+    for _,entry in ipairs({{"forge_awaken","Эволюция"},{"forge_cycle","Выбрать вставку"},{"forge_insert","Вставить"},{"forge_filter","Фильтр: все"},{"forge_craft","Создать"},{"forge_extract","Извлечь"},{"forge_socket","Выбрать сокет"},{"forge_mode","Материалы / рецепты"},{"forge_prev","Предыдущий"},{"forge_next","Следующий"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.24,.22,.36,1),190,30)
     end
     self.skill_detail = label(0, 0, "", 5, vmath.vector4(0.88, 0.90, 0.96, 1))
@@ -348,7 +358,8 @@ function init(self)
     self.hero_nodes = {self.hero_info}
     self.forge_nodes={self.forge_mode_bg,self.forge_mode_text,self.forge_prev_bg,self.forge_prev_text,self.forge_next_bg,self.forge_next_text,self.forge_filter_bg,self.forge_filter_text}
     self.forge_basic_nodes={self.workshop_preview,self.forge_upgrade_bg,self.forge_upgrade_text,self.forge_salvage_bg,self.forge_salvage_text,self.forge_reforge_bg,self.forge_reforge_text,self.forge_awaken_bg,self.forge_awaken_text}
-    self.forge_material_nodes={self.material_preview,self.forge_cycle_bg,self.forge_cycle_text,self.forge_insert_bg,self.forge_insert_text,self.forge_craft_bg,self.forge_craft_text,self.forge_extract_bg,self.forge_extract_text}
+    self.forge_material_nodes={self.material_preview,self.forge_cycle_bg,self.forge_cycle_text,self.forge_insert_bg,self.forge_insert_text,self.forge_craft_bg,self.forge_craft_text,self.forge_extract_bg,self.forge_extract_text,self.forge_socket_bg,self.forge_socket_text}
+    for _,entry in ipairs(self.material_icons) do self.forge_material_nodes[#self.forge_material_nodes+1]=entry.icon;self.forge_material_nodes[#self.forge_material_nodes+1]=entry.count end
     self.expedition_nodes={self.expedition_info,self.exp_seed_bg,self.exp_seed_text,self.exp_depth_bg,self.exp_depth_text,self.exp_curse_bg,self.exp_curse_text,self.exp_start_bg,self.exp_start_text}
     self.panel_nodes = {self.panel,self.title,self.close_bg,self.close_text,self.exit_bg,self.exit_text}
     for _, group in ipairs({self.tab_nodes,self.bag_nodes,self.skill_nodes,self.hero_nodes,self.forge_nodes,self.forge_basic_nodes,self.forge_material_nodes,self.expedition_nodes}) do
@@ -460,6 +471,8 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.workshop_preview, message.workshop_preview or "Выбери предмет в сумке.")
     gui.set_text(self.forge_filter_text,message.loot_filter_label or "Все предметы")
     gui.set_text(self.material_preview,message.material_preview or "Материалы")
+    local counts={};for value in string.gmatch(message.material_counts or "","%d+") do counts[#counts+1]=value end
+    for i,entry in ipairs(self.material_icons) do gui.set_text(entry.count,counts[i] or "0") end
     gui.set_text(self.hero_info, message.hero_text or "Характеристики героя")
     refresh_skills(self)
 end
@@ -536,7 +549,7 @@ function on_input(self, action_id, action)
                 if pick(self.forge_upgrade_bg, action.x, action.y) then msg.post("/player#player","item_upgrade",{}); return true end
                 if pick(self.forge_salvage_bg, action.x, action.y) then msg.post("/player#player","item_salvage",{}); return true end
                 if pick(self.forge_reforge_bg, action.x, action.y) then msg.post("/player#player","item_reforge",{}); return true end
-                for _,entry in ipairs({{"forge_awaken","enchant_awaken"},{"forge_cycle","enchant_cycle"},{"forge_insert","enchant_insert"},{"forge_filter","loot_filter_cycle"},{"forge_craft","material_craft"},{"forge_extract","enchant_extract"}}) do
+                for _,entry in ipairs({{"forge_awaken","enchant_awaken"},{"forge_cycle","enchant_cycle"},{"forge_insert","enchant_insert"},{"forge_filter","loot_filter_cycle"},{"forge_craft","material_craft"},{"forge_extract","enchant_extract"},{"forge_socket","socket_cycle"}}) do
                     if pick(self[entry[1].."_bg"],action.x,action.y) then msg.post("/player#player",entry[2],{});return true end
                 end
             elseif self.page=="expedition" then

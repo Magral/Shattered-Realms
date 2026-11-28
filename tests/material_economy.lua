@@ -22,7 +22,7 @@ for _,biome in ipairs({"forest","grove","moor","dungeon"}) do
  assert(drops>5500 and drops<6500 and gems>600 and gems<900 and runes>180 and runes<350 and cores>400 and cores<650)
  print(string.format("MATERIAL DROP %s: %d/10000, gems %d, runes %d, cores %d; elites %d/10000",biome,drops,gems,runes,cores,elites))
 end
-for _,id in ipairs(M.ids) do assert(counts[id],id) end
+for i=1,10 do assert(counts[M.ids[i]],M.ids[i]) end -- две продвинутые руны только из рецептов
 for i=1,3000 do
  local stock={wood=3,ore=2,spore=2,core=8}
  local gold,essence=1200,120

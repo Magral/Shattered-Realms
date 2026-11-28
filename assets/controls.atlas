@@ -23,3 +23,39 @@ animations {
   playback: PLAYBACK_NONE
   fps: 1
 }
+
+images { image: "/assets/mat_wood.png" }
+animations { id: "mat_wood" images { image: "/assets/mat_wood.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_ore.png" }
+animations { id: "mat_ore" images { image: "/assets/mat_ore.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_spore.png" }
+animations { id: "mat_spore" images { image: "/assets/mat_spore.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_core.png" }
+animations { id: "mat_core" images { image: "/assets/mat_core.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_ruby.png" }
+animations { id: "mat_ruby" images { image: "/assets/mat_ruby.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_sapphire.png" }
+animations { id: "mat_sapphire" images { image: "/assets/mat_sapphire.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_emerald.png" }
+animations { id: "mat_emerald" images { image: "/assets/mat_emerald.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_flame.png" }
+animations { id: "mat_rune_flame" images { image: "/assets/mat_rune_flame.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_stone.png" }
+animations { id: "mat_rune_stone" images { image: "/assets/mat_rune_stone.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_wind.png" }
+animations { id: "mat_rune_wind" images { image: "/assets/mat_rune_wind.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_echo.png" }
+animations { id: "mat_rune_echo" images { image: "/assets/mat_rune_echo.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/mat_rune_aegis.png" }
+animations { id: "mat_rune_aegis" images { image: "/assets/mat_rune_aegis.png" } playback: PLAYBACK_NONE fps: 1 }

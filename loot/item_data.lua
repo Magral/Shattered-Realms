@@ -29,10 +29,18 @@ local Data = {
     unique_effects = {
         { id = "forest_echo", name = "Эхо чащи", min_rarity = "epic", weight = 45 },
         { id = "spore_heart", name = "Сердце спор", min_rarity = "legendary", weight = 35 },
-        { id = "starfall", name = "Звездопад", min_rarity = "mythic", weight = 20 },
+        { id = "starfall", name = "Звездопад", min_rarity = "mythic", weight = 20, power = .16 },
         { id = "ember_soul", name = "Пылающая душа", min_rarity = "legendary", weight = 25 },
         { id = "void_tether", name = "Узы пустоты", min_rarity = "legendary", weight = 20 },
-        { id = "ancient_bark", name = "Древняя кора", min_rarity = "legendary", weight = 20 }
+        { id = "ancient_bark", name = "Древняя кора", min_rarity = "legendary", weight = 20 },
+        { id = "phoenix", name = "Возрождение феникса", min_rarity = "mythic", weight = 10, power = .10 },
+        { id = "living_ward", name = "Живой барьер", min_rarity = "legendary", weight = 18, power = .14 },
+        { id = "time_fracture", name = "Разлом времени", min_rarity = "legendary", weight = 18, power = .10 },
+        { id = "devour", name = "Пожиратель", min_rarity = "legendary", weight = 16, power = .08 },
+        { id = "rift_sight", name = "Взор разлома", min_rarity = "legendary", weight = 16, power = .10 },
+        { id = "blood_oath", name = "Клятва крови", min_rarity = "mythic", weight = 14 },
+        { id = "aegis_memory", name = "Память эгиды", min_rarity = "legendary", weight = 18 },
+        { id = "tempest", name = "Сердце бури", min_rarity = "mythic", weight = 14 }
     },
     affixes = {
         { id = "focus", name = "Сосредоточения", stat = "attack", min = 1, max = 3 },

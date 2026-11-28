@@ -9,7 +9,9 @@ M.catalog={
  {id="emerald",name="Изумруд",kind="gem",stat="max_hp",value=10,gold=45,essence=4},
  {id="rune_flame",name="Руна пламени",kind="rune",stat="attack",value=4,gold=65,essence=6},
  {id="rune_stone",name="Руна камня",kind="rune",stat="defense",value=4,gold=65,essence=6},
- {id="rune_wind",name="Руна ветра",kind="rune",stat="haste",value=4,gold=65,essence=6}
+ {id="rune_wind",name="Руна ветра",kind="rune",stat="haste",value=4,gold=65,essence=6},
+ {id="rune_echo",name="Руна эха",kind="rune",stat="attack",value=5,extra_stat="haste",extra_value=3,rare=true,gold=999,essence=999},
+ {id="rune_aegis",name="Руна эгиды",kind="rune",stat="defense",value=5,extra_stat="max_hp",extra_value=8,rare=true,gold=999,essence=999}
 }
 local by_id={}
 for _,e in ipairs(M.catalog) do by_id[e.id]=e end
@@ -19,7 +21,7 @@ function M.sockets(item)
  if not item or type(item.sockets)~="table" then return out end
  for i=1,M.capacity(item) do
   local id=item.sockets[i]
-  if type(id)=="string" and by_id[id] then out[#out+1]=id end
+  if type(id)=="string" and by_id[id] and (not by_id[id].rare or item.rarity=="legendary" or item.rarity=="mythic") then out[#out+1]=id end
  end
  return out
 end
@@ -38,7 +40,7 @@ local function copy(item)
 end
 function M.insert(item,id,gold,essence)
  local e=by_id[id]
- if not item or not e then return item,gold,essence,false,"Нет предмета или вставки" end
+ if not item or not e or e.rare then return item,gold,essence,false,"Нет предмета или вставки" end
  local slots=M.sockets(item)
  if #slots>=M.capacity(item) then return item,gold,essence,false,"Нет свободного сокета" end
  if gold<e.gold or essence<e.essence then return item,gold,essence,false,"Недостаточно ресурсов" end
@@ -56,6 +58,7 @@ end
 -- Новая экономика: вставка расходует предмет из отдельного запаса.
 function M.insert_owned(item,id,stock,gold,essence)
  if not item or not by_id[id] then return item,stock,gold,essence,false,"Нет предмета или вставки" end
+ if by_id[id].rare and item.rarity~="legendary" and item.rarity~="mythic" then return item,stock,gold,essence,false,"Нужен легендарный+ предмет" end
  if #M.sockets(item)>=M.capacity(item) then return item,stock,gold,essence,false,"Нет свободного сокета" end
  if gold<10 then return item,stock,gold,essence,false,"Нужно 10 золота" end
  local out,ok=Materials.spend(stock,{[id]=1})
@@ -63,13 +66,15 @@ function M.insert_owned(item,id,stock,gold,essence)
  local next_item=copy(item);next_item.sockets[#next_item.sockets+1]=id
  return next_item,out,gold-10,essence,true,"Вставлено: "..by_id[id].name
 end
-function M.extract(item,stock,gold,essence)
+function M.extract(item,stock,gold,essence,index)
  local slots=M.sockets(item)
- local id=slots[#slots]
+ index=index or #slots
+ if type(index)~="number" or index%1~=0 or index<1 or index>#slots then return item,stock,gold,essence,false,"Пустой сокет" end
+ local id=slots[index]
  if not id then return item,stock,gold,essence,false,"Нет вставок" end
  if Materials.count(stock,id)>=Materials.CAP then return item,stock,gold,essence,false,"Запас заполнен" end
  if gold<15 or essence<1 then return item,stock,gold,essence,false,"Нужно 15 зол. / 1 эсс." end
- local next_item=copy(item);table.remove(next_item.sockets)
+ local next_item=copy(item);table.remove(next_item.sockets,index)
  return next_item,Materials.add(stock,id,1),gold-15,essence-1,true,"Извлечено: "..by_id[id].name
 end
 local stages={
@@ -96,7 +101,7 @@ end
 function M.bonuses(item)
  local out={attack=0,defense=0,max_hp=0,haste=0}
  if not item then return out end
- for _,id in ipairs(M.sockets(item)) do local e=by_id[id];out[e.stat]=out[e.stat]+e.value end
+ for _,id in ipairs(M.sockets(item)) do local e=by_id[id];out[e.stat]=out[e.stat]+e.value;if e.extra_stat then out[e.extra_stat]=out[e.extra_stat]+e.extra_value end end
  local stage=M.stage(item)
  if stage>0 then
   if item.slot=="weapon" then out.attack=out.attack+5+(stage-1)*3
