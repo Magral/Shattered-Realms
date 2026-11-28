@@ -25,11 +25,11 @@ local function put_button(self, key, x, y, w, h)
 end
 local function show_page(self, page)
     self.page = page
-    for _, n in ipairs(self.bag_nodes) do gui.set_enabled(n, page == "bag") end
-    for _, n in ipairs(self.skill_nodes) do gui.set_enabled(n, page == "skills") end
-    for _, n in ipairs(self.hero_nodes) do gui.set_enabled(n, page == "hero") end
-    for _, n in ipairs(self.forge_nodes) do gui.set_enabled(n, page == "forge") end
-    for _, n in ipairs(self.expedition_nodes) do gui.set_enabled(n, page == "expedition") end
+    for _, n in ipairs(self.bag_nodes) do gui.set_enabled(n, self.panel_open and page == "bag") end
+    for _, n in ipairs(self.skill_nodes) do gui.set_enabled(n, self.panel_open and page == "skills") end
+    for _, n in ipairs(self.hero_nodes) do gui.set_enabled(n, self.panel_open and page == "hero") end
+    for _, n in ipairs(self.forge_nodes) do gui.set_enabled(n, self.panel_open and page == "forge") end
+    for _, n in ipairs(self.expedition_nodes) do gui.set_enabled(n, self.panel_open and page == "expedition") end
     for _, n in ipairs(self.tab_nodes) do gui.set_enabled(n, self.panel_open) end
     gui.set_enabled(self.panel, self.panel_open)
     gui.set_enabled(self.title, self.panel_open)
@@ -56,6 +56,7 @@ local function place_nodes(self)
     gui.set_size(self.base, vmath.vector3(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, vmath.vector3(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.stick_active then gui.set_position(self.knob, self.center) end
+    gui.set_position(self.tutorial, vmath.vector3(12, height-16, 2))
     gui.set_position(self.stats, vmath.vector3(width - 12, height - 16, 2))
     gui.set_position(self.economy, vmath.vector3(width - 12, height - 36, 2))
     gui.set_position(self.target, vmath.vector3(width - 12, height - 56, 2))
@@ -190,6 +191,8 @@ function init(self)
     self.selected_skill = "arcane_focus"
     self.skill_ids = {"arcane_focus", "quick_cast", "ward", "mana_surge", "frost_nova", "starfire", "ember_lance", "void_orb", "relic_bond", "arcane_path", "survival_path", "relic_path", "summoner_path", "arcane_mastery", "survival_instinct", "relic_resonance", "familiar_pack"}
     self.skill_row_keys = {}
+    self.tutorial = label(0,0,"Джойстик — движение\nАтака автоматическая\nСумка — экипировка",2,vmath.vector4(0.85,0.9,0.85,1))
+    gui.set_pivot(self.tutorial,gui.PIVOT_NW)
     self.stats = label(0, 0, "HP 100/100 · Ур.1", 2, vmath.vector4(0.92, 0.97, 0.88, 1))
     gui.set_pivot(self.stats, gui.PIVOT_E)
     self.economy = label(0, 0, "Опыт 0/30 · Монеты 0 · Эссенция 0", 2, vmath.vector4(0.88, 0.91, 0.84, 1))
@@ -275,6 +278,7 @@ function update(self, dt)
 end
 function on_message(self, message_id, message, sender)
     if message_id ~= hash("hud_update") then return end
+    gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
     gui.set_text(self.stats, string.format("HP %d/%d · Ур.%d", message.hp, message.max_hp, message.level))
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
