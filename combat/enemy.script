@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- ИИ лесного противника, здоровье, атаки и награда за победу.
 local Data = require("combat.enemy_data")
 local AI = require("combat.enemy_ai")
@@ -132,6 +133,7 @@ function on_message(self, message_id, message, sender)
 end
 
 function update(self, dt)
+    if GameState.paused then return end
     if not self.configured then return end
     self.attack_timer = self.attack_timer - dt
     self.dash_timer = self.dash_timer - dt
