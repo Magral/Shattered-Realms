@@ -1,3 +1,4 @@
+# Keep this workflow limited to private signing-key backup operations.
 name: Android signing key vault
 on:
   push:
