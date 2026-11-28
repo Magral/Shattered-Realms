@@ -20,6 +20,8 @@ F.grades={
  {name="Элитный",multiplier=1.18,scale=1.08},
  {name="Вознесённый",multiplier=1.24,scale=1.16}
 }
+function F.roll_mutation(seed,depth) return Evolution.roll_mutation(seed,depth) end
+function F.valid_mutation(id) return id==nil or Evolution.mutations[id]~=nil end
 function F.valid_type(id) return F.types[id]~=nil end
 function F.next_type(id)
  for i,current in ipairs(F.order) do if current==id then return F.order[i%#F.order+1] end end
@@ -59,7 +61,7 @@ end
 function F.label(selected_type,spec)
  local s=F.stats(spec,1,selected_type)
  if not s then return "Фамильяр не пробуждён" end
- return s.name.." · "..s.grade..(s.evolution and " · "..s.evolution.name or "")
+ return s.name.." · "..s.grade..(s.evolution and " · "..s.evolution.name or "")..(s.mutation and " · "..s.mutation.name or "")
 end
 function F.defense_bonus(spec,selected_type)
  local s=F.stats(spec,1,selected_type)
