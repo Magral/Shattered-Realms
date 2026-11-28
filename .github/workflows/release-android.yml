@@ -1,9 +1,6 @@
 name: Релиз Android 0.1.0
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/release-android.yml']
 permissions:
   contents: write
 concurrency:
@@ -39,14 +36,15 @@ jobs:
           fi
           umask 077
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
-          printf '%s' "$KEYSTORE_PASSWORD" > "$RUNNER_TEMP/keystore-pass.txt"
+          keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
       - name: Собрать подписанный релиз
         env:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.1/bob.jar
-          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/release.keystore" --keystore-pass "$RUNNER_TEMP/keystore-pass.txt" --keystore-alias "$KEY_ALIAS" build bundle
+          java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/release.keystore" --keystore-pass "$KEYSTORE_PASSWORD" --keystore-alias "$KEY_ALIAS" build bundle
           mkdir -p dist
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
@@ -67,4 +65,4 @@ jobs:
           gh release create v0.1.0 dist/Shattered-Realms-0.1.0-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.0" --notes "Первый релиз Android ARM64. Автоматические тесты пройдены. Проверка на реальном устройстве выполняется после публикации." --latest
       - name: Удалить временный ключ
         if: always()
-        run: rm -f "$RUNNER_TEMP/release.keystore" "$RUNNER_TEMP/keystore-pass.txt"
+        run: rm -f "$RUNNER_TEMP/release.keystore"
