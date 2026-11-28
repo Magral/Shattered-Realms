@@ -1,7 +1,7 @@
 local Chunks=require("world.chunks")
 local Camps=require("world.camps")
 local M={}
-M.names={ruin="Древние руины",shrine="Святилище",grove="Особое дерево",portal="Вход в подземелье",cache="Лесной тайник",ancient_tree="Древнее дерево",spring="Целебный источник",lost_relic="Потерянная реликвия",camp="Вражеский лагерь",lair="Логово зверей"}
+M.names={ruin="Древние руины",shrine="Святилище",grove="Особое дерево",portal="Вход в подземелье",cache="Лесной тайник",ancient_tree="Древнее дерево",spring="Целебный источник",lost_relic="Потерянная реликвия",camp="Вражеский лагерь",lair="Логово зверей",world_boss="Мировой босс"}
 function M.points(seed,x,y)
  local cx,cy=Chunks.locate(x,y)
  local points={{id="portal",kind="portal",x=224,y=0}}

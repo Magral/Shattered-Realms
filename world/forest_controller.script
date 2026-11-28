@@ -26,7 +26,7 @@ local function spawn_enemy(self, data)
     local instance = factory.create("#enemy_factory", position, vmath.quat())
     if instance then
         msg.post(msg.url(nil, instance, "enemy"), "configure", {
-            kind = data.kind, seed = data.seed, biome=data.biome, site_id=data.site_id,site_index=data.site_index,site_cx=data.site_cx,site_cy=data.site_cy, room=data.room, elite=data.elite, boss=data.boss, depth=data.depth, hp_scale=data.hp_scale, damage_scale=data.damage_scale, preferred=data.preferred,
+            kind = data.kind, seed = data.seed, biome=data.biome, site_id=data.site_id,site_index=data.site_index,site_cx=data.site_cx,site_cy=data.site_cy, room=data.room, elite=data.elite, boss=data.boss, world_boss=data.world_boss, depth=data.depth, hp_scale=data.hp_scale, damage_scale=data.damage_scale, preferred=data.preferred,
             boss_curse_id=data.boss_curse and data.boss_curse.id or nil,
             boss_curse_hp_multiplier=data.boss_curse and data.boss_curse.hp_multiplier or 1,
             boss_curse_damage_multiplier=data.boss_curse and data.boss_curse.damage_multiplier or 1

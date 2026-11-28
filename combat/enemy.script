@@ -6,6 +6,9 @@ local Combat = require("combat.combat")
 local Rewards = require("combat.rewards")
 local Biomes=require("world.biomes")
 local Boss = require("combat.dungeon_boss")
+local Elite=require("combat.world_elite")
+local WorldBoss=require("combat.world_boss")
+local Chunks=require("world.chunks")
 local Adaptation=require("combat.boss_adaptation")
 
 local function spawn_effect(self, position, kind, critical)
@@ -45,7 +48,7 @@ local function defeat(self)
     if self.site_id then
         msg.post("/player#player","world_site_defeated",{site_id=self.site_id,index=self.site_index,cx=self.site_cx,cy=self.site_cy})
     elseif not self.room then
-    local reward = Rewards.roll(self.kind, self.seed, nil, self.biome)
+    local reward = Rewards.roll(self.kind, self.seed, nil, self.biome,self.world_elite)
     local item = reward.item
     local affixes = {}
     if item then
@@ -89,13 +92,18 @@ function on_message(self, message_id, message, sender)
         self.data.damage=self.data.damage*profile.damage
         self.data.speed=self.data.speed*profile.speed
         self.elite=message.elite==true
+        self.world_boss=message.world_boss==true
+        self.world_elite=self.elite and not self.room and Elite.roll(self.seed) or nil
         self.depth=message.depth or 1
         self.preferred=message.preferred
         self.boss_curse=message.boss_curse_id=="blood_oath" and {hp_multiplier=message.boss_curse_hp_multiplier or 1.12,damage_multiplier=message.boss_curse_damage_multiplier or 1.18} or nil
         self.boss=message.boss and Boss.new(self.depth,message.preferred) or nil
         self.data.damage=math.floor(self.data.damage*(message.damage_scale or 1))
         self.damage_scale=message.damage_scale or 1
-        if message.elite then
+        if self.world_elite then
+            Elite.apply(self.data,self.world_elite)
+            go.set_scale(1.35)
+        elseif message.elite then
             local e=Boss.elite(self.seed,self.depth)
             self.data.hp=math.floor(self.data.hp*e.hp_multiplier)
             self.data.damage=math.floor(self.data.damage*e.damage_multiplier)
@@ -117,11 +125,12 @@ function on_message(self, message_id, message, sender)
         self.weaken_timer, self.weaken_factor = 0, 1
         self.configured = true
         sprite.play_flipbook("#sprite", hash(self.boss and ({spore_ring="boss_crypt_warden",slam="boss_ash_colossus",void_burst="boss_void_oracle"})[self.preferred] or self.kind=="thorn_wolf" and "forest_wolf" or self.kind=="spore_shaman" and "forest_shaman" or self.kind))
-        if self.biome=="grove" or self.biome=="moor" then
+        if not self.boss and (self.biome=="grove" or self.biome=="moor") then
             local suffix=({forest_slime="slime",thorn_wolf="wolf",spore_shaman="shaman"})[self.kind]
             if suffix then sprite.play_flipbook("#sprite",hash(self.biome.."_"..suffix)) end
         end
-        if self.site_id and self.elite then go.set("#sprite","tint",vmath.vector4(1,.78,.55,1)) end
+        if self.world_elite then local c=self.world_elite.tint;go.set("#sprite","tint",vmath.vector4(c[1],c[2],c[3],1)) end
+        if self.world_boss then go.set_scale(1.65) end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -139,7 +148,7 @@ function on_message(self, message_id, message, sender)
             dead=Boss.damage(self.boss,message.amount or 0,message.damage_type)
             hp=self.boss.hp
         else
-            hp,dealt,dead=Combat.apply_damage(self.hp,message.amount or 0)
+            hp,dealt,dead=Combat.apply_damage(self.hp,Elite.incoming(self.world_elite,message.amount))
         end
         self.hp = hp
         if dead then defeat(self) else spawn_effect(self,go.get_position(),message.damage_type,message.critical) end
@@ -168,7 +177,7 @@ function update(self, dt)
                 hp=self.boss.hp
             else
                 local dealt
-                hp,dealt,dead=Combat.apply_damage(self.hp,self.burn_damage)
+                hp,dealt,dead=Combat.apply_damage(self.hp,Elite.incoming(self.world_elite,self.burn_damage))
             end
             self.hp = hp
             self.burn_tick = 1
@@ -194,11 +203,15 @@ function update(self, dt)
                 self.pending=nil
                 go.set("#sprite","tint",vmath.vector4(1,1,1,1))
             end
+        elseif self.world_boss and distance>145 and distance<350 then
+            local step=math.min(distance-145,52*dt)
+            position.x,position.y=Chunks.move(73421,position.x,position.y,dx/distance*step,dy/distance*step)
+            position.z=-0.72+position.y*.001;go.set_position(position)
         elseif distance<250 and self.attack_timer<=0 then
             self.pending=Boss.attack(self.boss,self.depth)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
-            self.aim=self.pending.kind=="void_burst" and hero or position
+            self.aim=(self.pending.kind=="void_burst" or (self.world_boss and self.pending.kind=="arcane_pulse")) and hero or position
             go.set("#sprite","tint",vmath.vector4(1,0.35,0.35,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
@@ -241,6 +254,7 @@ function update(self, dt)
         msg.post("/player#player", "enemy_position", {
             x = position.x, y = position.y, hp = self.hp,
             max_hp = self.max_hp, kind = self.kind,boss=self.boss~=nil,
+            title=self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
             adaptation=self.boss and (function() local p=Adaptation.profile(self.boss.adaptation);return p and (p.name.." "..math.floor(p.resistance*100).."%") or "" end)() or ""
         })
         self.report_timer = 0.14
