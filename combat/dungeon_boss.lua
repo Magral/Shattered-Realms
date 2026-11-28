@@ -48,7 +48,7 @@ function B.hit(kind,dx,dy)
     local d=dx*dx+dy*dy
     if kind=="slam" then return d<85^2 end
     if kind=="spore_ring" then return d>55^2 and d<145^2 end
-    if kind=="ember_wave" then return math.abs(dy)<42 and dx<0 end
+    if kind=="ember_wave" then return math.abs(dy)<42 and math.abs(dx)<180 end
     if kind=="frost_nova" then return d<110^2 end
     if kind=="quake" then return d<95^2 end
     if kind=="arcane_pulse" then return d<120^2 end
