@@ -55,10 +55,10 @@ end
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open,"close button must close the menu")
 -- Android Back closes the menu first and is passed to the OS when no menu is open.
-self.panel_open=true; show_page(self,self.page)
+self.panel_open=true
 assert(on_input(self,"back",{pressed=true})==true and not self.panel_open,"Back must close the open menu")
 assert(on_input(self,"back",{pressed=true})==false,"Back outside menu must fall through to Android")
-self.panel_open=true; show_page(self,self.page)
+self.panel_open=true
 on_input(self,"touch",{pressed=true,x=self.exit_bg.x,y=self.exit_bg.y})
 assert(exit_called,"explicit exit button must call sys.exit(0)")
 local cx,cy=self.center.x,self.center.y
