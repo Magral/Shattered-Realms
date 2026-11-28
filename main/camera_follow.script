@@ -1,14 +1,10 @@
--- Камера с экспоненциальным сглаживанием и фиксированной глубиной.
-local Smoothing = require("world.camera_smoothing")
-local FOLLOW_SPEED = 6.8
-
+-- Камера следует непосредственно за героем, включая переходы между зонами.
 function init(self)
-    self.current = go.get_position()
+    self.current=go.get_position()
+    msg.post("#camera","acquire_camera_focus")
 end
-
-function update(self, dt)
-    local target = go.get_position("/player")
-    self.current.x, self.current.y = Smoothing.step(
-        self.current.x, self.current.y, target.x, target.y, dt, FOLLOW_SPEED)
+function update(self,dt)
+    local target=go.get_position("/player")
+    self.current.x,self.current.y=target.x,target.y
     go.set_position(self.current)
 end
