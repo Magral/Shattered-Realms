@@ -66,8 +66,8 @@ end
 
 local function restore_progress(self)
     local stored = sys.load(sys.get_save_file("shattered_realms", SAVE_KEY))
-    if not next(stored) then stored = sys.load(SAVE_KEY) end
     local state = SaveData.unpack(stored)
+    if not state then state = SaveData.unpack(sys.load(SAVE_KEY)) end
     if not state then return end
     self.level, self.xp, self.gold, self.essence = state.level, state.xp, state.gold, state.essence
     self.inventory, self.equipment = state.inventory, state.equipment
