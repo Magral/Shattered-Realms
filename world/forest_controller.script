@@ -125,13 +125,18 @@ function on_message(self,id,message)
         if self.layout.doors[message.room] then self.layout.doors[message.room].hidden=false end
         if door and go.exists(door) then sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
     elseif id==hash("dungeon_open_doors") then
-        for _,door in pairs(self.doors) do sprite.play_flipbook(msg.url(nil,door,"sprite"),hash("dungeon_door_open")) end
+        for room,door in pairs(self.doors) do
+            local data=self.layout and self.layout.doors[room]
+            if go.exists(door) then sprite.play_flipbook(msg.url(nil,door,"sprite"),hash(data and data.hidden and "dungeon_door_closed" or "dungeon_door_open")) end
+        end
     elseif id==hash("dungeon_reset") then
         for _,instance in pairs(self.active_rooms) do if go.exists(instance) then go.delete(instance) end end
         self.active_rooms={}
-        for room,door in pairs(self.doors) do
-            local data=self.layout.doors[room]
-            sprite.play_flipbook(msg.url(nil,door,"sprite"),hash(data and data.hidden and "dungeon_door_closed" or "dungeon_door_open"))
-        end
+        for _,instance in ipairs(self.dungeon_props or {}) do if go.exists(instance) then go.delete(instance) end end
+        self.dungeon_props={}
+        self.doors={}
+        self.altar_props={}
+        self.layout=nil
+        self.graph=nil
     end
 end
