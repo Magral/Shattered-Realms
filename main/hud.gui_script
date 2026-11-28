@@ -66,7 +66,7 @@ local function place_nodes(self)
     gui.set_position(self.altar_cursed_bg,vmath.vector3(width*.5+78,height*.18,4))
     gui.set_position(self.altar_cursed_text,vmath.vector3(width*.5+78,height*.18,5))
     put_button(self,"secret",width*.5,height*.28,240,38)
-    put_button(self,"familiar_cycle",width-100,height-132,180,32)
+    put_button(self,"familiar_cycle",width-110,height-132,200,32)
     self.panel_w, self.panel_h = layout.panel_w, layout.panel_h
     self.panel_x, self.panel_y = layout.panel_x, layout.panel_y
     gui.set_position(self.panel, vmath.vector3(self.panel_x, self.panel_y, 2))
@@ -283,7 +283,7 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.secret_text,message.secret_hint and ("Тайник: "..message.secret_hint) or "Исследовать тайник")
     gui.set_enabled(self.familiar_cycle_bg,message.familiar_unlocked==true)
     gui.set_enabled(self.familiar_cycle_text,message.familiar_unlocked==true)
-    gui.set_text(self.familiar_cycle_text,message.familiar_label and ("Дух: "..message.familiar_label.." >") or "Фамильяр")
+    gui.set_text(self.familiar_cycle_text,message.familiar_label and ("Дух: "..message.familiar_label..(message.familiar_ability and message.familiar_ability~="" and " · "..message.familiar_ability or "").." >") or "Фамильяр")
     self.skill_points, self.active_skill = message.skill_points or 0, message.active_skill or "mana_surge"
     self.expedition_seed=message.expedition_seed or self.expedition_seed
     self.expedition_depth=message.expedition_depth or self.expedition_depth
