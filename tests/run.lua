@@ -882,3 +882,65 @@ do
  assert(Session.claim({},1234,9,4,"relic",{{}},1)==nil)
  print("OK: обнаружение секретов, каталог реликвий и однократная выдача")
 end
+
+
+-- Интеграционные контракты новых систем: мутация и реликвии переживают сохранение v3.
+do
+ local Save=require("loot.save_data")
+ local Relics=require("loot.legendary_relics")
+ local Effects=require("loot.relic_effects")
+ local Equipment=require("loot.equipment")
+ local Familiar=require("progression.familiar")
+ local relic=Relics.generate(99173,14)
+ assert(Equipment.valid_slot(relic.slot) and relic.rarity=="legendary")
+ local packed=Save.pack({
+  level=9,hp=100,familiar_type="guardian",familiar_mutation="glacial",familiar_mutation_rolled=true,
+  inventory={relic},equipment={accessory=relic}
+ })
+ local loaded=Save.unpack(packed)
+ assert(loaded.familiar_mutation=="glacial" and loaded.familiar_mutation_rolled==true)
+ assert(loaded.inventory[1].unique_effects[1].power>0)
+ assert(math.abs(loaded.equipment.accessory.unique_effects[1].power-relic.unique_effects[1].power)<0.000001)
+ local active=Effects.stats(loaded.equipment)
+ if relic.unique_effect=="phoenix" then assert(Effects.phoenix(active)>0)
+ elseif relic.unique_effect=="living_ward" then assert(Effects.shield(active,100)>0)
+ elseif relic.unique_effect=="rift_sight" then assert(Effects.loot_multiplier(active)>1)
+ elseif relic.unique_effect=="time_fracture" then assert(active.time_fracture>0)
+ elseif relic.unique_effect=="devour" then assert(active.devour>0)
+ elseif relic.unique_effect=="starfall" then assert(active.starfall>0) end
+ local spec={summon_rank=3,summon_interval=3.2,summon_damage=0.25,familiar_mutation=loaded.familiar_mutation}
+ local familiar=Familiar.stats(spec,1,"guardian")
+ assert(familiar.mutation and familiar.mutation.id=="glacial" and familiar.damage_type=="ice" and familiar.mutation_slow>0)
+ print("OK: экипируемые реликвии, сохранение силы эффектов и мутаций фамильяра")
+end
+
+-- Скрытая дверь физически блокирует проход до правильной подсказки.
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ local Iso=require("world.isometric")
+ local graph=D.generate(778899,11)
+ local layout=L.build(graph)
+ local door=layout.doors[graph.secret]
+ assert(door and door.hidden)
+ local x,y=Iso.to_screen(door.x,door.y,64,32)
+ assert(L.door_blocked(layout,x,y) and not L.walkable(layout,x,y))
+ assert(D.discover_secret(graph,graph.rooms[graph.secret].discovery_hint))
+ assert(L.reveal_secret(layout,graph.secret))
+ assert(not L.door_blocked(layout,x,y) and L.walkable(layout,x,y))
+ assert(not L.reveal_secret(layout,graph.secret),"открытие одной двери не должно менять состояние повторно")
+ print("OK: секретная дверь блокирует клетку до подсказки и открывается однократно")
+end
+
+-- Все типы стихийного урона, используемые игроком и фамильярами, распознаются адаптацией.
+do
+ local A=require("combat.boss_adaptation")
+ for _,kind in ipairs({"arcane","fire","ice","physical"}) do
+  local state=A.new()
+  assert(A.observe(state,kind,160))
+  local profile=A.profile(state)
+  assert(profile and profile.resist==kind and profile.resistance>0 and profile.resistance<=0.30)
+  assert(A.damage(state,kind,100)<100)
+ end
+ print("OK: адаптация босса к арканическому, огненному, ледяному и физическому урону")
+end
