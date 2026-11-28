@@ -97,7 +97,7 @@ local function update_hud(self, target)
         near_altar=self.near_altar~=nil,
         near_secret=self.near_secret~=nil, secret_hint=self.near_secret and self.dungeon_graph.rooms[self.near_secret].discovery_hint or "",
         familiar_unlocked=Familiar.stats(Specializations.stats(self.specializations),Rituals.summon_multiplier(self.ritual_effect),self.familiar_type)~=nil,
-        familiar_label=Familiar.label(self.familiar_type,Specializations.stats(self.specializations)),
+        familiar_label=(function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;return Familiar.label(self.familiar_type,s) end)(),
         familiar_type=self.familiar_type,
         familiar_ability=(function() local s=Familiar.stats(setmetatable({familiar_mutation=self.familiar_mutation},{__index=Specializations.stats(self.specializations)}),Rituals.summon_multiplier(self.ritual_effect),self.familiar_type);return s and s.ability.name or "" end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
@@ -164,7 +164,9 @@ local function launch_attack(self, target, multiplier, visual)
     local synergy = Synergy.stats(self.equipment, self.skills)
     msg.post(msg.url(nil, projectile, "projectile"), "launch", {
         target = target.url, target_x = target.data.x, target_y = target.data.y,
-        damage = math.floor((BASE_ATTACK + stats.attack + synergy.attack) * skill_stats.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier * Rituals.attack_multiplier(self.ritual_effect) * (multiplier or 1)), speed = PROJECTILE_SPEED, visual = visual or "magic_bolt"
+        damage = math.floor((BASE_ATTACK + stats.attack + synergy.attack) * skill_stats.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier * Rituals.attack_multiplier(self.ritual_effect) * (multiplier or 1)),
+        speed = PROJECTILE_SPEED, visual = visual or "magic_bolt", damage_type="arcane", source="player",
+        crit_chance=self.relic_stats and self.relic_stats.time_fracture or 0,crit_multiplier=1.5
     })
 end
 
@@ -361,6 +363,13 @@ function update(self, dt)
         self.near_secret=nil
         for id,r in ipairs(self.dungeon_layout.rooms) do
             local x,y=Iso.to_screen(r.x,r.y,64,32)
+            if r.kind=="secret" and not (self.secret_revealed and self.secret_revealed[id]) then
+                local door=self.dungeon_layout.doors[id]
+                if door and door.hidden then
+                    local dx,dy=Iso.to_screen(door.x,door.y,64,32)
+                    if (self.position.x-2000-dx)^2+(self.position.y-dy)^2<62^2 then self.near_secret=id end
+                end
+            end
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
@@ -370,7 +379,7 @@ function update(self, dt)
                     local door=self.dungeon_layout.doors[id]
                     if door and door.hidden then
                         local dx,dy=Iso.to_screen(door.x,door.y,64,32)
-                        if (self.position.x-2000-dx)^2+(self.position.y-dy)^2<48^2 then self.near_secret=id end
+                        if (self.position.x-2000-dx)^2+(self.position.y-dy)^2<62^2 then self.near_secret=id end
                     end
                 end
                 if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
@@ -379,6 +388,8 @@ function update(self, dt)
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         Rituals.apply_reward(reward,self.ritual_effect)
+                        reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
+                        reward.essence=math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
                         Familiar.apply_reward(reward,Specializations.stats(self.specializations),self.familiar_type)
                         if r.kind=="boss" then
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
@@ -591,6 +602,7 @@ function on_message(self, message_id, message, sender)
         local items, equipment, _, ok = Inventory.equip(self.inventory, self.equipment, self.selected_index)
         if ok then
             self.inventory, self.equipment = items, equipment
+            self.relic_stats=RelicEffects.stats(self.equipment)
             self.selected_index = math.max(1, math.min(self.selected_index, #self.inventory))
             refresh_equipment(self, previous_max)
             save_progress(self)
@@ -645,10 +657,17 @@ function on_message(self, message_id, message, sender)
             local spec_stats = Specializations.stats(self.specializations)
             local skill = SkillTree.cast(self.skills, skill_id, math.floor((BASE_ATTACK + gear.attack + synergy.attack) * passive.damage_multiplier * spec_stats.damage_multiplier * synergy.damage_multiplier))
             if skill then
+                self.skill_cast_count=(self.skill_cast_count or 0)+1
                 local target = Combat.nearest_target(self.enemies, self.position.x, self.position.y, ATTACK_RANGE)
-                if target then msg.post(target.url, "take_damage", { amount = math.floor(skill.damage) })
+                if target then
+                    local damage_type=skill.effect=="burn" and "fire" or (skill.effect=="slow" and "ice" or "arcane")
+                    local damage=math.floor(skill.damage)
+                    if self.relic_stats and self.relic_stats.starfall>0 and self.skill_cast_count%4==0 then
+                        damage=math.floor(damage*(1+self.relic_stats.starfall))
+                    end
+                    msg.post(target.url, "take_damage", { amount = damage, damage_type=damage_type })
                     if skill.effect == "slow" then msg.post(target.url, "apply_slow", { duration = 3.0, factor = 0.55 }) end
-                    if skill.effect == "burn" then msg.post(target.url, "apply_burn", { duration = 4.0, damage = math.max(1, math.floor(skill.damage * 0.12)) }) end
+                    if skill.effect == "burn" then msg.post(target.url, "apply_burn", { duration = 4.0, damage = math.max(1, math.floor(skill.damage * 0.12)), damage_type="fire" }) end
                     if skill.effect == "weaken" then msg.post(target.url, "apply_weaken", { duration = 5.0, factor = 0.7 }) end
                     self.skill_cooldown = skill.cooldown end
             end
@@ -666,8 +685,8 @@ function on_message(self, message_id, message, sender)
         local updated, essence, ok = Crafting.reforge(item, math.floor(self.elapsed * 100000) + self.level, self.essence)
         if ok then self.inventory[self.selected_index] = updated; self.essence = essence; save_progress(self); update_hud(self, nil) end
     elseif message_id == hash("take_damage") and not self.dead and self.invulnerable <= 0 then
-        local amount=math.max(1,math.floor((message.amount or 0)*RelicEffects.incoming_multiplier(self.relic_stats)))
-        if self.relic_shield and self.relic_shield>0 then
+        local amount=math.max(0,math.floor((message.amount or 0)*RelicEffects.incoming_multiplier(self.relic_stats)))
+        if self.relic_shield and self.relic_shield>0 and amount>0 then
             local absorbed=math.min(self.relic_shield,amount); self.relic_shield=self.relic_shield-absorbed; amount=amount-absorbed
         end
         if self.familiar_shield and self.familiar_shield>0 and amount>0 then
@@ -685,7 +704,7 @@ function on_message(self, message_id, message, sender)
         else
             self.hp = math.max(0, self.hp - incoming)
         end
-        self.invulnerable = 0.42
+        self.invulnerable = (self.hp==1 and phoenix>0 and self.relic_phoenix_cooldown>0 and incoming>0) and 1.5 or 0.42
         if self.hp <= 0 then
             self.dead, self.respawn_timer = true, 2.0
             if self.familiar and go.exists(self.familiar) then go.delete(self.familiar) end
