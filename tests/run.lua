@@ -951,6 +951,8 @@ do
  local x,y=Iso.to_screen(door.x,door.y,64,32)
  assert(L.door_blocked(layout,x,y) and not L.walkable(layout,x,y))
  assert(D.discover_secret(graph,graph.rooms[graph.secret].discovery_hint))
+ local reentered=L.build(graph)
+ assert(not reentered.doors[graph.secret].hidden,"обнаруженная дверь должна сохранять открытое состояние при повторной сборке карты")
  assert(L.reveal_secret(layout,graph.secret))
  assert(not L.door_blocked(layout,x,y) and L.walkable(layout,x,y))
  assert(not L.reveal_secret(layout,graph.secret),"открытие одной двери не должно менять состояние повторно")
