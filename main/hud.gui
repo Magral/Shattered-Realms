@@ -1,9 +1,11 @@
 script: "/main/hud.gui_script"
 fonts {
   name: "default"
-  font: "/builtins/fonts/default.font"
+  font: "/assets/interface.font"
 }
 textures {
   name: "controls"
   texture: "/assets/controls.atlas"
 }
+
+max_nodes: 512
