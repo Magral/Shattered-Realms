@@ -338,7 +338,7 @@ function update(self, dt)
     if self.feedback_timer==0 and self.feedback_active then
         sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1)); self.feedback_active=false
     end
-    self.relic_shield_timer=(self.relic_shield_timer or 0)+dt
+    self.relic_shield_timer=self.relic_stats.living_ward>0 and ((self.relic_shield_timer or 0)+dt) or 0
     if self.relic_stats.living_ward>0 and self.relic_shield_timer>=18 then
         self.relic_shield=math.min(self.max_hp*0.25,(self.relic_shield or 0)+RelicEffects.shield(self.relic_stats,self.max_hp))
         self.relic_shield_timer=0
@@ -616,7 +616,6 @@ function on_message(self, message_id, message, sender)
                 self.ritual_effects=Rituals.advance_chain(self.ritual_effects,room and room.kind)
                 self.ritual_effect=Rituals.combine(self.ritual_effects)
                 self.boss_ritual_curse=Rituals.boss_curse(self.ritual_effects)
-                save_progress(self)
             end
             save_progress(self)
             msg.post("/forest#forest_controller","dungeon_open_doors")
@@ -809,6 +808,7 @@ function on_message(self, message_id, message, sender)
         self.invulnerable = phoenix_saved and 1.5 or 0.42
         if self.hp <= 0 then
             self.dead, self.respawn_timer = true, 2.0
+            self.familiar_shield,self.relic_shield=0,0
             if self.familiar and go.exists(self.familiar) then go.delete(self.familiar) end
             self.familiar=nil
             self.move_x, self.move_y = 0, 0
