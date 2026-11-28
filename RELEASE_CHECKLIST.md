@@ -24,3 +24,11 @@
 - [ ] Владелец создаёт постоянный keystore и добавляет ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS по ANDROID_SIGNING_SETUP.md.
 - [ ] Владелец вручную запускает Actions workflow «Релиз Android 0.1.0».
 - [ ] Подписанный APK и SHA256SUMS опубликованы в GitHub Release v0.1.0.
+
+## Постоянный ключ подписи через GitHub Actions
+- [x] Репозиторий проверен: private.
+- [x] Создан ручной workflow `Android signing key vault`: однократный bootstrap создаёт RSA-2048 keystore и пароль на runner; refresh повторно сохраняет тот же ключ.
+- [x] Backup artifact ограничен приватным репозиторием и сроком 90 дней; ежемесячный schedule продлевает его. Любой collaborator с доступом к Actions artifacts может извлечь ключ и пароль.
+- [x] Релизный workflow получает последний успешный vault artifact вместо несуществующих Actions Secrets.
+- [ ] Владелец запускает `Android signing key vault` с `mode=bootstrap` и подтверждает успешный artifact.
+- [ ] После bootstrap вручную запускается `Релиз Android 0.1.0`; проверить APK, подпись и GitHub Release.
