@@ -53,6 +53,7 @@ local function save_progress(self)
     local data = SaveData.pack({
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
         hp = self.hp, inventory = self.inventory, equipment = self.equipment,
+        relic_phoenix_cooldown=self.relic_phoenix_cooldown,
         skill_points = self.skill_points, skills = self.skills, active_skill = self.active_skill,
         specializations = self.specializations, dungeon_claims = self.dungeon_claims,
         secret_revealed = self.secret_revealed, altar_used = self.altar_used,
@@ -71,6 +72,7 @@ local function restore_progress(self)
     if not state then return end
     self.level, self.xp, self.gold, self.essence = state.level, state.xp, state.gold, state.essence
     self.inventory, self.equipment = state.inventory, state.equipment
+    self.relic_phoenix_cooldown=state.relic_phoenix_cooldown or 0
     self.skill_points, self.skills = state.skill_points or 0, state.skills or {}
     self.active_skill = state.active_skill or "mana_surge"
     self.specializations = state.specializations or {}
@@ -560,6 +562,7 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("move_input") then
         self.move_x, self.move_y = message.x or 0, message.y or 0
     elseif message_id == hash("dungeon_defeated") then
+        if self.dead or not self.in_dungeon or self.locked_room~=message.room then return end
         if message.elite and self.relic_stats and self.relic_stats.devour>0 then
             self.hp=math.min(self.max_hp,self.hp+math.max(1,math.floor(self.max_hp*self.relic_stats.devour)))
         end
@@ -595,11 +598,13 @@ function on_message(self, message_id, message, sender)
                     if enemy.url~=message.target and enemy.hp>0 then
                         local dx,dy=enemy.x-self.position.x,enemy.y-self.position.y
                         local d=dx*dx+dy*dy
-                        if d<best_distance then best,best_distance=enemy,d end
+                        if d<best_distance and d<=180^2 then best,best_distance=enemy,d end
                     end
                 end
-                if best then msg.post(best.url,"take_damage",{amount=math.max(1,math.floor((message.damage or 1)*summon.ability.power)),damage_type="arcane"}) end
-                self.familiar_ability_ready=self.elapsed+summon.ability.cooldown
+                if best then
+                    msg.post(best.url,"take_damage",{amount=math.max(1,math.floor((message.damage or 1)*summon.ability.power)),damage_type="arcane"})
+                    self.familiar_ability_ready=self.elapsed+summon.ability.cooldown
+                end
             end
         end
     elseif message_id == hash("player_critical") then
@@ -752,7 +757,7 @@ function on_message(self, message_id, message, sender)
         local defense = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).defense + SkillTree.stats(self.skills).defense + Specializations.stats(self.specializations).defense + Synergy.stats(self.equipment, self.skills).defense
         local familiar_spec=Specializations.stats(self.specializations); familiar_spec.familiar_mutation=self.familiar_mutation
         defense=defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(familiar_spec,self.familiar_type)
-        local incoming = math.max(0, amount - defense)
+        local incoming = amount>0 and math.max(1, amount - defense) or 0
         local phoenix=RelicEffects.phoenix(self.relic_stats)
         local phoenix_saved=false
         if self.hp-incoming<=0 and phoenix>0 and self.relic_phoenix_cooldown<=0 then
