@@ -342,7 +342,15 @@ function on_message(self, message_id, message, sender)
         gui.set_text(self.save_text,message.ok and "Сохранено" or "Ошибка сохранения")
         return
     end
-    if message_id ~= hash("hud_update") then return end
+    if message_id==hash("hud_part") then
+        self.hud_snapshot=self.hud_snapshot or {}
+        for k,v in pairs(message) do self.hud_snapshot[k]=v end
+        return
+    elseif message_id==hash("hud_commit") then
+        message=self.hud_snapshot or {}
+        self.hud_snapshot={}
+        if not message.hp then return end
+    elseif message_id ~= hash("hud_update") then return end
     gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
     gui.set_size(self.hp_fill,gui_vector(160*hp_ratio,6,0))
