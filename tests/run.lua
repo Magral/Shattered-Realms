@@ -1393,7 +1393,7 @@ do
  local counts={camp=0,lair=0}
  for cy=-30,30 do for cx=-30,30 do
   local p=C.landmark(73421,cx,cy)
-  if Camps.is_site(p) then
+  if Camps.is_site(p) and p.kind~="world_boss" then
    counts[p.kind]=counts[p.kind]+1
    local e=Camps.encounters(p)
    assert(#e==3 and e[3].elite and not e[1].elite)
@@ -1424,3 +1424,5 @@ do
  assert(counts.camp>0 and counts.lair>0)
  print(string.format("OK: 3721 chunks, %d camps / %d lairs, elite encounters and v3 one-time rewards",counts.camp,counts.lair))
 end
+
+dofile("tests/world_bosses.lua")

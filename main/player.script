@@ -223,12 +223,13 @@ local function update_hud(self, target)
         local p=Navigation.target(points,self.visited_landmarks,self.position.x,self.position.y,self.dungeon_claims)
         local gx,gy=IsoWorld.to_world(self.position.x,self.position.y,64,32)
         local biome=Biomes.get(Chunks.biome(73421,gx,gy)).name
-        local title=Navigation.names[p.kind]
+        local title=p.title or Navigation.names[p.kind]
         local near=Navigation.available(p,self.visited_landmarks,self.dungeon_claims) and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2
         if Camps.is_site(p) then
             local defeated=Camps.count(self.dungeon_claims,p)
-            title=title.." "..defeated.."/3"
-            near=near and defeated==3
+            local total=Camps.total(p)
+            title=title.." "..defeated.."/"..total
+            near=near and defeated==total
             if near and #self.inventory>=Inventory.CAPACITY then title=title.." · Сумка полна" end
         end
         msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
@@ -731,7 +732,7 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("enemy_position") then
         self.enemies[sender] = {
             x = message.x, y = message.y, hp = message.hp, max_hp = message.max_hp,
-            kind = message.kind, title = message.boss and "Хранитель" or ({
+            kind = message.kind, title = message.title or (message.boss and "Хранитель") or ({
                 forest_slime = "Лесной слизень", thorn_wolf = "Шипастый волк",
                 spore_shaman = "Споровый шаман"
             })[message.kind] or "Противник",

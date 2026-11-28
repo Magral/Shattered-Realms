@@ -2,6 +2,7 @@
 local Iso=require("world.isometric")
 local Biomes=require("world.biomes")
 local Camps=require("world.camps")
+local WorldBoss=require("combat.world_boss")
 -- Нелинейный хеш с точными целочисленными операциями в Lua 5.1 и 5.4.
 local function noise(seed,x,y,salt)
     local m=65521
@@ -22,7 +23,19 @@ function M.biome(seed,gx,gy)
     return n>.32 and "grove" or n<-.32 and "moor" or "forest"
 end
 function M.landmark(seed,cx,cy)
-    if cx==0 and cy==0 or noise(seed,cx,cy,81)>.32 then return nil end
+    if cx==0 and cy==0 then return nil end
+    if noise(seed,cx,cy,81)>.32 then
+        -- Только прежде пустые чанки: все старые лагеря, логова и открытия сохраняются.
+        local gx,gy=cx*M.SIZE+6,cy*M.SIZE+6
+        local x,y=Iso.to_screen(gx,gy,64,32)
+        if gx*gx+gy*gy>=625 and x*x+y*y>=700^2 and noise(seed,cx,cy,88)<.065 then
+            local biome=M.biome(seed,gx,gy)
+            return {gx=gx,gy=gy,x=x,y=y,kind="world_boss",animation="dungeon_altar",biome=biome,cx=cx,cy=cy,
+                site_id="world-boss:"..cx..":"..cy,site_seed=math.floor(noise(seed,cx,cy,89)*2147483646)+1,
+                title=WorldBoss.get(biome).name}
+        end
+        return nil
+    end
     local gx=cx*M.SIZE+3+math.floor(noise(seed,cx,cy,82)*6)
     local gy=cy*M.SIZE+3+math.floor(noise(seed,cx,cy,83)*6)
     local x,y=Iso.to_screen(gx,gy,64,32)
@@ -110,7 +123,8 @@ function M.encounters(seed,cx,cy)
         if not occupied[key] and gx*gx+gy*gy>25 and (x-224)^2+y*y>2500 and M.walkable(seed,x,y) then
             occupied[key]=true
             local biome=M.biome(seed,gx,gy)
-            result[#result+1]={x=x,y=y,biome=biome,kind=Biomes.enemy(biome,noise(seed,gx,gy,30)),seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1}
+            result[#result+1]={x=x,y=y,biome=biome,kind=Biomes.enemy(biome,noise(seed,gx,gy,30)),seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1,
+                elite=x*x+y*y>=520^2 and noise(seed,gx,gy,32)<.045}
         end
     end
     return result
