@@ -30,7 +30,7 @@ local function copy_item(item)
             local effects = {}
             for i, effect in ipairs(item.unique_effects or {}) do
                 if type(effect) == "table" and type(effect.id) == "string" then
-                    effects[#effects + 1] = { id = effect.id, name = effect.name or effect.id }
+                    effects[#effects + 1] = { id = effect.id, name = effect.name or effect.id, power = math.max(0, math.min(1, tonumber(effect.power) or 0)) }
                 end
             end
             if #effects == 0 and item.unique_effect then effects[1] = { id = item.unique_effect, name = item.unique_name or item.unique_effect } end
@@ -76,6 +76,8 @@ function Save.pack(state)
         active_skill = state.active_skill or "mana_surge",
         ritual_effect = copy_ritual(state.ritual_effect), ritual_effects = copy_ritual_chain(state.ritual_effects),
         familiar_type = (state.familiar_type=="guardian" or state.familiar_type=="relic") and state.familiar_type or "wisp",
+        familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
+        familiar_mutation_rolled = state.familiar_mutation_rolled == true,
         familiar_mutation = ({ember=true,glacial=true,void=true,verdant=true})[state.familiar_mutation] and state.familiar_mutation or nil,
         familiar_mutation_rolled = state.familiar_mutation_rolled == true,
         boss_ritual_curse = copy_boss_curse(state.boss_ritual_curse),
