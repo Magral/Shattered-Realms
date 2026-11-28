@@ -17,6 +17,7 @@ local Dungeon = require("world.dungeon")
 local Expedition = require("world.expedition")
 local Layout = require("world.dungeon_layout")
 local Session = require("world.dungeon_session")
+local RoomRewards = require("loot.room_rewards")
 local Iso = require("world.isometric")
 
 local ATTACK_RANGE = 248
@@ -116,6 +117,8 @@ local function update_hud(self, target)
         skill_cooldown=math.ceil(self.skill_cooldown or 0),
         phoenix_cooldown=math.ceil(self.relic_phoenix_cooldown or 0),
         phoenix_equipped=self.relic_stats and self.relic_stats.phoenix>0 or false,
+        target_adaptation=target_data and target_data.adaptation or "",
+        shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
@@ -566,10 +569,24 @@ function on_message(self, message_id, message, sender)
         self.move_x, self.move_y = message.x or 0, message.y or 0
     elseif message_id == hash("dungeon_defeated") then
         if self.dead or not self.in_dungeon or self.locked_room~=message.room then return end
-        if message.elite and self.relic_stats and self.relic_stats.devour>0 then
+        local room=self.dungeon_graph.rooms[message.room]
+        local reward=room and RoomRewards.claim(self.dungeon_claims,self.expedition_seed,self.expedition_depth,message.room,room.kind)
+        if reward then
+            Expedition.scale_reward(reward,self.dungeon_graph)
+            Rituals.apply_reward(reward,self.ritual_effect)
+            local spec=Specializations.stats(self.specializations); spec.familiar_mutation=self.familiar_mutation
+            Familiar.apply_reward(reward,spec,self.familiar_type)
+            self.gold=self.gold+math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
+            self.essence=self.essence+math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
+            local gained
+            self.xp,self.level,gained=Progression.add_xp(self.xp,self.level,reward.xp)
+            self.skill_points=self.skill_points+gained
+            self.hp=math.min(self.max_hp,self.hp+gained*15)
+        end
+        if reward and message.elite and self.relic_stats and self.relic_stats.devour>0 then
             self.hp=math.min(self.max_hp,self.hp+math.max(1,math.floor(self.max_hp*self.relic_stats.devour)))
         end
-        if message.elite and self.familiar_type=="relic" and self.familiar_ability_ready<=self.elapsed then
+        if reward and message.elite and self.familiar_type=="relic" and self.familiar_ability_ready<=self.elapsed then
             local spec=Specializations.stats(self.specializations); spec.familiar_mutation=self.familiar_mutation
             local summon=Familiar.stats(spec,1,self.familiar_type)
             if summon and summon.ability.id=="shard_hunt" then
@@ -587,6 +604,7 @@ function on_message(self, message_id, message, sender)
                 self.boss_ritual_curse=Rituals.boss_curse(self.ritual_effects)
                 save_progress(self)
             end
+            save_progress(self)
             msg.post("/forest#forest_controller","dungeon_open_doors")
         end
     elseif message_id==hash("dungeon_spawn_failed") then
@@ -617,10 +635,11 @@ function on_message(self, message_id, message, sender)
     elseif message_id == hash("enemy_position") then
         self.enemies[sender] = {
             x = message.x, y = message.y, hp = message.hp, max_hp = message.max_hp,
-            kind = message.kind, title = ({
+            kind = message.kind, title = message.boss and "Хранитель" or ({
                 forest_slime = "Лесной слизень", thorn_wolf = "Шипастый волк",
                 spore_shaman = "Споровый шаман"
             })[message.kind] or "Противник",
+            adaptation=message.adaptation or "",
             last_seen = self.elapsed, url = sender
         }
     elseif message_id == hash("enemy_removed") then
