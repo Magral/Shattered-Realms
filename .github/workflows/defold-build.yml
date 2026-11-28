@@ -74,7 +74,7 @@ jobs:
           log="$PWD/smoke-report/engine.log"
           cd "$(dirname "$executable")"
           set +e
-          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 45s xvfb-run -a -s "-screen 0 1280x720x24" bash -ec '
+          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 90s xvfb-run -a -s "-screen 0 1280x720x24" bash -ec '
             "$1" > "$2" 2>&1 & pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 15); do grep -q SR_HUD_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
@@ -89,6 +89,8 @@ jobs:
             xdotool mouseup 1
             sleep 3
             import -window "$window" "$3/world.png"
+            for i in $(seq 1 35); do grep -q SR_REWARD_COLLECTED "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
+            import -window "$window" "$3/combat.png"
             xdotool windowfocus --sync "$window"
             xdotool keydown Escape
             sleep .25
@@ -105,6 +107,11 @@ jobs:
           test "$status" -eq 0
           test -s "$(dirname "$log")/menu.png"
           test -s "$(dirname "$log")/world.png"
+          test -s "$(dirname "$log")/combat.png"
+          ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/combat.png"
+          grep -F 'SR_AUTO_ATTACK_LAUNCHED' "$log"
+          grep -F 'SR_ENEMY_DEFEATED' "$log"
+          grep -F 'SR_REWARD_COLLECTED' "$log"
           grep -F 'SR_HUD_READY' "$log"
           grep -F 'SR_CHUNKS_READY' "$log"
           grep -F 'SR_RESUME_TOUCH' "$log"
