@@ -17,7 +17,7 @@ function R.generate(seed,depth)
  local power=base.power*(0.9+(roll%201)/1000)*(1+depth*0.008)
  return {id="relic_"..base.id.."_"..seed,name=base.name,slot=base.slot,rarity="legendary",
   rarity_name="Легендарный",level=depth+2,attack=base.slot=="weapon" and 8+depth*2 or 0,
-  defense=(base.effect=="living_ward" or base.effect=="phoenix") and 3+math.floor(depth/4) or 0,
+  defense=(base.effect=="living_ward" or base.effect=="phoenix" or base.effect=="time_fracture") and 3+math.floor(depth/4) or 0,
   max_hp=base.effect=="phoenix" and 12+depth*2 or 0,
   haste=base.effect=="rift_sight" and 2+math.floor(depth/4) or 0,
   unique_effect=base.effect,unique_name=base.name,unique_effects={{id=base.effect,name=base.name,power=power}},
