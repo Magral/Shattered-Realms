@@ -1006,3 +1006,51 @@ do
  assert(next(legacy.secret_revealed)==nil and next(legacy.altar_used)==nil)
  print("OK: сохранение экспедиции, открытых секретов, использованных алтарей и миграция старых v3")
 end
+
+-- Регрессии баланса и длительная последовательность экспедиций.
+do
+ local A=require("combat.boss_adaptation")
+ local F=require("progression.familiar")
+ local E=require("world.expedition")
+ local S=require("world.dungeon_session")
+ local Save=require("loot.save_data")
+ local R=require("loot.relic_effects")
+ local a=A.new()
+ A.observe(a,"fire",160)
+ assert(A.profile(a) and A.damage(a,"fire",0)==0)
+ A.observe(a,"ice",160)
+ assert(A.profile(a)==nil and A.damage(a,"fire",100)==100)
+ A.observe(a,"ice",200)
+ assert(A.profile(a).resist=="ice")
+ local claims={}
+ for i=1,1000 do
+  local depth=(i-1)%20+1
+  local g=E.generate(i*7919,depth,(i-1)%4+1)
+  local reward=S.claim(claims,g.seed,depth,g.secret,"relic",{},40)
+  assert(reward and reward.item.rarity=="legendary")
+  assert(not S.claim(claims,g.seed,depth,g.secret,"relic",{},40))
+  local gear={[reward.item.slot]=reward.item}
+  local effects=R.stats(gear)
+  assert(R.loot_multiplier(effects)>=1 and R.incoming_multiplier(effects)<=1.2)
+  for _,kind in ipairs(F.order) do
+   local base={summon_rank=3,familiar_pack_rank=2,summon_interval=3,summon_damage=0.3}
+   local normal=F.stats(base,1,kind)
+   for _,mutation in ipairs({"ember","glacial","void","verdant"}) do
+    base.familiar_mutation=mutation
+    local mutated=F.stats(base,1,kind)
+    assert(mutated.damage_multiplier>=normal.damage_multiplier and mutated.interval>=2.2)
+    assert(mutated.damage_multiplier/normal.damage_multiplier<=1.13)
+   end
+  end
+  if i%25==0 then
+   local restored=Save.unpack(Save.pack({level=10,hp=100,dungeon_claims=claims,equipment=gear}))
+   claims=restored.dungeon_claims
+   assert(not S.claim(claims,g.seed,depth,g.secret,"relic",{},40))
+   assert(restored.equipment[reward.item.slot].id==reward.item.id)
+  end
+ end
+ local count=0
+ for _ in pairs(claims) do count=count+1 end
+ assert(count==1000)
+ print("OK: 1000 экспедиций, 12000 сравнений мутаций, 40 циклов сохранения и адаптация")
+end
