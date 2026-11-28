@@ -57,7 +57,7 @@ jobs:
       - name: Подготовить движок и виртуальный экран
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1 libopenal1 xdotool
+          sudo apt-get install -y xvfb xauth libgl1 libglu1-mesa libopenal1 xdotool fonts-dejavu-core
           curl -fL --retry 3 -o bob.jar https://github.com/defold/defold/releases/download/1.14.1/bob.jar
           java -jar bob.jar --platform x86_64-linux --variant debug --archive --bundle-output smoke-bundle build bundle
       - name: Проверить запуск и готовность HUD
