@@ -58,7 +58,8 @@ assert(not self.panel_open,"close button must close the menu")
 self.panel_open=true
 assert(on_input(self,"back",{pressed=true})==true and not self.panel_open,"Back must close the open menu")
 assert(on_input(self,"back",{pressed=true})==false,"Back outside menu must fall through to Android")
-self.panel_open=true
+on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
+assert(self.panel_open and self.exit_bg.enabled,"exit button must be visible in the open menu")
 on_input(self,"touch",{pressed=true,x=self.exit_bg.x,y=self.exit_bg.y})
 assert(exit_called,"explicit exit button must call sys.exit(0)")
 local cx,cy=self.center.x,self.center.y
