@@ -132,6 +132,12 @@ local function place_nodes(self)
     put_button(self,"exp_curse",self.panel_x,self.panel_y-35,math.min(240,self.panel_w-36),32)
     put_button(self,"exp_start",self.panel_x,self.panel_y-self.panel_h*.5+40,math.min(240,self.panel_w-36),34)
     gui.set_position(self.expedition_info,gui_vector(self.panel_x- self.panel_w*.5+18,self.panel_y+105,5))
+    if self.map_bg then
+        gui.set_position(self.map_bg,gui_vector(width-86,110,0))
+        gui.set_position(self.map_hero,gui_vector(width-86,110,0))
+        gui.set_position(self.nav_label,gui_vector(width-86,195,0))
+        put_button(self,"landmark",width/2,45,220,38)
+    end
     if self.pause_bg then
         gui.set_position(self.pause_bg,gui_vector(width/2,height/2,6))
         gui.set_size(self.pause_bg,gui_vector(width,height,0))
@@ -321,6 +327,13 @@ function init(self)
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
     end
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
+    self.map_bg=box(0,0,144,144,0,vmath.vector4(.04,.08,.07,.9))
+    self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
+    self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
+    self.map_marks={}
+    for i=1,18 do self.map_marks[i]=box(0,0,6,6,0,vmath.vector4(1,.4,.2,1));gui.set_enabled(self.map_marks[i],false) end
+    button(self,"landmark","Исследовать",vmath.vector4(.25,.45,.3,1),220,38)
+    gui.set_enabled(self.landmark_bg,false);gui.set_enabled(self.landmark_text,false)
     self.pause_bg=box(0,0,960,540,6,vmath.vector4(.035,.05,.065,.99))
     self.pause_title=label(0,0,"SHATTERED REALMS",7,vmath.vector4(1,.85,.55,1))
     for _,entry in ipairs({{"resume","Продолжить"},{"settings","Чувствительность: 100%"},{"save","Сохранить"},{"quit","Сохранить и выйти"}}) do
@@ -338,6 +351,22 @@ function update(self, dt)
     if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then stop_stick(self); place_nodes(self) end
 end
 function on_message(self, message_id, message, sender)
+    if message_id==hash("navigation") then
+        local visible=not self.pause_open and not self.panel_open
+        gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible);gui.set_enabled(self.nav_label,visible)
+        local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1)}
+        for i,node in ipairs(self.map_marks) do
+            local m=message.markers[i]
+            local inside=m and math.abs(m.x)<=480 and math.abs(m.y)<=480
+            gui.set_enabled(node,visible and inside==true)
+            if inside then gui.set_position(node,gui_vector(gui.get_width()-86+m.x*.14,110+m.y*.14,0));gui.set_color(node,colors[m.kind] or colors.ruin) end
+        end
+        local dx,dy=message.dx or 0,message.dy or 0
+        local direction=math.abs(dx)>math.abs(dy) and (dx>0 and "В" or "З") or (dy>0 and "С" or "Ю")
+        gui.set_text(self.nav_label,message.title..(message.dx and (" · "..direction.." "..math.floor(math.sqrt(dx*dx+dy*dy))) or ""))
+        gui.set_enabled(self.landmark_bg,visible and message.near==true);gui.set_enabled(self.landmark_text,visible and message.near==true)
+        return
+    end
     if message_id==hash("save_result") then
         gui.set_text(self.save_text,message.ok and "Сохранено" or "Ошибка сохранения")
         return
@@ -439,6 +468,7 @@ function on_input(self, action_id, action)
         return true
     end
     if action.pressed then
+        if not self.panel_open and pick(self.landmark_bg,action.x,action.y) then msg.post("/player#player","landmark_interact");return true end
         if pick(self.altar_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="blessing"});return true end
         if pick(self.altar_cursed_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="cursed"});return true end
         if pick(self.secret_bg,action.x,action.y) then msg.post("/player#player","secret_interact",{});return true end
