@@ -31,7 +31,7 @@ function on_message(self,id,message)
   self.ability=message.ability
   self.evolution=message.evolution
   self.configured=true
-  self.ai=AI.new()
+  self.ai=self.ai or AI.new()
   sprite.play_flipbook("#sprite",hash(self.animation))
   tint(self)
   go.set_scale(self.scale)
