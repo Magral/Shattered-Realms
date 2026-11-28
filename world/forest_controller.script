@@ -80,6 +80,18 @@ function init(self)
     self.dungeon_props={}
     self.enemy_count = 0
     local map = Forest.generate(WORLD_SEED, 15, 15)
+    -- Непроходимая внешняя полоса закрывает фон вокруг игровой области.
+    for gx=-24,24 do
+        for gy=-24,24 do
+            if math.abs(gx)>7 or math.abs(gy)>7 then
+                local x,y=Iso.to_screen(gx,gy,64,32)
+                spawn_sprite(self,"forest_grass_a",x,y,-10)
+                if math.max(math.abs(gx),math.abs(gy))==8 and (gx+gy)%2==0 then
+                    spawn_sprite(self,"forest_pine",x,y+28,-0.8+y*.001)
+                end
+            end
+        end
+    end
     for _, tile in ipairs(map.tiles) do
         spawn_sprite(self, tile.animation, tile.x, tile.y, -10)
     end
