@@ -1,5 +1,6 @@
 -- Сокеты, руны, самоцветы и пробуждение. Бонусы вычисляются отдельно,
 -- не прибавляются повторно при загрузке, перековке или улучшении.
+local Materials=require("loot.materials")
 local M={}
 local capacity={rare=1,epic=2,legendary=3,mythic=3}
 M.catalog={
@@ -23,6 +24,12 @@ function M.sockets(item)
  return out
 end
 function M.awakened(item) return item and item.awakened==true and (tonumber(item.level) or 0)>=5 and M.capacity(item)>=2 or false end
+function M.stage(item)
+ if not M.awakened(item) then return 0 end
+ local n=tonumber(item.evolution) or 1
+ if n~=n then n=1 end
+ return math.max(1,math.min(math.floor(n),(item.level>=12 and 3 or item.level>=8 and 2 or 1)))
+end
 local function copy(item)
  local out={}
  for k,v in pairs(item) do out[k]=v end
@@ -46,14 +53,55 @@ function M.awaken(item,gold,essence)
  local out=copy(item);out.awakened=true
  return out,gold-180,essence-18,true,"Предмет пробуждён"
 end
+-- Новая экономика: вставка расходует предмет из отдельного запаса.
+function M.insert_owned(item,id,stock,gold,essence)
+ if not item or not by_id[id] then return item,stock,gold,essence,false,"Нет предмета или вставки" end
+ if #M.sockets(item)>=M.capacity(item) then return item,stock,gold,essence,false,"Нет свободного сокета" end
+ if gold<10 then return item,stock,gold,essence,false,"Нужно 10 золота" end
+ local out,ok=Materials.spend(stock,{[id]=1})
+ if not ok then return item,stock,gold,essence,false,"Нет вставки в запасе" end
+ local next_item=copy(item);next_item.sockets[#next_item.sockets+1]=id
+ return next_item,out,gold-10,essence,true,"Вставлено: "..by_id[id].name
+end
+function M.extract(item,stock,gold,essence)
+ local slots=M.sockets(item)
+ local id=slots[#slots]
+ if not id then return item,stock,gold,essence,false,"Нет вставок" end
+ if Materials.count(stock,id)>=Materials.CAP then return item,stock,gold,essence,false,"Запас заполнен" end
+ if gold<15 or essence<1 then return item,stock,gold,essence,false,"Нужно 15 зол. / 1 эсс." end
+ local next_item=copy(item);table.remove(next_item.sockets)
+ return next_item,Materials.add(stock,id,1),gold-15,essence-1,true,"Извлечено: "..by_id[id].name
+end
+local stages={
+ [1]={name="Пробуждение",level=5,gold=180,essence=18,cores=0},
+ [2]={name="Закалка",level=8,gold=260,essence=26,cores=2},
+ [3]={name="Вознесение",level=12,gold=420,essence=42,cores=4}
+}
+function M.next_stage(item) return stages[M.stage(item)+1] end
+function M.evolve(item,stock,gold,essence)
+ local stage=M.stage(item)
+ local p=stages[stage+1]
+ if not item or not p or M.capacity(item)<2 then return item,stock,gold,essence,false,"Эволюция недоступна" end
+ if item.level<p.level or #M.sockets(item)<2 then return item,stock,gold,essence,false,"Нужны ур."..p.level.." и 2 вставки" end
+ if gold<p.gold or essence<p.essence then return item,stock,gold,essence,false,"Недостаточно валюты" end
+ local next_stock=stock
+ if p.cores>0 then
+  local ok
+  next_stock,ok=Materials.spend(stock,{core=p.cores})
+  if not ok then return item,stock,gold,essence,false,"Недостаточно ядер" end
+ end
+ local out=copy(item);out.awakened=true;out.evolution=stage+1
+ return out,next_stock,gold-p.gold,essence-p.essence,true,p.name.." завершено"
+end
 function M.bonuses(item)
  local out={attack=0,defense=0,max_hp=0,haste=0}
  if not item then return out end
  for _,id in ipairs(M.sockets(item)) do local e=by_id[id];out[e.stat]=out[e.stat]+e.value end
- if M.awakened(item) then
-  if item.slot=="weapon" then out.attack=out.attack+5
-  elseif item.slot=="armor" then out.defense=out.defense+4;out.max_hp=out.max_hp+10
-  elseif item.slot=="accessory" then out.haste=out.haste+4;out.max_hp=out.max_hp+8 end
+ local stage=M.stage(item)
+ if stage>0 then
+  if item.slot=="weapon" then out.attack=out.attack+5+(stage-1)*3
+  elseif item.slot=="armor" then out.defense=out.defense+4+(stage-1)*2;out.max_hp=out.max_hp+10+(stage-1)*6
+  elseif item.slot=="accessory" then out.haste=out.haste+4+(stage-1)*2;out.max_hp=out.max_hp+8+(stage-1)*5 end
  end
  return out
 end
@@ -66,6 +114,6 @@ function M.describe(item)
  if not item then return "" end
  local slots=M.sockets(item);local names={}
  for _,id in ipairs(slots) do names[#names+1]=by_id[id].name end
- return string.format("Сокеты %d/%d%s%s",#slots,M.capacity(item),#names>0 and " · "..table.concat(names,", ") or "",M.awakened(item) and "\nПробуждён" or "")
+ return string.format("Сокеты %d/%d%s%s",#slots,M.capacity(item),#names>0 and " · "..table.concat(names,", ") or "",M.stage(item)>0 and ("\nЭволюция "..M.stage(item).."/3") or "")
 end
 return M

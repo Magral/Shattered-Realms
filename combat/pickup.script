@@ -9,6 +9,7 @@ end
 function on_message(self, message_id, message, sender)
     if message_id == hash("configure") then
         self.xp, self.gold, self.essence = message.xp or 0, message.gold or 0, message.essence or 0
+        self.material_seed,self.material_biome,self.material_elite=message.material_seed,message.material_biome,message.material_elite
         self.item_id = message.item_id
         if self.item_id then
             self.item = {
@@ -42,7 +43,7 @@ function update(self, dt)
         go.set_position(position)
     end
     if distance < 18 then
-        local payload = { xp = self.xp, gold = self.gold, essence = self.essence }
+        local payload = { xp = self.xp, gold = self.gold, essence = self.essence,material_seed=self.material_seed,material_biome=self.material_biome,material_elite=self.material_elite }
         if self.item then
             payload.item_id, payload.item_name, payload.item_slot = self.item.id, self.item.name, self.item.slot
             payload.item_base_id=self.item.base_id

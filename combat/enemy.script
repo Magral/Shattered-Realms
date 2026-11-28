@@ -59,6 +59,7 @@ local function defeat(self)
     msg.post("/player#player", "enemy_defeated", {
         kind = self.kind, x = position.x, y = position.y,
         xp = reward.xp, gold = reward.gold, essence = reward.essence,
+        material_seed=self.seed,material_biome=self.biome or "forest",material_elite=self.world_elite~=nil,
         item_id = item and item.id or nil, item_base_id = item and item.base_id or nil, item_name = item and item.name or nil,
         item_slot = item and item.slot or nil, icon = item and item.icon or nil,
         rarity = item and item.rarity or nil, rarity_name = item and item.rarity_name or nil,
