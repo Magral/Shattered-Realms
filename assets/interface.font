@@ -1,0 +1,6 @@
+font: "/builtins/fonts/vera_mo_bd.ttf"
+material: "/builtins/fonts/font-df.material"
+size: 18
+antialias: 1
+all_chars: true
+output_format: TYPE_DISTANCE_FIELD
