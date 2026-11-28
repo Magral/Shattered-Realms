@@ -971,3 +971,38 @@ do
  end
  print("OK: адаптация босса к арканическому, огненному, ледяному и физическому урону")
 end
+
+
+-- Повторный вход и перезапуск восстанавливают seed, обнаруженные тайники и использованные алтари.
+do
+ local Save=require("loot.save_data")
+ local Expedition=require("world.expedition")
+ local Layout=require("world.dungeon_layout")
+ local seed,depth,curse=145903,13,4
+ local graph=Expedition.generate(seed,depth,curse)
+ local secret_id,altar_id=graph.secret,graph.altar
+ local packed=Save.pack({
+  level=7,hp=85,expedition_seed=seed,expedition_depth=depth,expedition_curse_index=curse,
+  secret_revealed={[secret_id]=true},altar_used={[altar_id]=true},
+  dungeon_claims={["145903:13:5"]=true}
+ })
+ local loaded=Save.unpack(packed)
+ assert(loaded.expedition_seed==seed and loaded.expedition_depth==depth and loaded.expedition_curse_index==curse)
+ assert(loaded.secret_revealed[tostring(secret_id)]==true and loaded.altar_used[tostring(altar_id)]==true)
+ local restored=Expedition.generate(loaded.expedition_seed,loaded.expedition_depth,loaded.expedition_curse_index)
+ for id in pairs(loaded.secret_revealed) do
+  local room_id=tonumber(id)
+  if room_id and restored.rooms[room_id] and restored.rooms[room_id].kind=="secret" then
+   restored.rooms[room_id].hidden=false
+   restored.rooms[room_id].discovered=true
+  end
+ end
+ local layout=Layout.build(restored)
+ assert(layout.doors[secret_id] and not layout.doors[secret_id].hidden)
+ assert(restored.curse.id=="doom")
+ assert(loaded.dungeon_claims["145903:13:5"]==true)
+ local legacy=Save.unpack({version=3,level=2,hp=70})
+ assert(legacy.expedition_seed==73421 and legacy.expedition_depth==1 and legacy.expedition_curse_index==1)
+ assert(next(legacy.secret_revealed)==nil and next(legacy.altar_used)==nil)
+ print("OK: сохранение экспедиции, открытых секретов, использованных алтарей и миграция старых v3")
+end
