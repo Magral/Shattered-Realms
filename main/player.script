@@ -411,6 +411,7 @@ function update(self, dt)
                     local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,id,"relic",self.inventory,Inventory.CAPACITY)
                     if reward then
                         Expedition.scale_reward(reward,self.dungeon_graph)
+                        Rituals.apply_reward(reward,self.ritual_effect)
                         reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
                         reward.essence=math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
                         (function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;Familiar.apply_reward(reward,s,self.familiar_type) end)()
@@ -461,6 +462,7 @@ function on_message(self, message_id, message, sender)
         local reward=Session.claim(self.dungeon_claims,self.dungeon_graph.seed,self.dungeon_graph.depth,room,"altar",self.inventory,Inventory.CAPACITY,choice,self.specializations)
         if reward then
             Expedition.scale_reward(reward,self.dungeon_graph)
+            Rituals.apply_reward(reward,self.ritual_effect)
             reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
             reward.essence=math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
             local familiar_spec=Specializations.stats(self.specializations); familiar_spec.familiar_mutation=self.familiar_mutation
