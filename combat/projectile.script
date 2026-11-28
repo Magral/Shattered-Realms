@@ -8,6 +8,11 @@ function on_message(self, message_id, message, sender)
         self.target = message.target
         self.target_position = vmath.vector3(message.target_x, message.target_y, go.get_position().z)
         self.damage = message.damage
+        self.damage_type = message.damage_type or "arcane"
+        self.crit_chance = math.max(0, math.min(0.75, message.crit_chance or 0))
+        self.crit_multiplier = math.max(1, message.crit_multiplier or 1)
+        self.source = message.source
+        self.mutation_slow = message.mutation_slow or 0
         self.speed = message.speed or 360
         self.age = 0
         self.active = true
@@ -25,7 +30,15 @@ function update(self, dt)
     if distance <= step + 7 or self.age > 2.5 then
         go.set_position(self.target_position)
         if self.target then
-            msg.post(self.target, "take_damage", { amount = self.damage })
+            local critical = self.crit_chance > 0 and math.random() < self.crit_chance
+            local dealt = critical and math.floor(self.damage * self.crit_multiplier) or self.damage
+            msg.post(self.target, "take_damage", { amount = dealt, damage_type = self.damage_type })
+            if self.mutation_slow > 0 then
+                msg.post(self.target, "apply_slow", {duration=2.5,factor=1-self.mutation_slow})
+            end
+            if self.source == "familiar" then
+                msg.post("/player#player","familiar_hit",{critical=critical,target=self.target,damage=dealt})
+            end
         end
         local effect = factory.create("#effect_factory", self.target_position, vmath.quat())
         if effect then
