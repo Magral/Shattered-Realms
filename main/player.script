@@ -414,7 +414,9 @@ function update(self, dt)
                         Rituals.apply_reward(reward,self.ritual_effect)
                         reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
                         reward.essence=math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
-                        (function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;Familiar.apply_reward(reward,s,self.familiar_type) end)()
+                        local familiar_stats=Specializations.stats(self.specializations)
+                        familiar_stats.familiar_mutation=self.familiar_mutation
+                        Familiar.apply_reward(reward,familiar_stats,self.familiar_type)
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
                         save_progress(self)
