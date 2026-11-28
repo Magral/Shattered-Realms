@@ -409,7 +409,7 @@ function update(self, dt)
                         Expedition.scale_reward(reward,self.dungeon_graph)
                         reward.gold=math.floor(reward.gold*RelicEffects.loot_multiplier(self.relic_stats))
                         reward.essence=math.floor(reward.essence*RelicEffects.loot_multiplier(self.relic_stats))
-                        Familiar.apply_reward(reward,Specializations.stats(self.specializations),self.familiar_type)
+                        (function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;Familiar.apply_reward(reward,s,self.familiar_type) end)()
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
                         self.gold=self.gold+reward.gold; self.essence=self.essence+reward.essence
                         save_progress(self)
@@ -572,7 +572,7 @@ function on_message(self, message_id, message, sender)
         local currency=Rituals.apply_reward({gold=message.gold or 0,essence=message.essence or 0},self.ritual_effect)
         currency.gold=math.floor(currency.gold*RelicEffects.loot_multiplier(self.relic_stats))
         currency.essence=math.floor(currency.essence*RelicEffects.loot_multiplier(self.relic_stats))
-        Familiar.apply_reward(currency,Specializations.stats(self.specializations),self.familiar_type)
+        (function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;Familiar.apply_reward(currency,s,self.familiar_type) end)()
         self.gold = self.gold + currency.gold
         self.essence = self.essence + currency.essence
         if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15); self.skill_points = self.skill_points + gained end
@@ -693,7 +693,8 @@ function on_message(self, message_id, message, sender)
             local absorbed=math.min(self.familiar_shield,amount); self.familiar_shield=self.familiar_shield-absorbed; amount=amount-absorbed
         end
         local defense = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier).defense + SkillTree.stats(self.skills).defense + Specializations.stats(self.specializations).defense + Synergy.stats(self.equipment, self.skills).defense
-        defense=defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(Specializations.stats(self.specializations),self.familiar_type)
+        local familiar_spec=Specializations.stats(self.specializations); familiar_spec.familiar_mutation=self.familiar_mutation
+        defense=defense+Rituals.defense_bonus(self.ritual_effect)+Familiar.defense_bonus(familiar_spec,self.familiar_type)
         local incoming = math.max(0, amount - defense)
         local phoenix=RelicEffects.phoenix(self.relic_stats)
         local phoenix_saved=false
