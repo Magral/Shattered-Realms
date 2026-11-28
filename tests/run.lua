@@ -781,7 +781,7 @@ do
  local double=R.boss_curse({pact,R.create("cursed","relic",8)})
  assert(double.hp_multiplier>1.25 and double.damage_multiplier>1.38 and double.reward_multiplier==1.8)
  local after=R.advance_chain({pact,R.create("blessing","arcane",8)},"boss")
- assert(#after==0)
+ assert(#after==1 and after[1].id=="blessing_arcane" and after[1].rooms_left==2)
  local legacy=Save.unpack({version=3,level=1,hp=100,ritual_effect=pact})
  assert(#legacy.ritual_effects==1 and legacy.ritual_effects[1].id=="cursed_pact")
  print("OK: цепочки ритуалов, четыре синергии, проклятия, срок действия и миграция v3")

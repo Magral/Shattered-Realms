@@ -343,8 +343,8 @@ function update(self, dt)
                         Familiar.apply_reward(reward,Specializations.stats(self.specializations),self.familiar_type)
                         if r.kind=="boss" then
                             Rituals.apply_boss_curse(reward,self.boss_ritual_curse)
-                            self.ritual_effects=Rituals.advance_chain(self.ritual_effects,"boss")
-                            self.ritual_effect=Rituals.combine(self.ritual_effects)
+                            self.ritual_effects={}
+                            self.ritual_effect=nil
                             self.boss_ritual_curse=nil
                         end
                         self.inventory=select(1,Inventory.add(self.inventory,reward.item))
