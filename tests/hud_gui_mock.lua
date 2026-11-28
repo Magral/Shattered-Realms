@@ -62,6 +62,7 @@ on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
 assert(self.panel_open and self.exit_bg.enabled,"exit button must be visible in the open menu")
 on_input(self,"touch",{pressed=true,x=self.exit_bg.x,y=self.exit_bg.y})
 assert(exit_called,"explicit exit button must call sys.exit(0)")
+on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 local cx,cy=self.center.x,self.center.y
 on_input(self,"touch",{pressed=true,x=cx,y=cy})
 assert(self.stick_active,"touch on joystick must start movement")
