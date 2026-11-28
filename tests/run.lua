@@ -1188,3 +1188,14 @@ end
 
 -- HUD GUI integration: mocked Defold API, menu tabs and Android touch joystick.
 dofile("tests/hud_gui_mock.lua")
+-- Ограничение героя границами процедурной изометрической поляны.
+for _, point in ipairs({{900,0},{-900,0},{0,900},{0,-900},{900,900},{-900,-900}}) do
+    local bx,by=Movement.clamp_isometric(point[1],point[2],-6,6,64,32)
+    local gx,gy=Isometric.to_world(bx,by,64,32)
+    assert(gx>=-6 and gx<=6 and gy>=-6 and gy<=6,
+        "персонаж не должен выходить за пределы карты в чёрную область")
+    local cx,cy=Movement.clamp_isometric(bx,by,-6,6,64,32)
+    assert(near(bx,cx) and near(by,cy),"ограничение координат должно быть устойчивым")
+end
+local portal_x,portal_y=Movement.clamp_isometric(224,0,-6,6,64,32)
+assert(near(portal_x,224) and near(portal_y,0),"вход в руины должен оставаться доступным")
