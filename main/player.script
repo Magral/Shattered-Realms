@@ -269,6 +269,7 @@ local function launch_attack(self, target, multiplier, visual)
     local projectile = factory.create("#projectile_factory",
         vmath.vector3(position.x, position.y + 12, position.z + 0.2), vmath.quat())
     if not projectile then return end
+    if not self.smoke_attack_reported then print("SR_AUTO_ATTACK_LAUNCHED"); self.smoke_attack_reported=true end
     local stats = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
     local skill_stats = SkillTree.stats(self.skills)
     local spec_stats = Specializations.stats(self.specializations)
@@ -812,8 +813,10 @@ function on_message(self, message_id, message, sender)
             end
         end
     elseif message_id == hash("enemy_defeated") then
+        if not self.smoke_enemy_defeated_reported then print("SR_ENEMY_DEFEATED"); self.smoke_enemy_defeated_reported=true end
         spawn_reward(self, message)
     elseif message_id == hash("collect_reward") then
+        if not self.smoke_reward_reported and (message.xp or 0)>0 then print("SR_REWARD_COLLECTED"); self.smoke_reward_reported=true end
         grant_material(self,message.material_seed,message.material_biome,message.material_elite==true)
         if message.material_elite and self.relic_stats and self.relic_stats.devour>0 then self.hp=math.min(self.max_hp,self.hp+math.max(1,math.floor(self.max_hp*self.relic_stats.devour))) end
         local gained
