@@ -18,5 +18,11 @@ game_binding = /input/game.input_bindingc
 [collection]
 max_instances = 8192
 
+[script]
+shared_state = 1
+
+[sprite]
+max_count = 8192
+
 [physics]
 type = 2D
