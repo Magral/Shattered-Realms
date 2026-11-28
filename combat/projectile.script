@@ -22,12 +22,14 @@ end
 
 function update(self, dt)
     if not self.active then return end
+    if not self.target or not go.exists(self.target.path) then go.delete(); return end
     self.age = self.age + dt
     local position = go.get_position()
     local delta = self.target_position - position
     local distance = vmath.length(delta)
     local step = self.speed * dt
-    if distance <= step + 7 or self.age > 2.5 then
+    if self.age > 2.5 then go.delete(); return end
+    if distance <= step + 7 then
         go.set_position(self.target_position)
         if self.target then
             local critical = self.crit_chance > 0 and math.random() < self.crit_chance
