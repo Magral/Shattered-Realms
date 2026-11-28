@@ -100,6 +100,14 @@ local function update_hud(self, target)
         familiar_label=(function() local s=Specializations.stats(self.specializations);s.familiar_mutation=self.familiar_mutation;return Familiar.label(self.familiar_type,s) end)(),
         familiar_type=self.familiar_type,
         familiar_ability=(function() local s=Familiar.stats(setmetatable({familiar_mutation=self.familiar_mutation},{__index=Specializations.stats(self.specializations)}),Rituals.summon_multiplier(self.ritual_effect),self.familiar_type);return s and s.ability.name or "" end)(),
+        familiar_details=(function()
+            local spec=Specializations.stats(self.specializations);spec.familiar_mutation=self.familiar_mutation
+            local s=Familiar.stats(spec,Rituals.summon_multiplier(self.ritual_effect),self.familiar_type)
+            if not s then return "" end
+            local detail=s.evolution and s.evolution.name or s.grade
+            if s.mutation then detail=detail.." · "..s.mutation.name end
+            return s.ability.name.."\\n"..detail
+        end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
