@@ -1096,3 +1096,20 @@ do
  assert(S.unpack(S.pack({relic_phoenix_cooldown=0.1})).relic_phoenix_cooldown==1)
  print("OK: перезарядка феникса сохраняется и ограничена 180 секундами")
 end
+
+-- Визуальное предупреждение и опасная область используют одну форму.
+do
+ local B=require("combat.dungeon_boss")
+ local kinds={"slam","spore_ring","void_burst","ember_wave","frost_nova","quake","arcane_pulse"}
+ for _,kind in ipairs(kinds) do
+  local visual=B.warning(kind)
+  assert(visual)
+  for x=-150,150,5 do
+   for y=-150,150,5 do
+    assert(B.hit(kind,x,y)==B.hit(visual,x,y),"несовпадение формы предупреждения")
+   end
+  end
+ end
+ assert(not B.hit("unknown",0,0) and B.warning("unknown")==nil)
+ print("OK: 26047 проверок совпадения формы предупреждений")
+end
