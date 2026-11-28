@@ -26,6 +26,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Проверить приватность хранилища подписи
+        env:
+          REPOSITORY_PRIVATE: ${{ github.event.repository.private }}
+        run: |
+          if [[ "$REPOSITORY_PRIVATE" != "true" ]]; then
+            echo "::error::Публикация и резервное копирование ключа через Actions artifact запрещены в публичном репозитории."
+            exit 1
+          fi
       - name: Prepare signing key or restore existing backup
         env:
           GH_TOKEN: ${{ github.token }}
