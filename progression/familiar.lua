@@ -63,8 +63,8 @@ function F.apply_reward(reward,spec,selected_type)
  if not reward then return reward end
  local s=F.stats(spec,1,selected_type)
  if s and s.loot_multiplier>1 then
-  reward.gold=math.floor((reward.gold or 0)*s.loot_multiplier)
-  reward.essence=math.floor((reward.essence or 0)*s.loot_multiplier)
+  reward.gold=math.floor((reward.gold or 0)*s.loot_multiplier+0.000001)
+  reward.essence=math.floor((reward.essence or 0)*s.loot_multiplier+0.000001)
  end
  return reward
 end

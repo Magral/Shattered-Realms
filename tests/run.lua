@@ -734,7 +734,7 @@ do
  local g=F.stats(Spec.stats({summoner_path=3,familiar_pack=2}),1,"guardian")
  local r=F.stats(base,1,"relic")
  assert(w and w.type=="wisp" and w.shots==1 and w.defense_bonus==0)
- assert(g and g.type=="guardian" and g.grade=="Вознесённый" and g.defense_bonus==2 and g.interval>w.interval)
+ assert(g and g.type=="guardian" and g.grade=="Вознесённый" and g.defense_bonus==2 and g.interval>3.0)
  assert(r and r.type=="relic" and r.shots==2 and r.loot_multiplier==1.15)
  assert(F.next_type("wisp")=="guardian" and F.next_type("guardian")=="relic" and F.next_type("relic")=="wisp")
  assert(F.defense_bonus(base,"guardian")==2)
