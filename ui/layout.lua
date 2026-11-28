@@ -4,8 +4,8 @@ local function clamp(value, low, high) return math.max(low, math.min(high, value
 function Layout.compute(width, height)
     width, height = math.max(1, width or 1), math.max(1, height or 1)
     local short = math.min(width, height)
-    local panel_w = math.min(520, math.max(220, width - 20))
-    local panel_h = math.min(470, math.max(260, height - 20))
+    local panel_w = math.min(520, math.max(1, width - 20))
+    local panel_h = math.min(470, math.max(1, height - 20))
     return {
         panel_w = panel_w, panel_h = panel_h,
         panel_x = width * 0.5, panel_y = height * 0.5,
