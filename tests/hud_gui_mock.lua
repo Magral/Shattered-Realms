@@ -1,0 +1,67 @@
+-- Integration smoke test for the Defold HUD using a minimal mocked GUI/input API.
+package.path = "./?.lua;./?/init.lua;" .. package.path
+local V = {}
+local function vec3(x,y,z) return setmetatable({x=x,y=y,z=z},{__add=function(a,b)return vec3(a.x+b.x,a.y+b.y,a.z+b.z)end}) end
+_G.vmath = { vector3=vec3, vector4=function(x,y,z,w)return {x=x,y=y,z=z,w=w}end }
+_G.hash = function(v)return v end
+local sent = {}
+_G.msg = { post=function(url,id,payload) sent[#sent+1]={url=url,id=id,payload=payload} end }
+local next_id=0
+local function node(x,y,z,w,h,text)
+  next_id=next_id+1
+  return {id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,text=text or "",enabled=true}
+end
+_G.gui = {
+  PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,
+  new_box_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);return n end,
+  new_text_node=function(p,t)return node(p.x,p.y,p.z,0,0,t)end,
+  set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
+  set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
+  set_size=function(n,s)n.w,n.h=s.x,s.y end,
+  set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.text=t end,
+  set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
+  get_width=function()return 960 end,get_height=function()return 540 end,
+  pick_node=function(n,x,y)return n.enabled and x>=n.x-n.w/2 and x<=n.x+n.w/2 and y>=n.y-n.h/2 and y<=n.y+n.h/2 end
+}
+local SkillTree=require("progression.skill_tree")
+local Layout=require("ui.layout")
+local Specializations=require("progression.specializations")
+_G.require=function(name)
+  if name=="progression.skill_tree" then return SkillTree end
+  if name=="ui.layout" then return Layout end
+  if name=="progression.specializations" then return Specializations end
+  error("unexpected require: "..name)
+end
+dofile("main/hud.gui_script")
+local self={}
+init(self)
+assert(self.specializations and type(self.specializations)=="table","specializations must exist before first HUD refresh")
+assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls must be created")
+assert(self.open_text.text=="Меню","menu entry must be visible and localized")
+-- Opening the menu must expose its panel and all tabs.
+on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
+assert(self.panel_open and self.panel.enabled,"menu button must open the panel")
+for _,key in ipairs({"tab_bag","tab_skills","tab_hero","tab_forge","tab_expedition"}) do
+  assert(self[key.."_bg"].enabled and self[key.."_text"].enabled,"tab must be visible: "..key)
+end
+-- Every tab must be selectable without throwing and keep the panel open.
+for _,key in ipairs({"tab_bag","tab_skills","tab_hero","tab_forge","tab_expedition"}) do
+  on_input(self,"touch",{pressed=true,x=self[key.."_bg"].x,y=self[key.."_bg"].y})
+  assert(self.panel_open,"selecting a tab must not close the menu")
+end
+-- Close and exercise touch joystick start, move and release.
+on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
+assert(not self.panel_open,"close button must close the menu")
+local cx,cy=self.center.x,self.center.y
+on_input(self,"touch",{pressed=true,x=cx,y=cy})
+assert(self.stick_active,"touch on joystick must start movement")
+on_input(self,"touch",{x=cx+self.radius*.4,y=cy})
+local moved=false
+for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x>0 then moved=true end end
+assert(moved,"joystick movement must post a positive move_input")
+on_input(self,"touch",{released=true,x=cx+self.radius*.4,y=cy})
+assert(not self.stick_active,"touch release must stop joystick")
+local stopped=false
+for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
+assert(stopped,"joystick release must send zero movement")
+print("OK: mocked Defold HUD init, menu, five tabs, joystick touch/move/release")
