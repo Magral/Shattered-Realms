@@ -1,5 +1,5 @@
 -- Процедурная лесная поляна и стартовая встреча.
-local Forest = require("world.forest_generator")
+local Chunks = require("world.chunks")
 local Encounter = require("world.encounter_generator")
 local Expedition=require("world.expedition")
 local Layout=require("world.dungeon_layout")
@@ -73,40 +73,62 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
     end
 end
 
+local function unload(self,key)
+    for _,id in ipairs(self.chunks[key]) do if go.exists(id) then go.delete(id) end end
+    self.chunks[key]=nil
+end
+local function stream(self,x,y)
+    local cx,cy=Chunks.locate(x,y)
+    if cx==self.cx and cy==self.cy then return end
+    local wanted=Chunks.visible(cx,cy,2)
+    for key in pairs(self.chunks) do if not wanted[key] then unload(self,key) end end
+    for key,coord in pairs(wanted) do
+        if not self.chunks[key] then
+            local map=Chunks.generate(WORLD_SEED,coord.x,coord.y)
+            local ids={}
+            for _,tile in ipairs(map.tiles) do
+                local id=spawn_sprite(self,tile.animation,tile.x,tile.y,-10)
+                if id then ids[#ids+1]=id end
+            end
+            for _,prop in ipairs(map.props) do
+                local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)
+                if id then ids[#ids+1]=id end
+            end
+            self.chunks[key]=ids
+        end
+    end
+    self.cx,self.cy=cx,cy
+end
+local function clear_chunks(self)
+    for key in pairs(self.chunks) do unload(self,key) end
+    self.cx,self.cy=nil,nil
+end
 function init(self)
-    self.spawned = 0
+    self.spawned=0
     self.active_rooms={}
     self.doors={}
     self.dungeon_props={}
-    self.enemy_count = 0
-    local map = Forest.generate(WORLD_SEED, 15, 15)
-    -- Непроходимая внешняя полоса закрывает фон вокруг игровой области.
-    for gx=-24,24 do
-        for gy=-24,24 do
-            if math.abs(gx)>7 or math.abs(gy)>7 then
-                local x,y=Iso.to_screen(gx,gy,64,32)
-                spawn_sprite(self,"forest_grass_a",x,y,-10)
-                if math.max(math.abs(gx),math.abs(gy))==8 and (gx+gy)%2==0 then
-                    spawn_sprite(self,"forest_pine",x,y+28,-0.8+y*.001)
-                end
-            end
-        end
+    self.enemy_count=0
+    self.chunks={}
+    self.in_dungeon=false
+    stream(self,0,0)
+    self.ruin=spawn_sprite(self,"forest_ruin",224,0,-0.5)
+    for _,enemy in ipairs(Encounter.generate(ENCOUNTER_SEED)) do spawn_enemy(self,enemy) end
+    print("SR_CHUNKS_READY")
+end
+function update(self,dt)
+    if not self.in_dungeon then
+        local p=go.get_position("/player")
+        stream(self,p.x,p.y)
     end
-    for _, tile in ipairs(map.tiles) do
-        spawn_sprite(self, tile.animation, tile.x, tile.y, -10)
-    end
-    for _, prop in ipairs(map.props) do
-        spawn_sprite(self, prop.animation, prop.x, prop.y, prop.z)
-    end
-    spawn_sprite(self,"forest_ruin",224,0,-0.5)
-    local encounter = Encounter.generate(ENCOUNTER_SEED)
-    for _, enemy in ipairs(encounter) do spawn_enemy(self, enemy) end
-    print(string.format("Лес seed=%d: %d клеток, %d объектов, противников: %d",
-        map.seed, #map.tiles, #map.props, self.enemy_count))
 end
 
 function on_message(self,id,message)
     if id==hash("dungeon_build") then
+        self.in_dungeon=true
+        clear_chunks(self)
+        if self.ruin and go.exists(self.ruin) then go.delete(self.ruin) end
+        self.ruin=nil
         build_dungeon(self,message.seed,message.depth,message.curse,message.altar_affinity,
             message.boss_curse_id and {id=message.boss_curse_id,hp_multiplier=message.boss_curse_hp_multiplier or 1,damage_multiplier=message.boss_curse_damage_multiplier or 1,reward_multiplier=message.boss_curse_reward_multiplier or 1} or nil,
             message.revealed_secrets,message.used_altars)
@@ -150,5 +172,8 @@ function on_message(self,id,message)
         self.altar_props={}
         self.layout=nil
         self.graph=nil
+        self.in_dungeon=false
+        stream(self,190,0)
+        if not self.ruin or not go.exists(self.ruin) then self.ruin=spawn_sprite(self,"forest_ruin",224,0,-0.5) end
     end
 end
