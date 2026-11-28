@@ -1084,3 +1084,15 @@ do
  assert(S.unpack({version=999})==nil)
  print("OK: 1000 реликвий, экономика улучшений и восстановление сохранений")
 end
+
+-- Перезагрузка не должна обнулять перезарядку спасения от смерти.
+do
+ local S=require("loot.save_data")
+ for _,seconds in ipairs({0,1,59,179,180,999}) do
+  local loaded=S.unpack(S.pack({relic_phoenix_cooldown=seconds}))
+  assert(loaded.relic_phoenix_cooldown==math.min(180,seconds))
+ end
+ assert(S.unpack({version=3}).relic_phoenix_cooldown==0)
+ assert(S.unpack(S.pack({relic_phoenix_cooldown=0.1})).relic_phoenix_cooldown==1)
+ print("OK: перезарядка феникса сохраняется и ограничена 180 секундами")
+end
