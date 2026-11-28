@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- Универсальный магический снаряд: визуально летит к точке и применяет урон при попадании.
 function init(self)
     self.active = false
@@ -21,6 +22,7 @@ function on_message(self, message_id, message, sender)
 end
 
 function update(self, dt)
+    if GameState.paused then return end
     if not self.active then return end
     if not self.target or not go.exists(self.target.path) then go.delete(); return end
     self.age = self.age + dt
