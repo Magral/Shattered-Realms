@@ -1,3 +1,4 @@
+local GameState=require("core.game_state")
 -- Короткий визуальный эффект попадания.
 function init(self)
     self.age = 0
@@ -12,6 +13,7 @@ function on_message(self,id,message)
     end
 end
 function update(self, dt)
+    if GameState.paused then return end
     self.age = self.age + dt
     if self.age >= (self.duration or 0.24) then
         go.delete()
