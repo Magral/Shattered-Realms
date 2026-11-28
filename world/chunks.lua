@@ -1,6 +1,13 @@
 -- Детерминированные чанки в глобальных координатах, без зависимости от порядка загрузки.
 local Iso=require("world.isometric")
-local Random=require("core.random")
+-- Нелинейный хеш с точными целочисленными операциями в Lua 5.1 и 5.4.
+local function noise(seed,x,y,salt)
+    local m=65521
+    local a=(x% m*251+y% m*911+seed% m+salt*3571)%m
+    local b=(y% m*577+x% m*103+seed% m*13+salt*1877)%m
+    for i=1,4 do a,b=b,(a+b*b+137*i)%m end
+    return b/m
+end
 local M={SIZE=12}
 function M.locate(x,y)
     local gx,gy=Iso.to_world(x,y,64,32)
@@ -13,13 +20,12 @@ function M.biome(seed,gx,gy)
     return n>.32 and "grove" or n<-.32 and "moor" or "forest"
 end
 function M.cell(seed,gx,gy)
-    local rng=Random.new((seed+gx*73856093+gy*19349663)%2147483646+1)
     local x,y=Iso.to_screen(gx,gy,64,32)
     local path=math.abs(gx-math.sin(gy*.18)*4)<1.1
     local clear=gx*gx+gy*gy<16 or (x-224)^2+y*y<1600
     local biome=M.biome(seed,gx,gy)
-    local roll=rng:next_float()
-    local r=rng:next_float()
+    local roll=noise(seed,gx,gy,1)
+    local r=noise(seed,gx,gy,2)
     local blocked=not clear and not path and r<(biome=="grove" and .32 or .20)
     return biome,roll,r,blocked,path,clear
 end
@@ -54,6 +60,18 @@ function M.generate(seed,cx,cy)
                 elseif r<.38 then animation,offset="forest_flower",5 end
                 if animation then result.props[#result.props+1]={x=x,y=y+offset,z=-.8+(y+offset)*.001,animation=animation} end
             end
+        end
+    end
+    return result
+end
+function M.encounters(seed,cx,cy)
+    local result={}
+    for i=1,6 do
+        local gx=cx*M.SIZE+math.floor(noise(seed,cx,cy,10+i)*M.SIZE)
+        local gy=cy*M.SIZE+math.floor(noise(seed,cx,cy,20+i)*M.SIZE)
+        local x,y=Iso.to_screen(gx,gy,64,32)
+        if gx*gx+gy*gy>25 and (x-224)^2+y*y>2500 and M.walkable(seed,x,y) then
+            result[#result+1]={x=x,y=y,kind=({"forest_slime","thorn_wolf","spore_shaman"})[1+math.floor(noise(seed,gx,gy,30)*3)],seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1}
         end
     end
     return result
