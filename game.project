@@ -1,6 +1,6 @@
 [project]
 title = Shattered Realms
-version = 0.1.1
+version = 0.1.2
 write_log = 1
 
 [bootstrap]
