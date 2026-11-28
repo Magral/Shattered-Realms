@@ -1282,3 +1282,15 @@ do
  R.prune(cache,25); assert(next(cache)==nil)
  print("OK: 10000 respawn unload/reload cycles")
 end
+
+do
+ local N=require("world.navigation")
+ local points=N.points(73421,0,0)
+ assert(#points>0)
+ local v={}
+ local p={id="test",kind="ruin",x=100,y=100}
+ assert(not N.claim(v,p,0,0))
+ assert(N.claim(v,p,100,100).gold==25)
+ assert(not N.claim(v,p,100,100))
+ print("OK: navigation and one-time landmark rewards")
+end
