@@ -85,7 +85,7 @@ jobs:
             echo "::error::Релиз v0.1.2 уже существует; перезапись запрещена."
             exit 1
           fi
-          gh release create v0.1.2 dist/Shattered-Realms-0.1.2-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.2" --notes "Первый релиз Android ARM64. Автоматические тесты пройдены. Проверка на реальном устройстве выполняется после публикации." --latest
+          gh release create v0.1.2 dist/Shattered-Realms-0.1.2-arm64.apk dist/SHA256SUMS.txt --target "$GITHUB_SHA" --title "Shattered Realms 0.1.2" --notes "Исправление выхода персонажа за пределы процедурной лесной карты. Автоматические тесты, Bob ARM64 и подпись прежним ключом обязательны." --latest
       - name: Удалить временный ключ
         if: always()
         run: rm -rf "$RUNNER_TEMP/signing"
