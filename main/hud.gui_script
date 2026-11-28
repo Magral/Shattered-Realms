@@ -331,6 +331,10 @@ function update(self, dt)
     if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then place_nodes(self) end
 end
 function on_message(self, message_id, message, sender)
+    if message_id==hash("save_result") then
+        gui.set_text(self.save_text,message.ok and "Сохранено" or "Ошибка сохранения")
+        return
+    end
     if message_id ~= hash("hud_update") then return end
     gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
@@ -408,7 +412,7 @@ function on_input(self, action_id, action)
                 local next_value=GameState.sensitivity>=1.25 and .75 or GameState.sensitivity+.25
                 GameState.set_sensitivity(next_value)
                 gui.set_text(self.settings_text,"Чувствительность: "..math.floor(next_value*100).."%")
-            elseif pick(self.save_bg,action.x,action.y) then msg.post("/player#player","save_now");gui.set_text(self.save_text,"Сохранено")
+            elseif pick(self.save_bg,action.x,action.y) then msg.post("/player#player","save_now");gui.set_text(self.save_text,"Сохранение…")
             elseif pick(self.quit_bg,action.x,action.y) then msg.post("/player#player","save_and_exit") end
         end
         return true
