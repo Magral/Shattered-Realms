@@ -337,7 +337,7 @@ end
 
 local function feedback(self,kind)
     local colors={heal=vmath.vector4(0.45,1,0.55,1),shield=vmath.vector4(0.45,0.85,1,1),hurt=vmath.vector4(1,0.45,0.45,1)}
-    sprite.set_constant("#sprite","tint",colors[kind])
+    go.set("#sprite","tint",colors[kind])
     self.feedback_timer=0.25
     self.feedback_active=true
 end
@@ -352,7 +352,7 @@ function update(self, dt)
     self.relic_phoenix_cooldown=math.max(0,(self.relic_phoenix_cooldown or 0)-dt)
     self.feedback_timer=math.max(0,(self.feedback_timer or 0)-dt)
     if self.feedback_timer==0 and self.feedback_active then
-        sprite.set_constant("#sprite","tint",vmath.vector4(1,1,1,1)); self.feedback_active=false
+        go.set("#sprite","tint",vmath.vector4(1,1,1,1)); self.feedback_active=false
     end
     self.relic_shield_timer=self.relic_stats.living_ward>0 and ((self.relic_shield_timer or 0)+dt) or 0
     if self.relic_stats.living_ward>0 and self.relic_shield_timer>=18 then
