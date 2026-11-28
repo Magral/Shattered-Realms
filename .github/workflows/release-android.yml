@@ -81,6 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/bob.jar" https://github.com/defold/defold/releases/download/1.14.1/bob.jar
+          APKSIGNER=$(find "${ANDROID_HOME:?}/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$APKSIGNER"
           java -jar "$RUNNER_TEMP/bob.jar" --platform arm64-android --architectures arm64-android --variant release --archive --bundle-format apk --bundle-output "$RUNNER_TEMP/bundle" --keystore "$RUNNER_TEMP/signing/release.keystore" --keystore-pass "$ANDROID_KEYSTORE_PASSWORD" --keystore-alias "$ANDROID_KEY_ALIAS" build bundle
           mapfile -t apks < <(find "$RUNNER_TEMP/bundle" -name '*.apk' -type f)
           test "${#apks[@]}" -eq 1
