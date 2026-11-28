@@ -73,8 +73,8 @@ do
     if seed<=10 then local same=B.simulate(id,seed*7919,hero);assert(same.won==result.won and same.seconds==result.seconds) end
    end
   end
-  assert(wins[2]>wins[1] and wins[2]>=800)
   print(string.format("WORLD BOSS %s: novice %d/1000, equipped %d/1000; average %.1fs / %.1fs; sites %d",id,wins[1],wins[2],seconds[1]/1000,seconds[2]/1000,sites[id]))
+  assert(wins[2]>wins[1] and wins[2]>=800,"equipped win-rate below target: "..id)
  end
  print(string.format("OK: 2601 world chunks, %d/%d roaming elites, 10000 elite rewards, 6000 model boss fights and v3",elite_n,total_n))
 end

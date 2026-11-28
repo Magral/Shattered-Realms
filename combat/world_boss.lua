@@ -5,7 +5,7 @@ local M={}
 local profiles={
  forest={name="Страж расколотого леса",depth=2,preferred="slam",hp=1.15,damage=1.05,relic="forest_guard",relic_name="Печать расколотого леса",slot="armor",effects={{id="living_ward",name="Защитная кора",power=.18},{id="phoenix",name="Последний росток",power=.10}},defense=7,max_hp=16,attack=0,haste=0},
  grove={name="Король древней рощи",depth=3,preferred="spore_ring",hp=1.22,damage=1.10,relic="grove_king",relic_name="Клинок короля рощи",slot="weapon",effects={{id="devour",name="Пожирание",power=.12},{id="time_fracture",name="Корни времени",power=.16}},defense=0,max_hp=5,attack=13,haste=2},
- moor={name="Оракул туманных топей",depth=4,preferred="void_burst",hp=1.18,damage=1.16,relic="moor_oracle",relic_name="Око болотного оракула",slot="accessory",effects={{id="starfall",name="Болотное затмение",power=.24},{id="rift_sight",name="Дар разлома",power=.12}},defense=3,max_hp=8,attack=3,haste=3}
+ moor={name="Оракул туманных топей",depth=4,preferred="void_burst",hp=1.05,damage=1.10,relic="moor_oracle",relic_name="Око болотного оракула",slot="accessory",effects={{id="starfall",name="Болотное затмение",power=.24},{id="rift_sight",name="Дар разлома",power=.12}},defense=3,max_hp=8,attack=3,haste=3}
 }
 function M.get(id) return profiles[id] or profiles.forest end
 function M.new(id)
