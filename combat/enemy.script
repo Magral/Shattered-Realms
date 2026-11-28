@@ -33,7 +33,7 @@ local function defeat(self)
     self.configured=false
     clear_warning(self)
     if self.room then
-        msg.post("/player#player","dungeon_defeated",{room=self.room})
+        msg.post("/player#player","dungeon_defeated",{room=self.room,elite=self.elite==true,enemy_kind=self.kind})
     end
     local position = go.get_position()
     local reward = Rewards.roll(self.kind, self.seed)
@@ -73,6 +73,7 @@ function on_message(self, message_id, message, sender)
         self.data = {}
         for k,v in pairs(Data.get(self.kind)) do self.data[k]=v end
         self.room=message.room
+        self.elite=message.elite==true
         self.depth=message.depth or 1
         self.preferred=message.preferred
         self.boss_curse=message.boss_curse_id=="blood_oath" and {hp_multiplier=message.boss_curse_hp_multiplier or 1.12,damage_multiplier=message.boss_curse_damage_multiplier or 1.18} or nil
@@ -112,7 +113,14 @@ function on_message(self, message_id, message, sender)
         self.weaken_timer = math.max(self.weaken_timer, message.duration or 5)
         self.weaken_factor = math.min(self.weaken_factor, message.factor or 0.7)
     elseif message_id == hash("take_damage") and self.configured then
-        local hp, dealt, dead = Combat.apply_damage(self.hp, message.amount or 0)
+        local hp, dealt, dead
+        if self.boss then
+            Boss.observe(self.boss,message.damage_type,message.amount or 0)
+            dead=Boss.damage(self.boss,message.amount or 0,message.damage_type)
+            hp=self.boss.hp
+        else
+            hp,dealt,dead=Combat.apply_damage(self.hp,message.amount or 0)
+        end
         self.hp = hp
         spawn_effect(self, go.get_position())
         if dead then
@@ -135,7 +143,16 @@ function update(self, dt)
     if self.burn_timer > 0 then
         self.burn_tick = self.burn_tick - dt
         if self.burn_tick <= 0 then
-            local hp, _, dead = Combat.apply_damage(self.hp, self.burn_damage)
+            local hp, dead
+            if self.boss then
+                Boss.observe(self.boss,"fire",self.burn_damage)
+                dead=Boss.damage(self.boss,self.burn_damage,"fire")
+                hp=self.boss.hp
+            else
+                local _,_,is_dead
+                hp,_,is_dead=Combat.apply_damage(self.hp,self.burn_damage)
+                dead=is_dead
+            end
             self.hp = hp
             self.burn_tick = 1
             if dead then defeat(self); return end
