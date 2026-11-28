@@ -168,7 +168,7 @@ for _, rarity in ipairs(ItemData.rarities) do
     assert(math.abs(actual - expected) < math.max(35, expected * 0.12),
         "распределение редкости слишком далеко от заданных весов: " .. rarity.id)
 end
-for base_id in pairs(ItemData.bases) do assert(base_counts[base_id] > 2500, "база предмета не появляется: " .. base_id) end
+for _,base_id in ipairs({"apprentice_wand","thornwood_staff","forest_leather","mossweave_robe","emerald_ring","spore_amulet"}) do assert(base_counts[base_id] > 2500, "база предмета не появляется: " .. base_id) end
 assert(drop_count > 7000 and drop_count < 8200, "частота выпадения должна быть близка к 38%")
 
 local inventory, equipped = {}, {}
@@ -1323,4 +1323,64 @@ do
  assert(selected==far and delay==.7)
  assert(P.choose({a={far}},400,0,0,18)==nil)
  print("OK: 2420 chunks, unique walkable encounters, deterministic spawn selection and limits")
+end
+
+do
+ local B=require("world.biomes")
+ local C=require("world.chunks")
+ local N=require("world.navigation")
+ local R=require("combat.rewards")
+ local S=require("loot.save_data")
+ local seen,biomes={},{}
+ local events={cache=true,ancient_tree=true,spring=true,lost_relic=true}
+ for cy=-25,25 do for cx=-25,25 do
+  local p=C.landmark(73421,cx,cy)
+  if p and events[p.kind] then
+   seen[p.kind]=true
+   p.id=C.key(cx,cy)
+   assert(C.walkable(73421,p.x,p.y))
+   local visited={}
+   assert(N.claim(visited,p,p.x,p.y))
+   assert(not N.claim(visited,p,p.x,p.y))
+   local a=C.landmark(73421,cx,cy)
+   assert(a.kind==p.kind and a.x==p.x and a.y==p.y)
+  end
+  for _,e in ipairs(C.encounters(73421,cx,cy)) do
+   biomes[e.biome]=true
+   assert(e.kind== "forest_slime" or e.kind=="thorn_wolf" or e.kind=="spore_shaman")
+  end
+ end end
+ for id in pairs(events) do assert(seen[id],"missing event "..id) end
+ for _,id in ipairs({"forest","grove","moor"}) do assert(biomes[id]) end
+ local found={}
+ for _,id in ipairs({"grove","moor"}) do
+  local allowed={}
+  for _,v in ipairs(B.get(id).pool) do allowed[v]=true end
+  local drops=0
+  for seed=1,5000 do
+   -- Разнесённые seed, чтобы не зависеть от соседних состояний PRNG.
+   local a=R.roll("forest_slime",seed*7919,1,id)
+   local b=R.roll("forest_slime",seed*7919,1,id)
+   assert(a.xp==b.xp and a.gold==b.gold and a.essence==b.essence)
+   assert((a.item==nil)==(b.item==nil))
+   if a.item then
+    drops=drops+1; found[a.item.base_id]=true
+    assert(allowed[a.item.base_id] and a.item.id==b.item.id)
+    if drops<=3 then
+     local restored=S.unpack(S.pack({inventory={a.item}}))
+     assert(restored.inventory[1].base_id==a.item.base_id)
+    end
+   end
+  end
+  assert(drops>1500 and drops<3000)
+ end
+ for _,id in ipairs({"grove_barkcoat","grove_fang","moor_scepter","moor_charm"}) do assert(found[id],"regional base missing: "..id) end
+ local old=R.roll("forest_slime",12345)
+ local forest=R.roll("forest_slime",12345,1,"forest")
+ assert(old.xp==forest.xp and old.gold==forest.gold and old.essence==forest.essence)
+ assert((old.item and old.item.id)==(forest.item and forest.item.id))
+ local a={id="old",kind="ruin",x=0,y=0}
+ local b={id="new",kind="cache",x=20,y=0}
+ assert(N.target({a,b},{old=true},0,0)==b)
+ print("OK: 2601 regional chunks, four repeat-safe events, 10000 regional loot rolls and save compatibility")
 end

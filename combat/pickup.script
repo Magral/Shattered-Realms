@@ -12,7 +12,7 @@ function on_message(self, message_id, message, sender)
         self.item_id = message.item_id
         if self.item_id then
             self.item = {
-                id = message.item_id, name = message.item_name, slot = message.item_slot, set_id = message.set_id,
+                id = message.item_id, base_id=message.item_base_id, name = message.item_name, slot = message.item_slot, set_id = message.set_id,
                 icon = message.icon, rarity = message.rarity, rarity_name = message.rarity_name,
                 level = message.item_level, attack = message.attack, defense = message.defense,
                 max_hp = message.max_hp, haste = message.haste, affixes = message.affixes,
@@ -45,6 +45,7 @@ function update(self, dt)
         local payload = { xp = self.xp, gold = self.gold, essence = self.essence }
         if self.item then
             payload.item_id, payload.item_name, payload.item_slot = self.item.id, self.item.name, self.item.slot
+            payload.item_base_id=self.item.base_id
             payload.icon, payload.rarity, payload.rarity_name = self.item.icon, self.item.rarity, self.item.rarity_name
             payload.item_level, payload.item_attack = self.item.level, self.item.attack
             payload.item_defense, payload.item_max_hp, payload.item_haste = self.item.defense, self.item.max_hp, self.item.haste

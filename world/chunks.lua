@@ -1,5 +1,6 @@
 -- Детерминированные чанки в глобальных координатах, без зависимости от порядка загрузки.
 local Iso=require("world.isometric")
+local Biomes=require("world.biomes")
 -- Нелинейный хеш с точными целочисленными операциями в Lua 5.1 и 5.4.
 local function noise(seed,x,y,salt)
     local m=65521
@@ -26,7 +27,10 @@ function M.landmark(seed,cx,cy)
     local x,y=Iso.to_screen(gx,gy,64,32)
     if gx*gx+gy*gy<100 or (x-224)^2+y*y<6400 then return nil end
     local k=math.floor(noise(seed,cx,cy,84)*3)+1
-    return {gx=gx,gy=gy,x=x,y=y,kind=({"ruin","shrine","grove"})[k],animation=({"forest_ruin","dungeon_altar","forest_oak"})[k]}
+    local biome=M.biome(seed,gx,gy)
+    local kind,animation=({"ruin","shrine","grove"})[k],({"forest_ruin","dungeon_altar","forest_oak"})[k]
+    local event,visual=Biomes.event(biome,kind,noise(seed,cx,cy,85))
+    return {gx=gx,gy=gy,x=x,y=y,kind=event or kind,animation=visual or animation,biome=biome}
 end
 function M.cell(seed,gx,gy)
     local x,y=Iso.to_screen(gx,gy,64,32)
@@ -89,7 +93,8 @@ function M.encounters(seed,cx,cy)
         local key=M.key(gx,gy)
         if not occupied[key] and gx*gx+gy*gy>25 and (x-224)^2+y*y>2500 and M.walkable(seed,x,y) then
             occupied[key]=true
-            result[#result+1]={x=x,y=y,kind=({"forest_slime","thorn_wolf","spore_shaman"})[1+math.floor(noise(seed,gx,gy,30)*3)],seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1}
+            local biome=M.biome(seed,gx,gy)
+            result[#result+1]={x=x,y=y,biome=biome,kind=Biomes.enemy(biome,noise(seed,gx,gy,30)),seed=math.floor(noise(seed,gx,gy,31)*2147483646)+1}
         end
     end
     return result

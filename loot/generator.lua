@@ -20,10 +20,11 @@ local function scaled(value, multiplier, level)
     return math.max(1, math.floor(value * multiplier + (level - 1) * 0.35))
 end
 
-function Generator.generate(seed, level, forced_rarity, guaranteed_effects)
+function Generator.generate(seed, level, forced_rarity, guaranteed_effects, base_pool)
     assert(type(seed) == "number" and level >= 1, "нужны seed и уровень предмета >= 1")
     local rng = Random.new(seed)
-    local base_id = BASE_IDS[rng:integer(1, #BASE_IDS)]
+    local pool_ids = base_pool or BASE_IDS
+    local base_id = pool_ids[rng:integer(1, #pool_ids)]
     local base = Data.bases[base_id]
     local rarity = choose_weighted(rng, Data.rarities)
     if forced_rarity then
@@ -83,12 +84,15 @@ function Generator.generate(seed, level, forced_rarity, guaranteed_effects)
     return item
 end
 
-function Generator.roll_drop(seed, level, chance)
+function Generator.roll_drop(seed, level, chance, base_pool)
     chance = chance or 0.38
     assert(chance >= 0 and chance <= 1, "шанс выпадения должен быть от 0 до 1")
     local rng = Random.new(seed)
     if rng:next_float() >= chance then return nil end
-    return Generator.generate(seed + 104729, level or 1)
+    -- Для региональной таблицы используем следующее состояние PRNG, иначе
+    -- условие выпадения коррелирует с выбором базы и исключает часть предметов.
+    local item_seed = base_pool and rng:next_int() or seed + 104729
+    return Generator.generate(item_seed, level or 1, nil, nil, base_pool)
 end
 
 function Generator.rarity_data()

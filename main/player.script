@@ -1,4 +1,6 @@
 local Navigation=require("world.navigation")
+local Biomes=require("world.biomes")
+local IsoWorld=require("world.isometric")
 local Chunks=require("world.chunks")
 local GameState=require("core.game_state")
 -- Управление магом, автоматический бой, добыча, экипировка и сохранения.
@@ -217,8 +219,10 @@ local function update_hud(self, target)
             if #markers>=18 then break end
             if e.x and e.y then markers[#markers+1]={x=e.x-self.position.x,y=e.y-self.position.y,kind="enemy"} end
         end
-        local p=points[1]
-        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=Navigation.names[p.kind],near=p.kind~="portal" and not self.visited_landmarks[p.id] and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2})
+        local p=Navigation.target(points,self.visited_landmarks,self.position.x,self.position.y)
+        local gx,gy=IsoWorld.to_world(self.position.x,self.position.y,64,32)
+        local biome=Biomes.get(Chunks.biome(73421,gx,gy)).name
+        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=Navigation.names[p.kind],biome=biome,near=p.kind~="portal" and not self.visited_landmarks[p.id] and (p.x-self.position.x)^2+(p.y-self.position.y)^2<=48^2})
     else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
 end
 
@@ -286,7 +290,7 @@ local function spawn_reward(self, message)
     if pickup then
         msg.post(msg.url(nil, pickup, "pickup"), "configure", {
             xp = message.xp, gold = message.gold, essence = message.essence,
-            item_id = message.item_id, item_name = message.item_name,
+            item_id = message.item_id, item_base_id=message.item_base_id, item_name = message.item_name,
             item_slot = message.item_slot, icon = message.icon,
             rarity = message.rarity, rarity_name = message.rarity_name,
             item_level = message.item_level, attack = message.item_attack,
@@ -333,7 +337,8 @@ function init(self)
     self.boss_ritual_curse=nil
     self.inventory, self.equipment = {}, {}
     self.selected_index = 1
-    self.visited_landmarks=sys.load(sys.get_save_file("shattered_realms","landmarks")) or {}
+    local loaded_landmarks=sys.load(sys.get_save_file("shattered_realms","landmarks"))
+    self.visited_landmarks=type(loaded_landmarks)=="table" and loaded_landmarks or {}
     self.enemies = {}
     self.attack_timer, self.invulnerable = 0.45, 0
     self.elapsed, self.hud_timer = 0, 0
@@ -537,7 +542,7 @@ end
 
 function on_message(self, message_id, message, sender)
     if message_id==hash("landmark_interact") and not self.in_dungeon and not self.dead and not GameState.paused then
-        local p=Navigation.points(73421,self.position.x,self.position.y)[1]
+        local p=Navigation.target(Navigation.points(73421,self.position.x,self.position.y),self.visited_landmarks,self.position.x,self.position.y)
         local reward=Navigation.claim(self.visited_landmarks,p,self.position.x,self.position.y)
         if reward then
             self.gold=self.gold+(reward.gold or 0); self.essence=self.essence+(reward.essence or 0)
@@ -727,7 +732,7 @@ function on_message(self, message_id, message, sender)
         if gained > 0 then self.hp = math.min(self.max_hp, self.hp + gained * 15); self.skill_points = self.skill_points + gained end
         if message.item_id then
             local item = {
-                id = message.item_id, name = message.item_name, slot = message.item_slot,
+                id = message.item_id, base_id=message.item_base_id, name = message.item_name, slot = message.item_slot,
                 icon = message.icon, rarity = message.rarity, rarity_name = message.rarity_name,
                 level = message.item_level or 1, attack = message.item_attack or 0,
                 defense = message.item_defense or 0, max_hp = message.item_max_hp or 0,

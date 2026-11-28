@@ -366,7 +366,7 @@ function on_message(self, message_id, message, sender)
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
         gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible);gui.set_enabled(self.nav_label,visible)
-        local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1)}
+        local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1),cache=vmath.vector4(1,.9,.3,1),ancient_tree=vmath.vector4(.3,1,.6,1),spring=vmath.vector4(.4,.8,1,1),lost_relic=vmath.vector4(.85,.4,1,1)}
         for i,node in ipairs(self.map_marks) do
             local m=message.markers[i]
             local inside=m and math.abs(m.x)<=480 and math.abs(m.y)<=480
@@ -375,7 +375,7 @@ function on_message(self, message_id, message, sender)
         end
         local dx,dy=message.dx or 0,message.dy or 0
         local direction=math.abs(dx)>math.abs(dy) and (dx>0 and "В" or "З") or (dy>0 and "С" or "Ю")
-        gui.set_text(self.nav_label,message.title..(message.dx and (" · "..direction.." "..math.floor(math.sqrt(dx*dx+dy*dy))) or ""))
+        gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..message.title..(message.dx and (" · "..direction.." "..math.floor(math.sqrt(dx*dx+dy*dy))) or ""))
         gui.set_enabled(self.landmark_bg,visible and message.near==true);gui.set_enabled(self.landmark_text,visible and message.near==true)
         return
     end
