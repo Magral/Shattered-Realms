@@ -1,3 +1,4 @@
+local Respawn=require("world.respawn")
 -- Процедурная лесная поляна и стартовая встреча.
 local Chunks = require("world.chunks")
 local GameState = require("core.game_state")
@@ -82,8 +83,8 @@ local function unload(self,key)
             local alive=slot.id and go.exists(slot.id)
             if alive then go.delete(slot.id) end
             local ready=slot.ready
-            if slot.id and not alive then ready=self.world_time+25 end
-            if ready>self.world_time then self.respawn[key..":"..i]=ready end
+            if slot.id and not alive then ready=Respawn.dead(self.world_time) end
+            Respawn.store(self.respawn,key..":"..i,ready,self.world_time)
         end
         self.groups[key]=nil
     end
@@ -102,7 +103,7 @@ local function load_chunk(self,key,coord)
     self.chunks[key]=ids
     self.groups[key]={}
     for i,data in ipairs(Chunks.encounters(WORLD_SEED,coord.x,coord.y)) do
-        self.groups[key][#self.groups[key]+1]={data=data,ready=self.respawn[key..":"..i] or 0}
+        self.groups[key][#self.groups[key]+1]={data=data,ready=Respawn.restore(self.respawn,key..":"..i,self.world_time)}
     end
 end
 local function stream(self,x,y)
@@ -122,13 +123,13 @@ local function stream(self,x,y)
 end
 local function update_groups(self,p,dt)
     self.world_time=self.world_time+dt
-    for key,ready in pairs(self.respawn) do if ready<=self.world_time then self.respawn[key]=nil end end
+    Respawn.prune(self.respawn,self.world_time)
     local live=0
     for _,group in pairs(self.groups) do
         for _,slot in ipairs(group) do
             if slot.id then
                 if go.exists(slot.id) then live=live+1
-                else slot.id=nil;slot.ready=self.world_time+25 end
+                else slot.id=nil;slot.ready=Respawn.dead(self.world_time) end
             end
         end
     end
