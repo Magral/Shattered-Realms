@@ -9,3 +9,5 @@ textures {
 }
 
 max_nodes: 512
+
+material: "/builtins/materials/gui.material"
