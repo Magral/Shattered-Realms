@@ -1054,3 +1054,33 @@ do
  assert(count==1000)
  print("OK: 1000 экспедиций, 12000 сравнений мутаций, 40 циклов сохранения и адаптация")
 end
+
+-- Регрессии релизной совместимости и экономики.
+do
+ local R=require("loot.legendary_relics")
+ local C=require("loot.crafting")
+ local S=require("loot.save_data")
+ for depth=1,20 do
+  for i=1,50 do
+   local seed=2147483646-i*7919
+   local a,b=R.generate(seed,depth),R.generate(seed,depth)
+   assert(a.id==b.id and a.relic_power==b.relic_power)
+   assert(a.icon and a.base_id and type(a.affixes)=="table")
+   local expected=((seed%10000)*5245+depth*2345)%10000
+   local base=R.catalog[(seed*17+depth*31+math.floor(seed/7))%#R.catalog+1]
+   assert(math.abs(a.relic_power-base.power*(0.9+(expected%201)/1000)*(1+depth*0.008))<0.000001)
+   local preview=C.preview(a)
+   local upgraded,gold,essence,ok=C.upgrade(a,preview.gold,preview.essence)
+   assert(ok and gold==0 and essence==0 and upgraded.level==a.level+1)
+   assert(upgraded.relic_power==a.relic_power)
+   local _,_,_,failed=C.upgrade(a,preview.gold-1,preview.essence)
+   assert(not failed)
+   local restored=S.unpack(S.pack({inventory={upgraded}}))
+   assert(restored.inventory[1].relic_power==a.relic_power and restored.inventory[1].icon==a.icon)
+  end
+ end
+ local malformed=S.unpack({version=3,level="invalid",gold=-100,hp="invalid",essence="123"})
+ assert(malformed and malformed.level==1 and malformed.gold==0 and malformed.essence==123)
+ assert(S.unpack({version=999})==nil)
+ print("OK: 1000 реликвий, экономика улучшений и восстановление сохранений")
+end
