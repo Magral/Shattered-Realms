@@ -203,12 +203,12 @@ function update(self, dt)
                 self.pending=nil
                 go.set("#sprite","tint",vmath.vector4(1,1,1,1))
             end
-        elseif self.world_boss and distance>145 and distance<350 then
-            local step=math.min(distance-145,52*dt)
+        elseif self.world_boss and distance>70 and distance<350 and (self.attack_timer>0 or distance>=250) then
+            local step=math.min(distance-70,52*dt)
             position.x,position.y=Chunks.move(73421,position.x,position.y,dx/distance*step,dy/distance*step)
             position.z=-0.72+position.y*.001;go.set_position(position)
         elseif distance<250 and self.attack_timer<=0 then
-            self.pending=Boss.attack(self.boss,self.depth)
+            self.pending=self.world_boss and WorldBoss.attack(self.boss,self.depth,dx,dy) or Boss.attack(self.boss,self.depth)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
             self.aim=(self.pending.kind=="void_burst" or (self.world_boss and self.pending.kind=="arcane_pulse")) and hero or position

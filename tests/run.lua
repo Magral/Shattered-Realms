@@ -1484,6 +1484,9 @@ do
  local heroes={{hp=90,dps=5,defense=0,dodge=.12},{hp=150,dps=15,defense=5,dodge=.55}}
  for _,id in ipairs({"forest","grove","moor"}) do
   local b=B.new(id)
+  local a=B.attack(b,B.get(id).depth,240,0)
+  assert(a.kind=="void_burst" or a.kind=="arcane_pulse")
+  b=B.new(id)
   local max=b.hp
   Boss.damage(b,max*.36);assert(b.phase==2)
   Boss.damage(b,max*.34);assert(b.phase==3)

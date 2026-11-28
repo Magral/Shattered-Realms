@@ -24,6 +24,16 @@ function M.reward(site)
   unique_effect=effects[1].id,unique_name=effects[1].name,unique_effects=effects,relic_power=effects[1].power}
  return {item=item,gold=140+p.depth*20,essence=35+p.depth*5,xp=100+p.depth*20}
 end
+-- Босс не должен бесконечно атаковать зону, недостижимую для стоящего вдали игрока.
+function M.attack(state,depth,dx,dy)
+ local a=Boss.attack(state,depth)
+ if not a then return nil end
+ if a.kind~="void_burst" and a.kind~="arcane_pulse" and not Boss.hit(a.kind,dx,dy) then
+  a.kind="void_burst"
+  a.warning=math.max(1,a.warning)
+ end
+ return a
+end
 -- Расчётная модель одиночного боя: DPS/защита/вероятность ухода из зоны.
 -- Реальное перемещение, FPS, группы врагов и сенсорный ввод здесь не моделируются.
 function M.simulate(id,seed,hero)
@@ -34,7 +44,7 @@ function M.simulate(id,seed,hero)
  local seconds,attacks=0,0
  local phases={[1]=true}
  while hp>0 and boss.hp>0 and attacks<100 do
-  local attack=Boss.attack(boss,p.depth)
+  local attack=M.attack(boss,p.depth,hero.distance or 100,0)
   local duration=attack.warning+attack.cooldown
   local damage=hero.dps*duration*(.8+.4*rng:next_float())
   Boss.observe(boss,hero.element or "arcane",damage)
