@@ -90,6 +90,16 @@ jobs:
             sleep 3
             import -window "$window" "$3/world.png"
             for i in $(seq 1 35); do grep -q SR_REWARD_COLLECTED "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
+            xdotool windowfocus --sync "$window"
+            xdotool mousemove --window "$window" 202 926 mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep 1
+            import -window "$window" "$3/bag.png"
+            xdotool mousemove --window "$window" 506 265 mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep .5
             import -window "$window" "$3/combat.png"
             xdotool windowfocus --sync "$window"
             xdotool keydown Escape
