@@ -551,6 +551,7 @@ function update(self, dt)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
+                    self.dungeon_block_reported=false
                     print("SR_DUNGEON_ROOM_ENTERED:"..id)
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
                 end
@@ -787,7 +788,7 @@ function on_message(self, message_id, message, sender)
             end
         end
         if not self.dead and self.in_dungeon and self.locked_room==message.room then
-            self.cleared_rooms[message.room]=true; self.locked_room=nil
+            self.cleared_rooms[message.room]=true; self.locked_room=nil; self.dungeon_block_reported=false
             local room=self.dungeon_graph.rooms[message.room]
             if not room or room.kind~="boss" then
                 self.ritual_effects=Rituals.advance_chain(self.ritual_effects,room and room.kind)
