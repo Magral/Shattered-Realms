@@ -63,6 +63,21 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
         local animation=graph.rift and ("rift_"..graph.biome.id.."_floor_"..(tile_seed%2)) or ("dungeon_floor_"..(tile_seed%4))
         self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,animation,2000+x,y,-10)
     end
+    for _,room in ipairs(layout.rooms) do
+        local extent=room.kind=="boss" and 4 or 2
+        for _,sx in ipairs({-1,1}) do
+            for _,sy in ipairs({-1,1}) do
+                local px,py=Iso.to_screen(room.x+sx*extent,room.y+sy*extent,64,32)
+                local pillar=spawn_sprite(self,"dungeon_column",2000+px,py+32,-0.7+py*0.001)
+                self.dungeon_props[#self.dungeon_props+1]=pillar
+            end
+        end
+        for _,side in ipairs({-1,1}) do
+            local tx,ty=Iso.to_screen(room.x+side*(extent-1),room.y+extent,64,32)
+            local torch=spawn_sprite(self,"dungeon_brazier",2000+tx,ty+26,-0.65+ty*0.001)
+            self.dungeon_props[#self.dungeon_props+1]=torch
+        end
+    end
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
         if r.kind=="treasure" or r.kind=="trap" or r.kind=="altar" then
