@@ -131,7 +131,7 @@ jobs:
                 sleep .25
               done
               xdotool mouseup 1
-              after=$(grep -c SR_ENEMY_DEFEATED "$2" || true)
+              after=$(grep -c SR_ENEMY_DEFEATED "$3" || true)
               if [ "$after" -le "$before" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
               sleep .2
             }
