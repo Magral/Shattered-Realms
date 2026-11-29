@@ -544,7 +544,7 @@ function update(self, dt)
             end
             local encounter_room=r.kind=="combat" or r.kind=="elite" or r.kind=="boss"
             local room_reached=r.kind=="boss" and cell and cell.owner==id
-                or (encounter_room and math.abs(self.position.x-2000-x)<72 and math.abs(self.position.y-y)<40)
+                or (encounter_room and math.abs(self.position.x-2000-x)<40 and math.abs(self.position.y-y)<32)
                 or (not encounter_room and math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16)
             if room_reached then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
