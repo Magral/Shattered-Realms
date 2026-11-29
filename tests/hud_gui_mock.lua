@@ -131,6 +131,7 @@ assert(not self.objective_label.text:find("\\n",1,true),"route panel must not re
 viewport_width,viewport_height=540,960
 update(self,0)
 assert(self.objective_bg.x>=self.objective_bg.w/2 and self.objective_bg.x<=viewport_width-self.objective_bg.w/2,"portrait route panel must stay within screen")
+assert(self.objective_label.x>=self.objective_bg.x-self.objective_bg.w/2 and self.objective_label.y<=self.objective_bg.y+self.objective_bg.h/2,"route text must remain inside its card")
 assert(self.map_bg.x+self.map_bg.w/2<=viewport_width,"portrait minimap must stay within screen")
 assert(self.open_bg.x-self.open_bg.w/2>=self.objective_bg.x+self.objective_bg.w/2,"portrait menu must not overlap the route card")
 assert(self.open_bg.x+self.open_bg.w/2<=self.map_bg.x-self.map_bg.w/2,"portrait menu must not overlap the minimap")
