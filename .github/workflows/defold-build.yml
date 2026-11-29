@@ -84,7 +84,7 @@ jobs:
             sleep 3
             import -window "$window" "$3/menu.png"
             xdotool windowfocus --sync "$window"
-            xdotool mousemove --window "$window" 480 188 mousedown 1
+            xdotool mousemove --window "$window" 270 398 mousedown 1
             sleep .2
             xdotool mouseup 1
             sleep 3
@@ -99,7 +99,7 @@ jobs:
             import -window "$window" "$3/after-input.png"
             kill -0 "$pid"
             xdotool windowfocus --sync "$window"
-            xdotool mousemove --window "$window" 480 330 mousedown 1
+            xdotool mousemove --window "$window" 270 542 mousedown 1
             sleep .2
             xdotool mouseup 1
             for i in $(seq 1 10); do ! kill -0 "$pid" && break; sleep 1; done
