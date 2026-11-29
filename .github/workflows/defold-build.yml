@@ -119,29 +119,27 @@ jobs:
             sleep 2
             import -window "$window" "$3/dungeon.png"
             move_and_kill() {
-              local target_x="$1" target_y="$2" before after
-              before=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
+              local target_x="$1" target_y="$2" before_entered before_defeated entered defeated
+              before_entered=$(grep -c SR_DUNGEON_ROOM_ENTERED "$3" || true)
+              before_defeated=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
               xdotool windowfocus --sync "$window"
               xdotool mousemove --window "$window" 92 805 mousedown 1
               xdotool mousemove --window "$window" "$target_x" "$target_y"
               for step in $(seq 1 400); do
-                after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
-                if [ "$after" -gt "$before" ]; then break; fi
+                entered=$(grep -c SR_DUNGEON_ROOM_ENTERED "$3" || true)
+                if [ "$entered" -gt "$before_entered" ]; then break; fi
                 kill -0 "$pid" || return 1
                 sleep .05
               done
               xdotool mouseup 1
-              after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
-              if [ "$after" -le "$before" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
-              sleep .2
-            }
-            move_for() {
-              local target_x="$1" target_y="$2" seconds="$3"
-              xdotool windowfocus --sync "$window"
-              xdotool mousemove --window "$window" 92 805 mousedown 1
-              xdotool mousemove --window "$window" "$target_x" "$target_y"
-              sleep "$seconds"
-              xdotool mouseup 1
+              if [ "$entered" -le "$before_entered" ]; then echo "Dungeon room was not entered toward $target_x,$target_y"; return 1; fi
+              for step in $(seq 1 400); do
+                defeated=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
+                if [ "$defeated" -gt "$before_defeated" ]; then break; fi
+                kill -0 "$pid" || return 1
+                sleep .05
+              done
+              if [ "$defeated" -le "$before_defeated" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
               sleep .2
             }
             move_to_boss() {
@@ -167,13 +165,9 @@ jobs:
             sleep .3
             import -window "$window" "$3/dungeon-room.png"
             move_and_kill 136 780 "$2"
-            move_for 57 838 .5
-            move_for 75 820 .25
             move_and_kill 48 780 "$2"
             move_and_kill 48 780 "$2"
-            move_for 136 827 .6
             move_and_kill 136 780 "$2"
-            move_for 48 827 .6
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
