@@ -73,7 +73,7 @@ local function show_page(self, page)
         gui.set_color(entry.bg,entry.page==page and vmath.vector4(.42,.27,.09,1) or vmath.vector4(.055,.075,.09,1))
     end
     local world_hud_visible=not self.panel_open and not self.pause_open
-    for _,node in ipairs({self.map_frame,self.map_bg,self.map_hero,self.quest_frame,self.quest_bg,self.quest_icon,self.nav_label}) do
+    for _,node in ipairs({self.map_frame,self.map_bg,self.map_hero,self.quest_frame,self.quest_bg,self.quest_icon,self.nav_label,self.landmark_bg,self.landmark_text}) do
         gui.set_enabled(node,world_hud_visible)
     end
     for _,node in ipairs(self.map_marks or {}) do gui.set_enabled(node,world_hud_visible) end
@@ -805,7 +805,7 @@ function on_input(self, action_id, action)
                 if self.panel_open and self.page==entry.page then
                     self.panel_open=false;GameState.set_paused(false);show_page(self,self.page)
                 else
-                    self.panel_open=true;GameState.set_paused(true);show_page(self,entry.page)
+                    self.panel_open=true;GameState.set_paused(true);gui.set_enabled(self.tutorial,false);show_page(self,entry.page)
                 end
                 return true
             end
