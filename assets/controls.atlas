@@ -90,3 +90,6 @@ animations { id: "ui_item_amulet" images { image: "/assets/ui_item_amulet.png" }
 
 images { image: "/assets/ui_item_boots.png" }
 animations { id: "ui_item_boots" images { image: "/assets/ui_item_boots.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/magic_bolt.png" }
+animations { id: "ui_skill_magic" images { image: "/assets/magic_bolt.png" } playback: PLAYBACK_NONE fps: 1 }
