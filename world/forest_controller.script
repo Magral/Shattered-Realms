@@ -70,6 +70,11 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
             local left_x,left_y=Iso.to_screen(r.x-2,r.y+2,64,32)
             local back_x,back_y=Iso.to_screen(r.x+2,r.y+2,64,32)
             local right_x,right_y=Iso.to_screen(r.x+2,r.y-2,64,32)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_lantern_light",2000+right_x,right_y,-9.4)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_rune_light",2000+left_x,left_y,-9.5)
+            if r.kind=="boss" then
+                self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_rune_light",2000+x,y,-9.3)
+            end
             self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_column",2000+left_x,left_y+27,-4)
             self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_column",2000+back_x,back_y+27,-4)
             self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_brazier",2000+right_x,right_y+25,-4)
