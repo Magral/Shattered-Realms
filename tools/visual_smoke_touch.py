@@ -64,6 +64,8 @@ def main():
         elif kind == "boss":
             wait_for(log, event)
             wait_for(log, "SR_BOSS_TELEGRAPH_READY")
+            # The log is written during update. Let Defold draw the warning before capture.
+            time.sleep(.15)
             subprocess.run(("import", "-window", window, boss_frame), check=True)
 
 
