@@ -70,7 +70,7 @@ local function show_page(self,page)
     gui.set_enabled(self.close_bg,self.panel_open);gui.set_enabled(self.close_text,self.panel_open)
     gui.set_enabled(self.exit_bg,false);gui.set_enabled(self.exit_text,false)
     local boss_visible=self.target_is_boss and not self.panel_open and not self.pause_open
-    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
+    for _,node in ipairs({self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
     update_dock(self)
 end
 local function rarity_color(rarity)
@@ -151,7 +151,8 @@ local function place_nodes(self)
     local boss_y=height-150
     local boss_w=math.min(500,width-20)
     local boss_bar_w=math.min(460,width-56)
-    gui.set_position(self.boss_panel,gui_vector(width*.5,boss_y,2));gui.set_size(self.boss_panel,gui_vector(boss_w,88,0))
+    gui.set_position(self.boss_frame,gui_vector(width*.5,boss_y,1));gui.set_size(self.boss_frame,gui_vector(boss_w,88,0))
+    gui.set_position(self.boss_panel,gui_vector(width*.5,boss_y,2));gui.set_size(self.boss_panel,gui_vector(boss_w-4,84,0))
     gui.set_position(self.boss_name,gui_vector(width*.5,boss_y+27,5))
     gui.set_position(self.boss_phase,gui_vector(width*.5,boss_y+5,5))
     gui.set_position(self.boss_hp_back,gui_vector(width*.5,boss_y-22,4));gui.set_size(self.boss_hp_back,gui_vector(boss_bar_w,12,0))
@@ -438,7 +439,8 @@ function init(self)
     gui.set_pivot(self.economy, gui.PIVOT_E)
     self.target = label(0, 0, "", 2, vmath.vector4(1, 0.86, 0.56, 1))
     gui.set_pivot(self.target, gui.PIVOT_E)
-    self.boss_panel=box(0,0,500,88,2,vmath.vector4(.035,.045,.06,.96))
+    self.boss_frame=box(0,0,500,88,1,vmath.vector4(.78,.49,.17,1))
+    self.boss_panel=box(0,0,496,84,2,vmath.vector4(.035,.045,.06,.96))
     self.boss_name=label(0,0,"",5,vmath.vector4(1,.88,.62,1))
     self.boss_phase=label(0,0,"",5,vmath.vector4(1,.48,.24,1))
     self.boss_hp_back=box(0,0,460,12,4,vmath.vector4(.18,.08,.10,1))
@@ -447,7 +449,7 @@ function init(self)
     self.boss_warning_bg=box(0,0,460,62,4,vmath.vector4(.42,.10,.07,.96))
     self.boss_warning=label(0,0,"",5,vmath.vector4(1,.95,.84,1))
     self.boss_warning_timer=0;self.target_is_boss=false
-    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,self.boss_warning_bg,self.boss_warning}) do gui.set_enabled(node,false) end
+    for _,node in ipairs({self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,self.boss_warning_bg,self.boss_warning}) do gui.set_enabled(node,false) end
     button(self, "open", "Меню", vmath.vector4(0.16, 0.22, 0.18, 0.94), 112, 36)
     button(self,"altar","Благословение",vmath.vector4(.20,.38,.24,.98),150,42)
     button(self,"altar_cursed","Проклятый дар",vmath.vector4(.48,.18,.16,.98),150,42)
@@ -610,7 +612,7 @@ function init(self)
     end
     self.gameplay_nodes={self.tutorial,self.objective_bg,self.objective_label,
         self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,
-        self.cooldowns,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
+        self.cooldowns,self.target,self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
         self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
         self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
         self.map_bg,self.map_ring,self.map_trim,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
@@ -700,7 +702,7 @@ function on_message(self,message_id,message,sender)
     self.target_is_boss=message.target_boss==true
     gui.set_enabled(self.target,not self.target_is_boss)
     local boss_visible=self.target_is_boss and not self.panel_open and not self.pause_open
-    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
+    for _,node in ipairs({self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
     gui.set_text(self.boss_name,message.target_title or "ХРАНИТЕЛЬ")
     gui.set_text(self.boss_phase,"ФАЗА "..tostring(message.target_phase or 1))
     local boss_ratio=clamp((message.target_hp or 0)/math.max(1,message.target_max_hp or 1),0,1)
