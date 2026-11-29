@@ -16,8 +16,11 @@ local function node(x,y,z,w,h,text)
   return {id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,text=text or "",enabled=true}
 end
 _G.gui = {
-  PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,
+  PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,PIEBOUNDS_ELLIPSE=1,
   new_box_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);return n end,
+  new_pie_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);n.kind="pie";return n end,
+  set_outer_bounds=function(n,v)n.outer_bounds=v end,
+  set_inner_radius=function(n,v)n.inner_radius=v end,
   new_text_node=function(p,t)return node(p.x,p.y,p.z,0,0,t)end,
   set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
@@ -133,6 +136,11 @@ update(self,0)
 assert(self.objective_bg.x>=self.objective_bg.w/2 and self.objective_bg.x<=viewport_width-self.objective_bg.w/2,"portrait route panel must stay within screen")
 assert(self.objective_label.x>=self.objective_bg.x-self.objective_bg.w/2 and self.objective_label.y<=self.objective_bg.y+self.objective_bg.h/2,"route text must remain inside its card")
 assert(self.map_bg.x+self.map_bg.w/2<=viewport_width,"portrait minimap must stay within screen")
+assert(self.map_bg.kind=="pie" and self.map_ring.kind=="pie" and self.map_trim.kind=="pie","minimap must use round nodes and decorative rings")
+assert(self.map_bg.outer_bounds==gui.PIEBOUNDS_ELLIPSE and self.map_ring.inner_radius>0 and self.map_trim.inner_radius>0,"minimap should have a circular field and hollow trim")
+on_message(self,"navigation",{title="Руины",markers={{kind="world_boss",x=420,y=0},{kind="camp",x=421,y=0}},dx=0,dy=0},nil)
+assert(self.map_marks[1].enabled and not self.map_marks[2].enabled,"minimap markers must stay inside the circular field")
+assert(self.map_ring.enabled and self.map_trim.enabled,"minimap rings must remain visible during play")
 assert(self.open_bg.x-self.open_bg.w/2>=self.objective_bg.x+self.objective_bg.w/2,"portrait menu must not overlap the route card")
 assert(self.open_bg.x+self.open_bg.w/2<=self.map_bg.x-self.map_bg.w/2,"portrait menu must not overlap the minimap")
 assert(self.target.y>viewport_height*.45 and self.target.y<viewport_height*.65,"portrait target label must avoid top HUD")
