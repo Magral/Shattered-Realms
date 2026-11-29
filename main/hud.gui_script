@@ -35,6 +35,10 @@ end
 local function show_page(self, page)
     self.page = page
     for _, n in ipairs(self.bag_nodes) do gui.set_enabled(n, self.panel_open and page == "bag") end
+    gui.set_enabled(self.selected_item_icon, self.panel_open and page == "bag" and self.has_selected_item == true)
+    for _, entry in ipairs(self.gear_slots) do
+        gui.set_enabled(entry.icon, self.panel_open and page == "bag" and self.equipped_items[entry.kind] == true)
+    end
     for _, n in ipairs(self.skill_nodes) do gui.set_enabled(n, self.panel_open and page == "skills") end
     for _, n in ipairs(self.hero_nodes) do gui.set_enabled(n, self.panel_open and page == "hero") end
     for _, n in ipairs(self.forge_nodes) do gui.set_enabled(n, self.panel_open and page == "forge") end
@@ -411,13 +415,13 @@ function init(self)
     self.rarity_strip = box(0, 0, 5, 26, 4, rarity_color("common"))
     self.selected_item_bg=box(0,0,132,144,3,vmath.vector4(.16,.19,.24,1))
     self.selected_item_inner=box(0,0,126,138,4,vmath.vector4(.045,.065,.085,1))
-    self.selected_item_icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(112,112,0));gui.set_texture(self.selected_item_icon,"controls");gui.play_flipbook(self.selected_item_icon,hash("ui_item_staff"))
+    self.selected_item_icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(112,112,0));gui.set_texture(self.selected_item_icon,"controls");gui.play_flipbook(self.selected_item_icon,hash("ui_item_staff"));gui.set_enabled(self.selected_item_icon,false)
     self.gear_slots={}
     for i,slot in ipairs({"weapon","armor","accessory"}) do
         local frame=box(0,0,160,68,3,vmath.vector4(.09,.12,.16,1))
         local surface=box(0,0,154,62,4,vmath.vector4(.055,.075,.095,1))
         local icon_bg=box(0,0,44,48,4,vmath.vector4(.14,.17,.20,1))
-        local icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(38,42,0));gui.set_texture(icon,"controls")
+        local icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(38,42,0));gui.set_texture(icon,"controls");gui.set_enabled(icon,false)
         gui.play_flipbook(icon,hash(({"ui_item_staff","ui_item_robe","ui_item_ring"})[i]))
         local slot_label=label(0,0,({"ОРУЖИЕ","ДОСПЕХ","РЕЛИКВИЯ"})[i],5,vmath.vector4(.91,.81,.58,1))
         local name=label(0,0,"Пусто",5,vmath.vector4(.88,.90,.94,1))
@@ -490,9 +494,10 @@ function init(self)
     self.rift_info=label(0,0,"Разломы: уровень 15",5,vmath.vector4(.83,.72,1,1));self.rift_ready=false;self.rift_path_ready=false;gui.set_pivot(self.rift_info,gui.PIVOT_NW)
     button(self,"rift_path","Путь мастерства",vmath.vector4(.27,.33,.43,1),240,32)
     self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text,self.tab_expedition_bg,self.tab_expedition_text}
-    self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.selected_item_bg,self.selected_item_inner,self.selected_item_icon,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
+    self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.selected_item_bg,self.selected_item_inner,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
+    self.equipped_items={}
     for _,entry in ipairs(self.gear_slots) do
-        for _,node in ipairs({entry.slot,entry.name,entry.frame,entry.surface,entry.icon_bg,entry.icon}) do table.insert(self.bag_nodes,node) end
+        for _,node in ipairs({entry.slot,entry.name,entry.frame,entry.surface,entry.icon_bg}) do table.insert(self.bag_nodes,node) end
     end
     self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text,self.skill_respec_bg,self.skill_respec_text}
     for _, key in ipairs(self.skill_row_keys) do table.insert(self.skill_nodes,self[key .. "_bg"]); table.insert(self.skill_nodes,self[key .. "_text"]) end
@@ -621,7 +626,8 @@ function on_message(self, message_id, message, sender)
     gui.set_color(self.item_title, rarity_color(message.selected_rarity))
     gui.set_color(self.rarity_strip, rarity_color(message.selected_rarity))
     gui.set_color(self.selected_item_bg, rarity_color(message.selected_rarity))
-    gui.set_enabled(self.selected_item_icon,message.selected_item_name~="")
+    self.has_selected_item=message.selected_item_name~=""
+    gui.set_enabled(self.selected_item_icon,self.panel_open and self.page=="bag" and self.has_selected_item)
     gui.set_color(self.selected_item_bg,message.selected_item_name~="" and rarity_color(message.selected_rarity) or vmath.vector4(.12,.15,.18,1))
     gui.set_text(self.item_info, message.inventory_text or "Подбирай добычу с противников.")
     gui.set_text(self.unique_label, message.selected_unique and message.selected_unique ~= "" and ("УНИКАЛЬНОЕ СВОЙСТВО · " .. message.selected_unique) or "")
@@ -639,7 +645,8 @@ function on_message(self, message_id, message, sender)
         gui.set_text(entry.name,name=="Пусто" and name or (string.match(name,"^[^ ]+") or name))
         gui.set_color(entry.frame,name=="Пусто" and vmath.vector4(.09,.12,.16,1) or rarity_color(message["equipped_"..entry.kind.."_rarity"]))
         gui.set_color(entry.icon_bg,name=="Пусто" and vmath.vector4(.14,.17,.20,1) or vmath.vector4(.12,.16,.20,1))
-        gui.set_enabled(entry.icon,name~="Пусто")
+        self.equipped_items[entry.kind]=name~="Пусто"
+        gui.set_enabled(entry.icon,self.panel_open and self.page=="bag" and self.equipped_items[entry.kind])
     end
     gui.set_text(self.workshop_preview, message.workshop_preview or "Выбери предмет в сумке.")
     gui.set_text(self.forge_filter_text,message.loot_filter_label or "Все предметы")
