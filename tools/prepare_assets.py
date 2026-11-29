@@ -127,6 +127,51 @@ for variant in range(4):
     if variant==0:
         tile.save(assets/"dungeon_floor.png")
 
+# Отдельная плиточная арена хранителя читается как центр боя и поддерживает телеграфы.
+def dungeon_boss_arena():
+    w,h=576,288
+    im=Image.new("RGBA",(w,h),(0,0,0,0))
+    d=ImageDraw.Draw(im)
+    diamond=[(w//2,0),(w-1,h//2),(w//2,h-1),(0,h//2)]
+    d.polygon(diamond,fill=(12,18,28,255))
+    palette=((31,39,49,255),(36,43,52,255),(29,38,47,255),(42,45,51,255))
+    for gx in range(-4,5):
+        for gy in range(-4,5):
+            cx=w//2+(gx-gy)*32
+            cy=h//2+(gx+gy)*16
+            shade=palette[(gx*3+gy*5)%len(palette)]
+            tile=[(cx,cy-16),(cx+32,cy),(cx,cy+16),(cx-32,cy)]
+            d.polygon(tile,fill=shade)
+            d.line([(cx-30,cy),(cx,cy-15),(cx+30,cy)],fill=(66,72,75,255),width=1)
+            d.line([(cx+30,cy),(cx,cy+15),(cx-30,cy)],fill=(17,23,31,255),width=1)
+            if (gx+gy)%3==0:
+                d.line([(cx-7,cy+2),(cx-2,cy+4),(cx+3,cy+2)],fill=(76,77,68,255),width=1)
+    d.line(diamond+[diamond[0]],fill=(95,91,72,255),width=3)
+    d.line([(w//2,8),(w-10,h//2),(w//2,h-9),(10,h//2),(w//2,8)],fill=(22,38,43,255),width=2)
+    d.ellipse((145,56,431,232),outline=(104,54,31,255),width=9)
+    d.ellipse((149,60,427,228),outline=(230,123,40,255),width=3)
+    d.ellipse((174,76,402,212),outline=(130,72,37,255),width=2)
+    d.ellipse((203,91,373,197),outline=(31,107,109,255),width=5)
+    d.ellipse((208,94,368,194),outline=(57,205,181,255),width=2)
+    for angle in range(0,360,15):
+        rad=math.radians(angle)
+        inner=(288+int(math.cos(rad)*91),144+int(math.sin(rad)*55))
+        outer=(288+int(math.cos(rad)*130),144+int(math.sin(rad)*79))
+        color=(255,176,64,255) if angle%30==0 else (128,83,49,255)
+        d.line([inner,outer],fill=color,width=2 if angle%30==0 else 1)
+        if angle%30==0:
+            px,py=288+int(math.cos(rad)*118),144+int(math.sin(rad)*72)
+            d.rectangle((px-2,py-2,px+2,py+2),fill=(255,206,104,255))
+    for cx,cy in ((288,39),(485,144),(288,249),(91,144)):
+        d.polygon([(cx,cy-10),(cx+6,cy),(cx,cy+10),(cx-6,cy)],fill=(18,79,82,255))
+        d.polygon([(cx,cy-6),(cx+3,cy),(cx,cy+6),(cx-3,cy)],fill=(82,229,199,255))
+        d.point((cx,cy-2),fill=(214,255,228,255))
+    d.ellipse((278,134,298,154),fill=(36,83,76,255),outline=(228,164,67,255),width=2)
+    d.rectangle((285,137,291,151),fill=(66,229,191,255))
+    im.save(assets/"dungeon_boss_arena.png")
+
+dungeon_boss_arena()
+
 # Текстурированный фон крипты продолжает сцену за пределами проходимых плит.
 # Текстурированная бесшовная подложка крипты продолжает сцену под комнатами.
 def dungeon_backdrop():
