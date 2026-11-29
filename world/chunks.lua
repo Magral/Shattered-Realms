@@ -100,7 +100,11 @@ function M.generate(seed,cx,cy)
                 elseif r<.28 then animation,offset="forest_rock",7
                 elseif r<.38 then animation,offset="forest_flower",5
                 elseif biome=="forest" and r<.58 then animation,offset="forest_bush",5 end
-                if animation then result.props[#result.props+1]={x=x,y=y+offset,z=-.8+(y+offset)*.001,animation=animation} end
+                if animation then
+                    local tree=animation=="forest_pine" or animation=="forest_oak"
+                    result.props[#result.props+1]={x=x,y=y+offset,z=-.8+(y+offset)*.001,
+                        animation=animation,shadow_y=tree and y or nil}
+                end
             end
         end
     end

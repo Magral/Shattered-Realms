@@ -251,3 +251,5 @@ images { image: "/assets/dungeon_floor_seal.png" }
 
 images { image: "/assets/dungeon_lantern_light.png" }
 images { image: "/assets/dungeon_rune_light.png" }
+
+images { image: "/assets/forest_canopy_shadow.png" }

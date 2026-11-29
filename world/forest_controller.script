@@ -122,6 +122,10 @@ local function load_chunk(self,key,coord)
         if id then ids[#ids+1]=id end
     end
     for _,prop in ipairs(map.props) do
+        if prop.shadow_y then
+            local shadow=spawn_sprite(self,"forest_canopy_shadow",prop.x+15,prop.shadow_y-5,-9.7)
+            if shadow then ids[#ids+1]=shadow end
+        end
         local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)
         if id then ids[#ids+1]=id end
     end
