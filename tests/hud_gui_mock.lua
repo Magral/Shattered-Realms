@@ -21,11 +21,12 @@ end
 _G.gui = {
   PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,
   new_box_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);return n end,
+  new_pie_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);n.kind="pie";return n end,
   new_text_node=function(p,t)return node(p.x,p.y,p.z,0,0,t)end,
   set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
-  set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.value_text=t end,
+  set_scale=function()end,set_pivot=function()end,set_fill_angle=function(n,a)n.fill_angle=a end,set_text=function(n,t)n.value_text=t end,
   get_text=function(n)return n.value_text end,
   set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
   get_width=function()return screen_width end,get_height=function()return screen_height end,
@@ -67,6 +68,7 @@ on_message(self,"hud_update",{
 })
 assert(not self.selected_item_icon.enabled,"selected gear art must stay inside the closed inventory")
 assert(self.primary_nav_nodes[1].enabled and self.cast_bg.enabled,"combat controls must appear after resuming")
+assert(self.map_frame.kind=="pie" and self.map_bg.kind=="pie" and self.map_bg.fill_angle==360,"minimap must render as a complete circle")
 local bag_nav=self.primary_nav[2]
 on_input(self,"touch",{pressed=true,x=bag_nav.bg.x,y=bag_nav.bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom bag navigation must open the inventory")
