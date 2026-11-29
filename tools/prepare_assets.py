@@ -127,6 +127,7 @@ for variant in range(4):
         tile.save(assets/"dungeon_floor.png")
 
 # Текстурированный фон крипты продолжает сцену за пределами проходимых плит.
+# Текстурированная бесшовная подложка крипты продолжает сцену под комнатами.
 def dungeon_backdrop():
     rng=random.Random(14651)
     w,h=768,1024
@@ -152,25 +153,6 @@ def dungeon_backdrop():
                 px=cx+rng.randint(-12,12)
                 py=cy+rng.randint(-5,5)
                 d.line([(px,py),(px+3,py+2),(px+5,py+1)],fill=(34,48,56,255),width=1)
-    import math
-    for radius,color,width in ((244,(19,40,49,255),2),(251,(15,31,40,255),1),(190,(17,32,43,255),1)):
-        d.ellipse((w//2-radius,h//2-radius,w//2+radius,h//2+radius),outline=color,width=width)
-    for angle in range(0,360,15):
-        rad=math.radians(angle)
-        cx=w//2+int(math.cos(rad)*244)
-        cy=h//2+int(math.sin(rad)*244)
-        color=(27,58,64,255) if angle%45==0 else (21,37,48,255)
-        d.polygon([(cx,cy-3),(cx+3,cy),(cx,cy+3),(cx-3,cy)],fill=color)
-    for ox,oy in ((112,204),(660,294),(136,830),(644,812)):
-        for radius,alpha in ((16,12),(9,18),(3,40)):
-            d.ellipse((ox-radius,oy-radius,ox+radius,oy+radius),fill=(105,54,27,alpha))
-    pixels=im.load()
-    for y in range(h):
-        for x in range(w):
-            edge=max(abs(x-w/2)/(w/2),abs(y-h/2)/(h/2))
-            factor=max(.48,1-edge*.28)
-            r,g,b,a=pixels[x,y]
-            pixels[x,y]=(int(r*factor),int(g*factor),int(b*factor),a)
     im.save(assets/"dungeon_backdrop.png")
 
 dungeon_backdrop()
