@@ -10,6 +10,7 @@ _G.sys={exit=function(code) exit_called=code==0 end,get_save_file=function(a,b)r
 local sent = {}
 _G.msg = { post=function(url,id,payload) sent[#sent+1]={url=url,id=id,payload=payload} end }
 local next_id=0
+local viewport_width,viewport_height=960,540
 local function node(x,y,z,w,h,text)
   next_id=next_id+1
   return {id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,text=text or "",enabled=true}
@@ -23,7 +24,7 @@ _G.gui = {
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
   set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.text=t end,
   set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
-  get_width=function()return 960 end,get_height=function()return 540 end,
+  get_width=function()return viewport_width end,get_height=function()return viewport_height end,
   pick_node=function(n,x,y)return n.enabled and x>=n.x-n.w/2 and x<=n.x+n.w/2 and y>=n.y-n.h/2 and y<=n.y+n.h/2 end
 }
 local GameState=require("core.game_state")
@@ -123,5 +124,13 @@ assert(not self.stick_active and self.touch_id==nil)
 local stopped=false
 for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
 assert(stopped,"joystick release must send zero movement")
+on_message(self,"navigation",{title="Вход в подземелье",dx=224,dy=0,markers={}},nil)
+assert(self.objective_label.text:find("\\n",1,true),"route panel must use readable line breaks")
+assert(not self.objective_label.text:find("\\\\n",1,true),"route panel must not render literal escape text")
+viewport_width,viewport_height=540,960
+update(self,0)
+assert(self.objective_bg.x>=self.objective_bg.w/2 and self.objective_bg.x<=viewport_width-self.objective_bg.w/2,"portrait route panel must stay within screen")
+assert(self.map_bg.x+self.map_bg.w/2<=viewport_width,"portrait minimap must stay within screen")
+assert(self.target.y>viewport_height*.45 and self.target.y<viewport_height*.65,"portrait target label must avoid top HUD")
 _G.require=original_require
 print("OK: mocked Defold HUD init, menu, five tabs, joystick touch/move/release")
