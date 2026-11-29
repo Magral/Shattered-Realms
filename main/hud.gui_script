@@ -80,6 +80,7 @@ local function show_page(self, page)
     gui.set_enabled(self.cast_bg,world_hud_visible)
     gui.set_enabled(self.cast_icon,world_hud_visible)
     gui.set_enabled(self.cast_cooldown,world_hud_visible and self.cast_cooldown_active==true)
+    gui.set_enabled(self.tutorial,world_hud_visible and self.tutorial_active==true)
 end
 local function rarity_color(rarity)
     local colors = {
@@ -281,7 +282,7 @@ local function place_nodes(self)
     put_button(self,"rift_path",self.panel_x+self.panel_w*.24,self.panel_y-self.panel_h*.5+80,self.panel_w*.44,32)
     gui.set_position(self.rift_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+147,5))
     if self.map_bg then
-        local map_size=math.max(118,math.min(158,math.min(width,height)*.29))
+        local map_size=math.max(96,math.min(124,math.min(width,height)*.24))
         local map_x=width-map_size*.5-14
         local map_y=height-292
         self.map_center_x,self.map_scale=map_x,map_size/144
@@ -322,6 +323,7 @@ local function set_pause(self,value)
         gui.set_enabled(self.quest_frame,not value);gui.set_enabled(self.quest_bg,not value);gui.set_enabled(self.quest_icon,not value)
         if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
     end
+    gui.set_enabled(self.tutorial,not value and not self.panel_open and self.tutorial_active==true)
     gui.set_enabled(self.base,not value)
     gui.set_enabled(self.knob,not value)
     for _,n in ipairs(self.primary_nav_nodes or {}) do gui.set_enabled(n,not value) end
@@ -662,7 +664,8 @@ function on_message(self, message_id, message, sender)
         self.hud_snapshot={}
         if not message.hp then return end
     elseif message_id ~= hash("hud_update") then return end
-    gui.set_enabled(self.tutorial, message.level==1 and not self.panel_open)
+    self.tutorial_active=message.level==1
+    gui.set_enabled(self.tutorial,self.tutorial_active and not self.panel_open and not self.pause_open)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
     gui.set_size(self.hp_fill,gui_vector(self.hp_bar_w*hp_ratio,9,0))
     gui.set_size(self.xp_fill,gui_vector(self.hp_bar_w*clamp(message.xp/math.max(1,message.next_xp),0,1),5,0))
