@@ -47,21 +47,17 @@ end
 
 local function inventory_description(self)
     local item = self.inventory[self.selected_index]
-    if not item then return string.format("Сумка: %d/%d\nПока пусто — ищи добычу у лесных врагов.", #self.inventory, Inventory.CAPACITY) end
+    if not item then return string.format("В сумке %d/%d предметов\nВыбери карточку предмета для подробностей.", #self.inventory, Inventory.CAPACITY) end
     local comparison = Inventory.compare(item, self.equipment)
     local delta = comparison.delta
     local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
     local current = comparison.current and comparison.current.name or "Пусто"
-    local affixes = affix_text(item)
     local effective=Enchant.effective(item)
-    return string.format("Сумка %d/%d · %d из %d\n%s\n%s · ур.%d · %s\nАТК %d (%s)  ЗАЩ %d (%s)\nЗДР +%d (%s)  Скор. +%d%% (%s)\nНадето: %s\n%s",
-        #self.inventory, Inventory.CAPACITY, self.selected_index, #self.inventory,
-        item.name, item.rarity_name, item.level, item.slot,
+    return string.format("АТК %d (%s) · ЗАЩ %d (%s)\nЗДР +%d (%s) · Скор. +%d%% (%s)\nНадето: %s\n%s",
         effective.attack, signed(delta.attack), effective.defense, signed(delta.defense),
         effective.max_hp, signed(delta.max_hp), effective.haste, signed(delta.haste),
-        current, affixes ~= "" and affixes or "Без дополнительных свойств")
+        current, affix_text(item) ~= "" and affix_text(item) or "Без дополнительных свойств")
 end
-
 local function save_progress(self)
     local data = SaveData.pack({
         level = self.level, xp = self.xp, gold = self.gold, essence = self.essence,
@@ -160,6 +156,16 @@ local function update_hud(self, target)
             return s.ability.name.."\n"..detail
         end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
+        inventory_grid=(function()
+            local first=math.floor(((self.selected_index or 1)-1)/6)*6+1
+            local entries={}
+            for i=first,math.min(first+5,#self.inventory) do
+                local item=self.inventory[i]
+                entries[#entries+1]=table.concat({tostring(i),item.slot or "weapon",item.rarity or "common",tostring(item.level or 1),item.name or "Предмет"},"~")
+            end
+            return table.concat(entries,"\n")
+        end)(),
+        selected_index=self.selected_index or 1,
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
         skill_ward = self.skills.ward or 0, skill_mana_surge = self.skills.mana_surge or 0,
@@ -857,6 +863,9 @@ function on_message(self, message_id, message, sender)
         update_hud(self, nil)
     elseif message_id == hash("inventory_next") then
         if #self.inventory > 0 then self.selected_index = self.selected_index % #self.inventory + 1; update_hud(self, nil) end
+    elseif message_id == hash("inventory_select") then
+        local index=math.floor(tonumber(message.index) or 0)
+        if self.inventory[index] then self.selected_index=index;update_hud(self,nil) end
     elseif message_id == hash("inventory_prev") then
         if #self.inventory > 0 then self.selected_index = (self.selected_index - 2) % #self.inventory + 1; update_hud(self, nil) end
     elseif message_id == hash("inventory_equip") then
