@@ -124,11 +124,11 @@ jobs:
               xdotool windowfocus --sync "$window"
               xdotool mousemove --window "$window" 92 805 mousedown 1
               xdotool mousemove --window "$window" "$target_x" "$target_y"
-              for step in $(seq 1 80); do
+              for step in $(seq 1 400); do
                 after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
                 if [ "$after" -gt "$before" ]; then break; fi
                 kill -0 "$pid" || return 1
-                sleep .25
+                sleep .05
               done
               xdotool mouseup 1
               after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
