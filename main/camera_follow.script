@@ -5,6 +5,6 @@ function init(self)
 end
 function update(self,dt)
     local target=go.get_position("/player")
-    self.current.x,self.current.y=target.x,target.y
+    self.current.x,self.current.y=target.x,target.y+55
     go.set_position(self.current)
 end
