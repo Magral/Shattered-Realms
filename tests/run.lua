@@ -523,7 +523,7 @@ do
     local l=L.build(g)
     local counts={}
     for _,c in pairs(l.cells) do if c.owner then counts[c.owner]=(counts[c.owner] or 0)+1 end end
-    for id,r in ipairs(l.rooms) do assert(counts[id]==25,"пересечение комнат") end
+    for id,r in ipairs(l.rooms) do local expected=r.kind=="boss" and 81 or 25;assert(counts[id]==expected,"пересечение комнат") end
     local seen={}
     local queue={l.cells["0:0"]}
     seen["0:0"]=true
