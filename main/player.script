@@ -51,12 +51,9 @@ local function inventory_description(self)
     local comparison = Inventory.compare(item, self.equipment)
     local delta = comparison.delta
     local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
-    local current = comparison.current and comparison.current.name or "Пусто"
     local effective=Enchant.effective(item)
-    return string.format("АТК %d (%s) · ЗАЩ %d (%s)\nЗДР +%d (%s) · Скор. +%d%% (%s)\nНадето: %s\n%s",
-        effective.attack, signed(delta.attack), effective.defense, signed(delta.defense),
-        effective.max_hp, signed(delta.max_hp), effective.haste, signed(delta.haste),
-        current, affix_text(item) ~= "" and affix_text(item) or "Без дополнительных свойств")
+    return string.format("АТК %d · ЗАЩ %d\nЗДР +%d · Скор. +%d%%",
+        effective.attack,effective.defense,effective.max_hp,effective.haste)
 end
 local function save_progress(self)
     local data = SaveData.pack({
@@ -181,6 +178,7 @@ local function update_hud(self, target)
         spec_relic_resonance = self.specializations.relic_resonance or 0, spec_familiar_pack = self.specializations.familiar_pack or 0,
         selected_item_name = (self.inventory[self.selected_index] and self.inventory[self.selected_index].name) or "",
         selected_rarity = (self.inventory[self.selected_index] and self.inventory[self.selected_index].rarity) or "common",
+        selected_affixes = (self.inventory[self.selected_index] and affix_text(self.inventory[self.selected_index])) or "",
         selected_unique = (function()
             local item = self.inventory[self.selected_index]
             if not item then return "" end
