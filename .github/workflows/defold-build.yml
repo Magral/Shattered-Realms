@@ -74,7 +74,7 @@ jobs:
           log="$PWD/smoke-report/engine.log"
           cd "$(dirname "$executable")"
           set +e
-          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s "-screen 0 1280x720x24" bash -ec '
+          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s "-screen 0 1280x1280x24" bash -ec '
             "$1" > "$2" 2>&1 & pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 15); do grep -q SR_HUD_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
