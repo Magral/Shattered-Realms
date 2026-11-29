@@ -280,7 +280,7 @@ local function update_hud(self, target)
             near=near and defeated==total
             if near and #self.inventory>=Inventory.CAPACITY then title=title.." · Сумка полна" end
         end
-        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
+        msg.post("/hud#hud","navigation",{markers=markers,center_gx=math.floor(gx),center_gy=math.floor(gy),dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
     else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
 end
 
