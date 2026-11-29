@@ -93,3 +93,15 @@ animations { id: "ui_item_boots" images { image: "/assets/ui_item_boots.png" } p
 
 images { image: "/assets/magic_bolt.png" }
 animations { id: "ui_skill_magic" images { image: "/assets/magic_bolt.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_hero.png" }
+animations { id: "ui_nav_hero" images { image: "/assets/ui_nav_hero.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_bag.png" }
+animations { id: "ui_nav_bag" images { image: "/assets/ui_nav_bag.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_skills.png" }
+animations { id: "ui_nav_skills" images { image: "/assets/ui_nav_skills.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_expedition.png" }
+animations { id: "ui_nav_expedition" images { image: "/assets/ui_nav_expedition.png" } playback: PLAYBACK_NONE fps: 1 }
