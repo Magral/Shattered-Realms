@@ -234,3 +234,6 @@ animations { id: "rift_void_floor_0" images { image: "/assets/rift_void_floor_0.
 
 images { image: "/assets/rift_void_floor_1.png" }
 animations { id: "rift_void_floor_1" images { image: "/assets/rift_void_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_backdrop.png" }
+animations { id: "dungeon_backdrop" images { image: "/assets/dungeon_backdrop.png" } playback: PLAYBACK_NONE fps: 1 }
