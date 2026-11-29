@@ -129,6 +129,14 @@ end
 
 local function update_hud(self, target)
     local target_data = target and target.data or nil
+    local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
+    local skill = SkillTree.stats(self.skills)
+    local spec = Specializations.stats(self.specializations)
+    local synergy = Synergy.stats(self.equipment, self.skills)
+    local hero_attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
+    local hero_haste = math.min(30, gear.haste + skill.haste + synergy.haste)
+    local hero_defense = gear.defense + skill.defense + spec.defense + synergy.defense + Rift.mastery(self.rift).defense
+    local hero_dps = hero_attack / (ATTACK_COOLDOWN * (1 - hero_haste / 100))
     local snapshot = {
         hp = self.hp, max_hp = self.max_hp, level = self.level,
         xp = self.xp, next_xp = Progression.required_xp(self.level),
@@ -160,6 +168,7 @@ local function update_hud(self, target)
             return s.ability.name.."\n"..detail
         end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
+        hero_attack=hero_attack,hero_defense=hero_defense,hero_haste=hero_haste,hero_dps=hero_dps,
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
         skill_ward = self.skills.ward or 0, skill_mana_surge = self.skills.mana_surge or 0,
@@ -173,6 +182,13 @@ local function update_hud(self, target)
         spec_relic_resonance = self.specializations.relic_resonance or 0, spec_familiar_pack = self.specializations.familiar_pack or 0,
         selected_item_name = (self.inventory[self.selected_index] and self.inventory[self.selected_index].name) or "",
         selected_rarity = (self.inventory[self.selected_index] and self.inventory[self.selected_index].rarity) or "common",
+        selected_slot = (self.inventory[self.selected_index] and self.inventory[self.selected_index].slot) or "",
+        equipped_weapon_name = (self.equipment.weapon and self.equipment.weapon.name) or "Пусто",
+        equipped_weapon_rarity = (self.equipment.weapon and self.equipment.weapon.rarity) or "common",
+        equipped_armor_name = (self.equipment.armor and self.equipment.armor.name) or "Пусто",
+        equipped_armor_rarity = (self.equipment.armor and self.equipment.armor.rarity) or "common",
+        equipped_accessory_name = (self.equipment.accessory and self.equipment.accessory.name) or "Пусто",
+        equipped_accessory_rarity = (self.equipment.accessory and self.equipment.accessory.rarity) or "common",
         selected_unique = (function()
             local item = self.inventory[self.selected_index]
             if not item then return "" end
@@ -216,16 +232,9 @@ local function update_hud(self, target)
                 d.attack, d.defense, d.max_hp, d.haste)
         end)(),
         hero_text = (function()
-            local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
-            local skill = SkillTree.stats(self.skills)
-            local spec = Specializations.stats(self.specializations)
-            local synergy = Synergy.stats(self.equipment, self.skills)
-            local attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
-            local haste = math.min(30, gear.haste + skill.haste + synergy.haste)
-            local defense = gear.defense + skill.defense + spec.defense + synergy.defense + Rift.mastery(self.rift).defense
             return string.format("УРОВЕНЬ %d · ОЧКИ НАВЫКОВ %d\nЗдоровье: %d / %d\nСила атаки: %d\nЗащита: %d\nСкорость атаки: +%d%%\nУрон в секунду: %.1f\n\nСИНЕРГИИ\n%s",
-                self.level, self.skill_points, self.hp, self.max_hp, attack, defense, haste,
-                attack / (ATTACK_COOLDOWN * (1 - haste / 100)), table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
+                self.level, self.skill_points, self.hp, self.max_hp, hero_attack, hero_defense, hero_haste,
+                hero_dps, table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
         end)()
     }
     local batch={}
