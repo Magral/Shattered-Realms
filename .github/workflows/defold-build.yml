@@ -157,6 +157,13 @@ jobs:
             move_and_kill 136 783 "$2"
             sleep .3
             import -window "$window" "$3/dungeon-room.png"
+            move_and_kill 136 783 "$2"
+            move_and_kill 52 783 "$2"
+            move_and_kill 52 783 "$2"
+            move_and_kill 136 783 "$2"
+            move_to_boss "$2"
+            sleep .12
+            import -window "$window" "$3/dungeon-boss.png"
             xdotool keydown Escape
             sleep .25
             xdotool keyup Escape
@@ -191,13 +198,19 @@ jobs:
           test -s "$(dirname "$log")/expedition.png"
           test -s "$(dirname "$log")/dungeon.png"
           test -s "$(dirname "$log")/dungeon-room.png"
+          test -s "$(dirname "$log")/dungeon-boss.png"
           test -s "$(dirname "$log")/restored.png"
           grep -F 'SR_DUNGEON_ROOM_ENTERED:2' "$log"
-          grep -F 'SR_DUNGEON_ROOM_ENTERED:2' "$log"
           grep -F 'SR_DUNGEON_ROOM_DEFEATED:2' "$log"
-          grep -F 'SR_DUNGEON_ROOM_DEFEATED:2' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:3' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:5' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:7' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:8' "$log"
+          grep -F 'SR_DUNGEON_BOSS_SPAWNED' "$log"
+          grep -F 'SR_BOSS_TELEGRAPH_READY' "$log"
           ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon.png"
           ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon-room.png"
+          ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon-boss.png"
           grep -F 'SR_SAVE_WRITTEN' "$log"
           grep -F 'SR_SAVE_RESTORED_V3' "$log"
           grep -F 'SR_SAVE_PROGRESS_POSITIVE' "$log"
