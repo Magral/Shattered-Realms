@@ -125,8 +125,8 @@ local stopped=false
 for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
 assert(stopped,"joystick release must send zero movement")
 on_message(self,"navigation",{title="Вход в подземелье",dx=224,dy=0,markers={}},nil)
-assert(self.objective_label.text:find("\\n",1,true),"route panel must use readable line breaks")
-assert(not self.objective_label.text:find("\\\\n",1,true),"route panel must not render literal escape text")
+assert(self.objective_label.text:find("\n",1,true),"route panel must use readable line breaks")
+assert(not self.objective_label.text:find("\\n",1,true),"route panel must not render literal escape text")
 viewport_width,viewport_height=540,960
 update(self,0)
 assert(self.objective_bg.x>=self.objective_bg.w/2 and self.objective_bg.x<=viewport_width-self.objective_bg.w/2,"portrait route panel must stay within screen")
