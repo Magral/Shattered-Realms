@@ -502,6 +502,9 @@ do
     for _,r in ipairs(l.rooms) do
         local x,y=I.to_screen(r.x,r.y,64,32)
         assert(L.walkable(l,x,y))
+        if r.kind=="boss" then
+            for dx=-4,4 do for dy=-4,4 do assert(l.cells[(r.x+dx)..":"..(r.y+dy)],"boss arena must have a full 9x9 floor") end end
+        end
     end
  end
  local claims={}
