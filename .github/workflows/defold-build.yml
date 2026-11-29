@@ -106,12 +106,12 @@ jobs:
             sleep .2
             xdotool mouseup 1
             sleep .5
-            xdotool mousemove --window "$window" 456 298 mousedown 1
+            xdotool mousemove --window "$window" 456 162 mousedown 1
             sleep .2
             xdotool mouseup 1
             sleep .7
             import -window "$window" "$3/expedition.png"
-            xdotool mousemove --window "$window" 270 674 mousedown 1
+            xdotool mousemove --window "$window" 270 810 mousedown 1
             sleep .2
             xdotool mouseup 1
             for i in $(seq 1 35); do grep -q SR_DUNGEON_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
