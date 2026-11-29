@@ -140,6 +140,10 @@ assert(self.dock_bg.enabled and self.nav_bag_bg.enabled,"portrait bottom navigat
 on_input(self,"touch",{pressed=true,x=self.nav_bag_bg.x,y=self.nav_bag_bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom navigation must open the selected page")
 assert(not self.dock_bg.enabled,"bottom navigation must hide behind its page")
+local prev,equip,next_item=self.item_prev_bg,self.item_equip_bg,self.item_next_bg
+assert(prev.enabled and equip.enabled and next_item.enabled,"bag actions must be visible with the selected item")
+assert(prev.y==equip.y and equip.y==next_item.y,"bag actions must share one uncluttered action row")
+assert(prev.x+prev.w/2<equip.x-equip.w/2 and equip.x+equip.w/2<next_item.x-next_item.w/2,"bag action buttons must not overlap")
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open and self.dock_bg.enabled,"closing a page must restore the bottom navigation")
 assert(not self.panel_shade.enabled,"closing a page must clear its full-screen shade")
