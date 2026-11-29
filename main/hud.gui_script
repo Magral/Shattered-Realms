@@ -75,7 +75,8 @@ local function place_nodes(self)
     gui.set_size(self.base, gui_vector(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, gui_vector(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.stick_active then gui.set_position(self.knob, self.center) end
-    gui.set_position(self.tutorial, gui_vector(12, height-16, 2))
+    -- Keep the onboarding hint below the elite/boss panel so both stay readable.
+    gui.set_position(self.tutorial, gui_vector(12, height-176, 2))
     gui.set_position(self.status_bg,gui_vector(width-174,height-48,0))
     gui.set_position(self.hp_back,gui_vector(width-174,height-60,2))
     gui.set_position(self.xp_back,gui_vector(width-174,height-77,2))
@@ -110,7 +111,8 @@ local function place_nodes(self)
     gui.set_scale(self.stats,vmath.vector3(math.min(1,bar_w/250),math.min(1,bar_w/250),1))
     local target_w=math.min(420,width*.52)
     local target_x=math.max(target_w*.5+12,(width-status_w-target_w)*.5)
-    local target_y=height-(width<560 and 156 or 42)
+    -- The target card sits below the top HUD and clear of the tutorial hint.
+    local target_y=height-(width<560 and 182 or 118)
     self.target_bar_w=target_w-28
     gui.set_position(self.target_frame,gui_vector(target_x,target_y,1));gui.set_size(self.target_frame,gui_vector(target_w,48,0))
     gui.set_position(self.target_back,gui_vector(target_x,target_y-11,2));gui.set_size(self.target_back,gui_vector(self.target_bar_w,7,0))
@@ -509,8 +511,9 @@ function init(self)
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
     end
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
-    self.map_bg=box(0,0,144,144,0,vmath.vector4(.04,.08,.07,.9))
+    -- Create the frame first: later GUI nodes draw over it, leaving a clean inset border.
     self.map_frame=box(0,0,152,152,-1,vmath.vector4(.62,.43,.18,1))
+    self.map_bg=box(0,0,144,144,0,vmath.vector4(.035,.075,.065,.96))
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
     gui.set_pivot(self.nav_label,gui.PIVOT_E)
