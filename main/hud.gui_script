@@ -228,7 +228,13 @@ local function place_nodes(self)
     if self.dock_bg then
         gui.set_position(self.dock_bg,gui_vector(width*.5,34,2));gui.set_size(self.dock_bg,gui_vector(width,64,0))
         local dock_w=width/4
-        for i,key in ipairs({"nav_hero","nav_bag","nav_skills","nav_expedition"}) do put_button(self,key,dock_w*(i-.5),34,dock_w-4,56) end
+        for i,key in ipairs({"nav_hero","nav_bag","nav_skills","nav_expedition"}) do
+            local x=dock_w*(i-.5)
+            put_button(self,key,x,34,dock_w-4,56)
+            gui.set_position(self[key.."_text"],gui_vector(x,14,5))
+            gui.set_size(self.dock_icons[i],gui_vector(34,34,0))
+            gui.set_position(self.dock_icons[i],gui_vector(x,50,6))
+        end
     end
     self.last_width, self.last_height = width, height
     update_dock(self)
@@ -470,7 +476,14 @@ function init(self)
     for _,entry in ipairs({{"nav_hero","ГЕРОЙ"},{"nav_bag","СУМКА"},{"nav_skills","НАВЫКИ"},{"nav_expedition","ПОХОД"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.10,.15,.18,1),130,56)
     end
+    self.dock_icons={}
+    for i,id in ipairs({"ui_nav_hero","ui_nav_bag","ui_nav_skills","ui_nav_expedition"}) do
+        local icon=gui.new_box_node(gui_vector(0,0,6),gui_vector(36,36,0))
+        gui.set_texture(icon,"controls");gui.play_flipbook(icon,hash(id));gui.set_enabled(icon,false)
+        self.dock_icons[i]=icon
+    end
     self.dock_nodes={self.dock_bg,self.nav_hero_bg,self.nav_hero_text,self.nav_bag_bg,self.nav_bag_text,self.nav_skills_bg,self.nav_skills_text,self.nav_expedition_bg,self.nav_expedition_text}
+    for _,icon in ipairs(self.dock_icons) do self.dock_nodes[#self.dock_nodes+1]=icon end
     for _,node in ipairs(self.dock_nodes) do gui.set_enabled(node,false) end
     self.map_marks={}
     for i=1,18 do self.map_marks[i]=box(0,0,6,6,0,vmath.vector4(1,.4,.2,1));gui.set_enabled(self.map_marks[i],false) end
