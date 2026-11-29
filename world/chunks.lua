@@ -92,7 +92,9 @@ function M.generate(seed,cx,cy)
             result.tiles[#result.tiles+1]={x=x,y=y,gx=gx,gy=gy,biome=biome,animation=ground}
             if not clear and not path then
                 local animation,offset
-                if blocked and biome~="forest" then animation,offset=biome.."_tree",24
+                if blocked and seed==73421 and gx==2 and gy==7 then animation,offset="forest_ruin",48
+                elseif blocked and seed==73421 and gx==5 and gy==1 then animation,offset="forest_spring",35
+                elseif blocked and biome~="forest" then animation,offset=biome.."_tree",24
                 elseif blocked and r<.12 then animation,offset="forest_pine",28
                 elseif blocked then animation,offset="forest_oak",28
                 elseif r<.28 then animation,offset="forest_rock",7
