@@ -251,7 +251,12 @@ local function place_nodes(self)
     if self.map_bg then
         local map_y=height-220
         gui.set_position(self.map_bg,gui_vector(width-86,map_y,0))
-        gui.set_position(self.map_hero,gui_vector(width-86,map_y,0))
+        gui.set_size(self.map_bg,gui_vector(136,136,0))
+        gui.set_position(self.map_ring,gui_vector(width-86,map_y,4))
+        gui.set_size(self.map_ring,gui_vector(152,152,0))
+        gui.set_position(self.map_trim,gui_vector(width-86,map_y,5))
+        gui.set_size(self.map_trim,gui_vector(140,140,0))
+        gui.set_position(self.map_hero,gui_vector(width-86,map_y,1))
         gui.set_position(self.nav_label,gui_vector(width-14,map_y-84,0))
         put_button(self,"landmark",width/2,portrait and 106 or 45,220,38)
     end
@@ -288,7 +293,7 @@ local function set_pause(self,value)
     gui.set_enabled(self.pause_title,value)
     if self.boss_warning_timer>0 then gui.set_enabled(self.boss_warning_bg,not value and not self.panel_open);gui.set_enabled(self.boss_warning,not value and not self.panel_open) end
     if self.map_bg then
-        gui.set_enabled(self.map_bg,not value and not self.target_is_boss);gui.set_enabled(self.map_hero,not value and not self.target_is_boss);gui.set_enabled(self.nav_label,not value and not self.target_is_boss)
+        gui.set_enabled(self.map_bg,not value and not self.target_is_boss);gui.set_enabled(self.map_ring,not value and not self.target_is_boss);gui.set_enabled(self.map_trim,not value and not self.target_is_boss);gui.set_enabled(self.map_hero,not value and not self.target_is_boss);gui.set_enabled(self.nav_label,not value and not self.target_is_boss)
         if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
     end
     gui.set_enabled(self.base,not value)
@@ -396,10 +401,10 @@ function init(self)
     self.skill_name=label(0,0,"ЗАКЛИНАНИЕ",5,vmath.vector4(.88,.94,.96,1))
     self.status_bg=box(0,0,336,88,0,vmath.vector4(.035,.055,.075,.92))
     self.xp_back=box(0,0,312,7,2,vmath.vector4(.12,.15,.24,1))
-    self.xp_fill=box(0,0,312,7,3,vmath.vector4(.35,.65,1,1))
+    self.xp_fill=box(0,0,312,7,3,vmath.vector4(.57,.30,.92,1))
     gui.set_pivot(self.xp_fill,gui.PIVOT_W)
     self.hp_back=box(0,0,312,10,2,vmath.vector4(0.16,0.12,0.15,1))
-    self.hp_fill=box(0,0,312,10,3,vmath.vector4(0.35,0.85,0.45,1))
+    self.hp_fill=box(0,0,312,10,3,vmath.vector4(.92,.18,.22,1))
     gui.set_pivot(self.hp_fill,gui.PIVOT_W)
     self.cooldowns=label(0,0,"",2,vmath.vector4(0.9,0.85,0.65,1))
     gui.set_pivot(self.cooldowns,gui.PIVOT_NW)
@@ -521,8 +526,12 @@ function init(self)
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
     end
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
-    self.map_bg=box(0,0,144,144,0,vmath.vector4(.04,.08,.07,.9))
-    self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
+    self.map_bg=gui.new_pie_node(gui_vector(0,0,0),gui_vector(136,136,0))
+    gui.set_outer_bounds(self.map_bg,gui.PIEBOUNDS_ELLIPSE)
+    gui.set_color(self.map_bg,vmath.vector4(.025,.075,.065,.96))
+    self.map_hero=gui.new_pie_node(gui_vector(0,0,1),gui_vector(8,8,0))
+    gui.set_outer_bounds(self.map_hero,gui.PIEBOUNDS_ELLIPSE)
+    gui.set_color(self.map_hero,vmath.vector4(1,.90,.48,1))
     self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
     gui.set_pivot(self.nav_label,gui.PIVOT_E)
     self.dock_bg=box(0,0,540,72,2,vmath.vector4(.025,.045,.06,.96))
@@ -540,6 +549,12 @@ function init(self)
     for _,node in ipairs(self.dock_nodes) do gui.set_enabled(node,false) end
     self.map_marks={}
     for i=1,18 do self.map_marks[i]=box(0,0,6,6,0,vmath.vector4(1,.4,.2,1));gui.set_enabled(self.map_marks[i],false) end
+    self.map_ring=gui.new_pie_node(gui_vector(0,0,4),gui_vector(152,152,0))
+    gui.set_outer_bounds(self.map_ring,gui.PIEBOUNDS_ELLIPSE);gui.set_inner_radius(self.map_ring,68)
+    gui.set_color(self.map_ring,vmath.vector4(.72,.48,.20,.98))
+    self.map_trim=gui.new_pie_node(gui_vector(0,0,5),gui_vector(140,140,0))
+    gui.set_outer_bounds(self.map_trim,gui.PIEBOUNDS_ELLIPSE);gui.set_inner_radius(self.map_trim,67)
+    gui.set_color(self.map_trim,vmath.vector4(.24,.62,.58,.9))
     button(self,"landmark","Исследовать",vmath.vector4(.25,.45,.3,1),220,38)
     gui.set_enabled(self.landmark_bg,false);gui.set_enabled(self.landmark_text,false)
     self.pause_bg=box(0,0,960,540,6,vmath.vector4(.035,.05,.065,.99))
@@ -552,7 +567,7 @@ function init(self)
         self.cooldowns,self.stats,self.economy,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
         self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
         self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
-        self.map_bg,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
+        self.map_bg,self.map_ring,self.map_trim,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
     for _,node in ipairs(self.map_marks) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
     for _,node in ipairs(self.dock_nodes) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
     place_nodes(self)
@@ -583,12 +598,12 @@ function on_message(self,message_id,message,sender)
     end
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
-        gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible);gui.set_enabled(self.nav_label,visible)
+        gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_ring,visible);gui.set_enabled(self.map_trim,visible);gui.set_enabled(self.map_hero,visible);gui.set_enabled(self.nav_label,visible)
         local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1),cache=vmath.vector4(1,.9,.3,1),ancient_tree=vmath.vector4(.3,1,.6,1),spring=vmath.vector4(.4,.8,1,1),lost_relic=vmath.vector4(.85,.4,1,1),camp=vmath.vector4(1,.45,.15,1),lair=vmath.vector4(.95,.25,.55,1),world_boss=vmath.vector4(1,.15,.85,1)}
         local map_y=gui.get_height()-220
         for i,node in ipairs(self.map_marks) do
             local m=message.markers[i]
-            local inside=m and math.abs(m.x)<=480 and math.abs(m.y)<=480
+            local inside=m and (m.x*m.x+m.y*m.y)<=420*420
             gui.set_enabled(node,visible and inside==true)
             if inside then gui.set_position(node,gui_vector(gui.get_width()-86+m.x*.14,map_y+m.y*.14,0));gui.set_color(node,colors[m.kind] or colors.ruin) end
         end
