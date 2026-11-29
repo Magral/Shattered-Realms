@@ -238,14 +238,15 @@ local function place_nodes(self)
         end
     end
     if self.dock_bg then
-        gui.set_position(self.dock_bg,gui_vector(width*.5,34,2));gui.set_size(self.dock_bg,gui_vector(width,64,0))
+        gui.set_position(self.dock_bg,gui_vector(width*.5,36,2));gui.set_size(self.dock_bg,gui_vector(width,72,0))
         local dock_w=width/4
         for i,key in ipairs({"nav_hero","nav_bag","nav_skills","nav_expedition"}) do
             local x=dock_w*(i-.5)
-            put_button(self,key,x,34,dock_w-4,56)
+            put_button(self,key,x,36,dock_w-4,64)
             gui.set_position(self[key.."_text"],gui_vector(x,14,5))
             gui.set_size(self.dock_icons[i],gui_vector(34,34,0))
-            gui.set_position(self.dock_icons[i],gui_vector(x,50,6))
+            gui.set_size(self.dock_icons[i],gui_vector(48,48,0))
+            gui.set_position(self.dock_icons[i],gui_vector(x,54,6))
         end
     end
     self.last_width, self.last_height = width, height
@@ -495,7 +496,7 @@ function init(self)
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
     gui.set_pivot(self.nav_label,gui.PIVOT_E)
-    self.dock_bg=box(0,0,540,64,2,vmath.vector4(.025,.045,.06,.96))
+    self.dock_bg=box(0,0,540,72,2,vmath.vector4(.025,.045,.06,.96))
     for _,entry in ipairs({{"nav_hero","ГЕРОЙ"},{"nav_bag","СУМКА"},{"nav_skills","НАВЫКИ"},{"nav_expedition","ПОХОД"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.10,.15,.18,1),130,56)
     end
