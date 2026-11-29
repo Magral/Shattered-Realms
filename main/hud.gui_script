@@ -157,8 +157,8 @@ local function place_nodes(self)
     gui.set_position(self.boss_hp_fill,gui_vector((width-boss_bar_w)*.5,boss_y-22,5))
     gui.set_position(self.boss_warning_bg,gui_vector(width*.5,height*.58,4));gui.set_size(self.boss_warning_bg,gui_vector(math.min(460,width-36),62,0))
     gui.set_position(self.boss_warning,gui_vector(width*.5,height*.58,5))
-    local menu_x=portrait and width*.5 or width-260
-    local menu_y=portrait and height-100 or height-188
+    local menu_x=portrait and width*.595 or width-260
+    local menu_y=portrait and objective_y or height-188
     gui.set_position(self.open_bg,gui_vector(menu_x,menu_y,3))
     gui.set_position(self.open_text,gui_vector(menu_x,menu_y,4))
     gui.set_position(self.altar_bg,gui_vector(width*.5-78,height*.18,4))
