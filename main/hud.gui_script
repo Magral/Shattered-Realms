@@ -636,7 +636,7 @@ function on_message(self,message_id,message,sender)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
     gui.set_size(self.hp_fill,gui_vector(312*hp_ratio,10,0))
     gui.set_size(self.xp_fill,gui_vector(312*clamp(message.xp/math.max(1,message.next_xp),0,1),7,0))
-    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(0.95,0.28,0.24,1) or vmath.vector4(0.35,0.85,0.45,1))
+    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(.64,.08,.14,1) or vmath.vector4(.92,.18,.22,1))
     local cd=message.skill_cooldown or 0
     local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
     if message.phoenix_equipped then hint=hint.."\nФеникс: "..((message.phoenix_cooldown or 0)>0 and (message.phoenix_cooldown.." с") or "готов") end
