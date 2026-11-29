@@ -61,6 +61,19 @@ for _,key in ipairs({"tab_bag","tab_skills","tab_hero","tab_forge","tab_expediti
   on_input(self,"touch",{pressed=true,x=self[key.."_bg"].x,y=self[key.."_bg"].y})
   assert(self.panel_open,"selecting a tab must not close the menu")
 end
+-- Карточки добычи показывают редкость и выбирают реальный предмет.
+on_input(self,"touch",{pressed=true,x=self.tab_bag_bg.x,y=self.tab_bag_bg.y})
+on_message(self,"hud_update",{
+  hp=100,max_hp=100,level=24,xp=10,next_xp=100,gold=42,essence=7,skill_points=0,
+  active_skill="mana_surge",skill_cooldown=0,inventory_count=1,selected_index=1,
+  selected_item_name="Посох изумрудной чащи",selected_rarity="legendary",
+  inventory_text="АТК 18 (+6) · ЗАЩ 4 (+2)",inventory_grid="1~weapon~legendary~24~Посох изумрудной чащи",
+  comparison_text="АТК +6 · ЗАЩ +2",hero_text="Герой",material_counts="",
+  near_altar=false,near_secret=false,familiar_unlocked=false
+},nil)
+assert(self.bag_cards[1].bg.enabled and self.bag_cards[1].meta.text:find("ЛЕГЕНД"),"inventory cards must display rarity")
+on_input(self,"touch",{pressed=true,x=self.bag_cards[1].bg.x,y=self.bag_cards[1].bg.y})
+assert(sent[#sent].id=="inventory_select" and sent[#sent].payload.index==1,"inventory card must select its item")
 -- Проверка двух страниц кузни, переключателя и сообщений от кнопок.
 on_input(self,"touch",{pressed=true,x=self.tab_forge_bg.x,y=self.tab_forge_bg.y})
 assert(self.forge_upgrade_bg.enabled and not self.forge_craft_bg.enabled)
@@ -101,6 +114,8 @@ on_input(self,"touch",{released=true,x=cx+self.radius*.4,y=cy})
 assert(not self.stick_active,"touch release must stop joystick")
 on_input(self,"touch",{touch={{id=7,pressed=true,x=cx,y=cy}}})
 assert(self.stick_active and self.touch_id==7)
+on_input(self,"touch",{touch={{id=7,x=cx+self.radius*.4,y=cy},{id=8,pressed=true,x=self.skill_icon.x,y=self.skill_icon.y}}})
+assert(sent[#sent].id=="skill_cast","skill button must work while the movement stick is held")
 on_input(self,"touch",{touch={{id=8,released=true,x=cx,y=cy},{id=7,x=cx+self.radius*.5,y=cy}}})
 assert(self.stick_active and self.touch_id==7)
 on_input(self,"touch",{touch={{id=7,released=true,x=cx,y=cy}}})
