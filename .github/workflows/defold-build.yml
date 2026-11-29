@@ -74,7 +74,7 @@ jobs:
           log="$PWD/smoke-report/engine.log"
           cd "$(dirname "$executable")"
           set +e
-          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s "-screen 0 1280x1280x24" bash -ec '
+          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 180s xvfb-run -a -s "-screen 0 1280x1280x24" bash -ec '
             "$1" > "$2" 2>&1 & pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 15); do grep -q SR_HUD_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
@@ -118,6 +118,50 @@ jobs:
             grep -q SR_DUNGEON_READY "$2"
             sleep 2
             import -window "$window" "$3/dungeon.png"
+            move_and_kill() {
+              local target_x="$1" target_y="$2" before after
+              before=$(grep -c SR_ENEMY_DEFEATED "$2" || true)
+              xdotool windowfocus --sync "$window"
+              xdotool mousemove --window "$window" 92 805 mousedown 1
+              xdotool mousemove --window "$window" "$target_x" "$target_y"
+              for step in $(seq 1 80); do
+                after=$(grep -c SR_ENEMY_DEFEATED "$2" || true)
+                if [ "$after" -gt "$before" ]; then break; fi
+                kill -0 "$pid" || return 1
+                sleep .25
+              done
+              xdotool mouseup 1
+              after=$(grep -c SR_ENEMY_DEFEATED "$2" || true)
+              if [ "$after" -le "$before" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
+              sleep .2
+            }
+            move_to_boss() {
+              local before
+              xdotool windowfocus --sync "$window"
+              xdotool mousemove --window "$window" 92 805 mousedown 1
+              xdotool mousemove --window "$window" 52 783
+              for step in $(seq 1 80); do
+                grep -q SR_DUNGEON_BOSS_SPAWNED "$2" && break
+                kill -0 "$pid" || return 1
+                sleep .25
+              done
+              xdotool mouseup 1
+              grep -q SR_DUNGEON_BOSS_SPAWNED "$2"
+              for step in $(seq 1 80); do
+                grep -q SR_BOSS_TELEGRAPH_READY "$2" && break
+                kill -0 "$pid" || return 1
+                sleep .25
+              done
+              grep -q SR_BOSS_TELEGRAPH_READY "$2"
+            }
+            move_and_kill 130 783 "$2"
+            move_and_kill 130 783 "$2"
+            move_and_kill 52 783 "$2"
+            move_and_kill 52 783 "$2"
+            move_and_kill 130 783 "$2"
+            move_to_boss "$2"
+            sleep .12
+            import -window "$window" "$3/dungeon-boss.png"
             xdotool keydown Escape
             sleep .25
             xdotool keyup Escape
@@ -151,9 +195,13 @@ jobs:
           test -s "$(dirname "$log")/combat.png"
           test -s "$(dirname "$log")/expedition.png"
           test -s "$(dirname "$log")/dungeon.png"
+          test -s "$(dirname "$log")/dungeon-boss.png"
           test -s "$(dirname "$log")/restored.png"
           grep -F 'SR_DUNGEON_READY' "$log"
+          grep -F 'SR_DUNGEON_BOSS_SPAWNED' "$log"
+          grep -F 'SR_BOSS_TELEGRAPH_READY' "$log"
           ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon.png"
+          ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon-boss.png"
           grep -F 'SR_SAVE_WRITTEN' "$log"
           grep -F 'SR_SAVE_RESTORED_V3' "$log"
           grep -F 'SR_SAVE_PROGRESS_POSITIVE' "$log"
