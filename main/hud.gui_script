@@ -514,14 +514,6 @@ function init(self)
     self.forge_material_nodes={self.material_preview,self.forge_cycle_bg,self.forge_cycle_text,self.forge_insert_bg,self.forge_insert_text,self.forge_craft_bg,self.forge_craft_text,self.forge_extract_bg,self.forge_extract_text,self.forge_socket_bg,self.forge_socket_text}
     for _,entry in ipairs(self.material_icons) do self.forge_material_nodes[#self.forge_material_nodes+1]=entry.icon;self.forge_material_nodes[#self.forge_material_nodes+1]=entry.count end
     self.expedition_nodes={self.expedition_info,self.exp_seed_bg,self.exp_seed_text,self.exp_depth_bg,self.exp_depth_text,self.exp_curse_bg,self.exp_curse_text,self.exp_start_bg,self.exp_start_text,self.rift_start_bg,self.rift_start_text,self.rift_info,self.rift_path_bg,self.rift_path_text}
-    self.gameplay_nodes={self.tutorial,self.profile_bg,self.profile_icon,self.profile_level,self.objective_bg,self.objective_label,
-        self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,self.status_bg,self.xp_back,self.xp_fill,self.hp_back,self.hp_fill,
-        self.cooldowns,self.stats,self.economy,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
-        self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
-        self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
-        self.map_bg,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
-    for _,node in ipairs(self.map_marks) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
-    for _,node in ipairs(self.dock_nodes) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
     self.panel_nodes = {self.panel_shade,self.panel,self.title,self.close_bg,self.close_text,self.exit_bg,self.exit_text}
     for _, group in ipairs({self.tab_nodes,self.bag_nodes,self.skill_nodes,self.hero_nodes,self.forge_nodes,self.forge_basic_nodes,self.forge_material_nodes,self.expedition_nodes}) do
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
@@ -553,6 +545,14 @@ function init(self)
     for _,entry in ipairs({{"resume","Продолжить"},{"settings","Чувствительность: 100%"},{"save","Сохранить"},{"quit","Сохранить и выйти"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.18,.28,.32,1),280,40)
     end
+    self.gameplay_nodes={self.tutorial,self.profile_bg,self.profile_icon,self.profile_level,self.objective_bg,self.objective_label,
+        self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,self.status_bg,self.xp_back,self.xp_fill,self.hp_back,self.hp_fill,
+        self.cooldowns,self.stats,self.economy,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
+        self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
+        self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
+        self.map_bg,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
+    for _,node in ipairs(self.map_marks) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
+    for _,node in ipairs(self.dock_nodes) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
     place_nodes(self)
     fill_bag_cards(self,"",0)
     gui.set_enabled(self.tutorial,false)
