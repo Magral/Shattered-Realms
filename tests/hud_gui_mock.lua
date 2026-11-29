@@ -66,7 +66,7 @@ assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls
 assert(gui.get_text(self.open_text)=="II","pause entry must use its compact mobile label")
 assert(#self.primary_nav==4,"primary mobile navigation must contain four sections")
 assert(self.target_bar_w<=332,"ordinary target HUD must stay compact")
-on_message(self,"hud_update",{
+local status={
   hp=100,max_hp=100,level=1,xp=0,next_xp=30,gold=0,essence=0,skill_cooldown=0,
   selected_item_name="Тестовый посох",selected_rarity="common",selected_slot="weapon",
   inventory_page="1~weapon~rare~2~Тестовый посох\n2~armor~common~1~Мантия",selected_index=1,
@@ -75,7 +75,17 @@ on_message(self,"hud_update",{
   equipped_weapon_name="Пусто",equipped_weapon_rarity="common",
   equipped_armor_name="Пусто",equipped_armor_rarity="common",
   equipped_accessory_name="Пусто",equipped_accessory_rarity="common"
-})
+}
+on_message(self,"hud_update",status)
+status.target_title,status.target_hp,status.target_max_hp,status.target_phase="Хранитель",100,200,2
+on_message(self,"hud_update",status)
+assert(self.target_bar_w==442 and self.boss_phase.enabled and gui.get_text(self.boss_phase)=="ФАЗА II",
+    "a newly selected boss must immediately use the wide bar and show its phase")
+status.target_title,status.target_phase="Волк",nil
+on_message(self,"hud_update",status)
+assert(self.target_bar_w==332 and not self.boss_phase.enabled,"an ordinary target must restore the compact bar")
+status.target_title=""
+on_message(self,"hud_update",status)
 assert(not self.selected_item_icon.enabled,"selected gear art must stay inside the closed inventory")
 assert(self.primary_nav_nodes[1].enabled and self.cast_bg.enabled,"combat controls must appear after resuming")
 assert(self.map_frame.kind=="pie" and self.map_bg.kind=="pie" and self.map_bg.fill_angle==360,"minimap must render as a complete circle")

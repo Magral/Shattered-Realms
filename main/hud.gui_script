@@ -233,7 +233,7 @@ place_nodes = function(self)
     set_layout_position(self,self.currency_essence_icon,gui_vector(currency_x-currency_w*.5+26,height-66,4))
     set_layout_position(self,self.economy,gui_vector(currency_x-currency_w*.5+46,height-22,5))
     gui.set_scale(self.economy,vmath.vector3(.78,.78,1))
-    local boss_target=self.target_phase~=nil and self.target_phase~=""
+    local boss_target=self.target_phase~=nil
     local target_w=math.min(boss_target and 470 or 360,width-(boss_target and 24 or 48))
     local target_x=width*.5
     local target_y=height-144
@@ -961,7 +961,9 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     local has_target=message.target_title and message.target_title~="" and (message.target_max_hp or 0)>0
     self.has_target = has_target
+    local was_boss = self.target_phase ~= nil
     self.target_phase = has_target and message.target_phase or nil
+    if was_boss ~= (self.target_phase ~= nil) then place_nodes(self) end
     gui.set_text(self.boss_phase,self.target_phase and ("ФАЗА " .. (({"I","II","III"})[self.target_phase] or tostring(self.target_phase))) or "")
     gui.set_color(self.target_frame,self.target_phase and vmath.vector4(.88,.63,.28,1) or vmath.vector4(.62,.34,.14,.96))
     refresh_encounter_hud(self)
