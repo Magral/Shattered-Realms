@@ -528,7 +528,9 @@ function update(self, dt)
         elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
             if not self.dungeon_block_reported then
                 local gx,gy=Iso.to_world(self.position.x-2000,self.position.y,64,32)
-                print(string.format("SR_DUNGEON_BLOCKED:walk:%.2f,%.2f:%s",gx,gy,tostring(self.locked_room)))
+                local cx,cy=math.floor(gx+.5),math.floor(gy+.5)
+                local door=Layout.door_blocked(self.dungeon_layout,self.position.x-2000,self.position.y)
+                print(string.format("SR_DUNGEON_BLOCKED:walk:%.2f,%.2f:grid=%d,%d:owner=%s:door=%s",gx,gy,cx,cy,tostring(cell and cell.owner),tostring(door)))
                 self.dungeon_block_reported=true
             end
             local old=go.get_position()
