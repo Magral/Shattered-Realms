@@ -592,6 +592,7 @@ function on_message(self,message_id,message,sender)
         local titles={slam="УДАР ПО ЗОНЕ",spore_ring="КОЛЬЦЕВАЯ ВОЛНА",void_burst="ВЗРЫВ ПУСТОТЫ",ember_wave="ВОЛНА ОГНЯ",frost_nova="ЛЕДЯНОЙ ВЗРЫВ",quake="УДАР ПО ЗЕМЛЕ",arcane_pulse="АРКАННЫЙ ИМПУЛЬС"}
         gui.set_text(self.boss_warning,"ОПАСНАЯ АТАКА · "..(titles[message.kind] or "ОТМЕЧЕННАЯ ЗОНА").."\nВыйдите из области удара")
         self.boss_warning_timer=message.duration or 1
+        if not self.boss_telegraph_reported then print("SR_BOSS_TELEGRAPH_READY");self.boss_telegraph_reported=true end
         local visible=not self.pause_open and not self.panel_open
         gui.set_enabled(self.boss_warning_bg,visible);gui.set_enabled(self.boss_warning,visible)
         return
