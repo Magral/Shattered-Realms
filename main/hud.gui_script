@@ -203,7 +203,7 @@ local function place_nodes(self)
     gui.set_position(self.unique_label,gui_vector(left+18,self.panel_y-self.panel_h*.5+130,5))
     gui.set_position(self.compare_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+105,5))
     put_button(self, "item_prev", left + self.panel_w * 0.25, self.panel_y - self.panel_h * 0.5 + 34, tab_w - 4, 30)
-    put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 52, tab_w - 4, 30)
+    put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 34, tab_w - 4, 30)
     put_button(self, "item_equip", self.panel_x, self.panel_y - self.panel_h * 0.5 + 18, math.min(180, self.panel_w - 30), 32)
     local bottom=self.panel_y-self.panel_h*.5
     local bw=(self.panel_w-36)/2
