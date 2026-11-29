@@ -542,7 +542,8 @@ function update(self, dt)
                     if (self.position.x-2000-dx)^2+(self.position.y-dy)^2<62^2 then self.near_secret=id end
                 end
             end
-            local room_reached=r.kind=="boss" and cell and cell.owner==id
+            local encounter_room=r.kind=="combat" or r.kind=="elite" or r.kind=="boss"
+            local room_reached=encounter_room and cell and cell.owner==id
                 or (math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16)
             if room_reached then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
