@@ -47,6 +47,10 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
     local used={}
     for _,room_id in ipairs(used_altars or {}) do used[room_id]=true end
     local layout=Layout.build(graph)
+    print(string.format("SR_DUNGEON_GRAPH:%d:%d:%d",graph.seed,graph.depth,graph.boss))
+    for id,r in ipairs(layout.rooms) do
+        print(string.format("SR_DUNGEON_LAYOUT:%d:%d,%d:%s",id,r.x,r.y,r.kind))
+    end
     self.layout=layout
     self.graph=graph
     self.altar_affinity=affinity or "arcane"
