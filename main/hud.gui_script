@@ -132,7 +132,7 @@ local function place_nodes(self)
     local objective_y=portrait and height-176 or height-48
     gui.set_position(self.objective_bg,gui_vector(objective_x,objective_y,2))
     gui.set_size(self.objective_bg,gui_vector(math.min(250,width-16),62,0))
-    gui.set_position(self.objective_label,gui_vector(objective_x,objective_y,5))
+    gui.set_position(self.objective_label,gui_vector(objective_x-math.min(250,width-16)*.5+12,objective_y+16,5))
     gui.set_position(self.status_bg,gui_vector(width-174,height-48,0))
     gui.set_position(self.hp_back,gui_vector(width-174,height-60,2))
     gui.set_position(self.xp_back,gui_vector(width-174,height-77,2))
