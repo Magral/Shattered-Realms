@@ -137,6 +137,8 @@ local function update_hud(self, target)
         shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
+        target_boss = target_data and target_data.boss==true or false,
+        target_phase = target_data and target_data.title and tonumber(target_data.title:match("(%d+)/3")) or 1,
         rift_path=Rift.path(self.rift.path).name,rift_path_ready=self.rift.best>=10,rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
         rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.biome.name.."\n"..p.modifier.name..(p.secondary and (" + "..p.secondary.name) or "")..(p.mythic and " · Миф." or "") end)(),
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
@@ -802,6 +804,8 @@ function on_message(self, message_id, message, sender)
         if self.relic_stats and self.relic_stats.time_fracture>0 and message.target then
             msg.post(message.target,"apply_slow",{duration=2.5,factor=math.max(0.45,1-self.relic_stats.time_fracture)})
         end
+    elseif message_id == hash("boss_telegraph") then
+        msg.post("/hud#hud","boss_telegraph",message)
     elseif message_id == hash("enemy_position") then
         self.enemies[sender] = {
             x = message.x, y = message.y, hp = message.hp, max_hp = message.max_hp,
@@ -809,7 +813,7 @@ function on_message(self, message_id, message, sender)
                 forest_slime = "Лесной слизень", thorn_wolf = "Шипастый волк",
                 spore_shaman = "Споровый шаман"
             })[message.kind] or "Противник",
-            adaptation=message.adaptation or "",
+            adaptation=message.adaptation or "",boss=message.boss==true,
             last_seen = self.elapsed, url = sender
         }
     elseif message_id == hash("enemy_removed") then
