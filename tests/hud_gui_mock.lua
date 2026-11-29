@@ -65,6 +65,7 @@ assert(self.specializations and type(self.specializations)=="table","specializat
 assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls must be created")
 assert(gui.get_text(self.open_text)=="II","pause entry must use its compact mobile label")
 assert(#self.primary_nav==4,"primary mobile navigation must contain four sections")
+assert(self.target_bar_w<=332,"ordinary target HUD must stay compact")
 on_message(self,"hud_update",{
   hp=100,max_hp=100,level=1,xp=0,next_xp=30,gold=0,essence=0,skill_cooldown=0,
   selected_item_name="Тестовый посох",selected_rarity="common",selected_slot="weapon",
