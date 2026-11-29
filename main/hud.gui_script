@@ -124,8 +124,10 @@ local function place_nodes(self)
     gui.set_position(self.stats, gui_vector(width - 12, height - 16, 2))
     gui.set_position(self.economy, gui_vector(width - 12, height - 36, 2))
     gui.set_position(self.target, gui_vector(width * .5, portrait and height * .55 or height - 220, 2))
-    gui.set_position(self.open_bg, gui_vector(width - 260, height - 188, 3))
-    gui.set_position(self.open_text, gui_vector(width - 260, height - 188, 4))
+    local menu_x=portrait and width*.5 or width-260
+    local menu_y=portrait and height-100 or height-188
+    gui.set_position(self.open_bg,gui_vector(menu_x,menu_y,3))
+    gui.set_position(self.open_text,gui_vector(menu_x,menu_y,4))
     gui.set_position(self.altar_bg,gui_vector(width*.5-78,height*.18,4))
     gui.set_position(self.altar_text,gui_vector(width*.5-78,height*.18,5))
     gui.set_position(self.altar_cursed_bg,gui_vector(width*.5+78,height*.18,4))
@@ -213,7 +215,7 @@ local function place_nodes(self)
         gui.set_position(self.map_bg,gui_vector(width-86,map_y,0))
         gui.set_position(self.map_hero,gui_vector(width-86,map_y,0))
         gui.set_position(self.nav_label,gui_vector(width-14,map_y-84,0))
-        put_button(self,"landmark",width/2,45,220,38)
+        put_button(self,"landmark",width/2,portrait and 106 or 45,220,38)
     end
     if self.pause_bg then
         gui.set_position(self.pause_bg,gui_vector(width/2,height/2,6))
@@ -508,8 +510,8 @@ function on_message(self, message_id, message, sender)
         local direction=math.abs(dx)>math.abs(dy) and (dx>0 and "В" or "З") or (dy>0 and "С" or "Ю")
         local destination=message.title or "Исследуй лес"
         local distance=message.dx and math.floor(math.sqrt(dx*dx+dy*dy)) or nil
-        gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..destination..(distance and (" · "..direction.." "..distance) or ""))
-        gui.set_text(self.objective_label,"МАРШРУТ\n"..destination..(distance and ("\n"..direction.." · "..distance) or ""))
+        gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..direction..(distance and (" · "..distance.." м") or ""))
+        gui.set_text(self.objective_label,"МАРШРУТ\n"..destination..(distance and ("\n"..direction.." · "..distance.." м") or ""))
         gui.set_enabled(self.objective_bg,visible);gui.set_enabled(self.objective_label,visible)
         if visible then gui.set_enabled(self.tutorial,false) end
         gui.set_text(self.landmark_text,message.site and "Забрать награду" or "Исследовать")
