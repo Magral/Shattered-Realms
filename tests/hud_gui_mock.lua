@@ -2,7 +2,7 @@
 package.path = "./?.lua;./?/init.lua;" .. package.path
 local V = {}
 local function vec3(x,y,z) return setmetatable({x=x,y=y,z=z},{__add=function(a,b)return vec3(a.x+b.x,a.y+b.y,a.z+b.z)end}) end
-_G.vmath = { vector3=vec3, vector4=function(x,y,z,w)return {x=x,y=y,z=z,w=w}end }
+_G.vmath = { vector3=vec3, vector4=function(x,y,z,w)return {x=x,y=y,z=z,w=w}end, quat_rotation_z=function(angle)return {z=angle}end }
 _G.hash = function(v)return v end
 local exit_called=false
 local settings={}
@@ -25,7 +25,7 @@ _G.gui = {
   set_color=function(n,color)n.color=color end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
-  set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.text=t end,
+  set_scale=function()end,set_pivot=function()end,set_rotation=function(n,r)n.rotation=r end,set_text=function(n,t)n.text=t end,
   set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
   get_width=function()return viewport_width end,get_height=function()return viewport_height end,
   pick_node=function(n,x,y)return n.enabled and x>=n.x-n.w/2 and x<=n.x+n.w/2 and y>=n.y-n.h/2 and y<=n.y+n.h/2 end
