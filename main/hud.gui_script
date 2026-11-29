@@ -63,6 +63,7 @@ local function show_page(self,page)
     for _, n in ipairs(self.tab_nodes) do gui.set_enabled(n, self.panel_open) end
     gui.set_enabled(self.panel_shade,self.panel_open)
     gui.set_enabled(self.panel,self.panel_open)
+    for _,node in ipairs(self.panel_frame_nodes or {}) do gui.set_enabled(node,self.panel_open) end
     gui.set_enabled(self.title,self.panel_open)
     local titles={bag="СУМКА",skills="НАВЫКИ",hero="ГЕРОЙ",forge="КУЗНЯ",expedition="ПОХОД"}
     gui.set_text(self.title,titles[page] or "ПРИКЛЮЧЕНИЕ")
@@ -173,6 +174,14 @@ local function place_nodes(self)
     gui.set_position(self.panel_shade,gui_vector(width*.5,height*.5,1));gui.set_size(self.panel_shade,gui_vector(width,height,0))
     gui.set_position(self.panel,gui_vector(self.panel_x,self.panel_y,2))
     gui.set_size(self.panel,gui_vector(self.panel_w,self.panel_h,0))
+    gui.set_position(self.panel_frame_nodes[1],gui_vector(self.panel_x,self.panel_y+self.panel_h*.5-2,3))
+    gui.set_size(self.panel_frame_nodes[1],gui_vector(self.panel_w-8,3,0))
+    gui.set_position(self.panel_frame_nodes[2],gui_vector(self.panel_x,self.panel_y-self.panel_h*.5+2,3))
+    gui.set_size(self.panel_frame_nodes[2],gui_vector(self.panel_w-8,3,0))
+    gui.set_position(self.panel_frame_nodes[3],gui_vector(self.panel_x-self.panel_w*.5+2,self.panel_y,3))
+    gui.set_size(self.panel_frame_nodes[3],gui_vector(3,self.panel_h-8,0))
+    gui.set_position(self.panel_frame_nodes[4],gui_vector(self.panel_x+self.panel_w*.5-2,self.panel_y,3))
+    gui.set_size(self.panel_frame_nodes[4],gui_vector(3,self.panel_h-8,0))
     gui.set_position(self.title,gui_vector(self.panel_x,self.panel_y+self.panel_h*.5-22,5))
     gui.set_position(self.close_bg, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 4))
     gui.set_position(self.close_text, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 5))
@@ -436,8 +445,15 @@ function init(self)
     gui.set_enabled(self.altar_bg,false);gui.set_enabled(self.altar_text,false)
     gui.set_enabled(self.altar_cursed_bg,false);gui.set_enabled(self.altar_cursed_text,false)
     gui.set_enabled(self.secret_bg,false);gui.set_enabled(self.secret_text,false)
-    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.82))
+    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.56))
     self.panel=box(0,0,420,400,2,vmath.vector4(.035,.05,.065,.99))
+    local frame_color=vmath.vector4(.76,.52,.20,.96)
+    self.panel_frame_nodes={}
+    for i=1,4 do
+        local node=gui.new_box_node(gui_vector(0,0,3),gui_vector(520,3,0))
+        gui.set_color(node,frame_color)
+        self.panel_frame_nodes[#self.panel_frame_nodes+1]=node
+    end
     self.title = label(0, 0, "ПРИКЛЮЧЕНИЕ", 5, vmath.vector4(0.96, 0.82, 0.52, 1))
     button(self, "close", "×", vmath.vector4(0.35, 0.16, 0.16, 1), 32, 32)
     button(self, "exit", "Выйти из игры", vmath.vector4(0.38, 0.14, 0.14, 1), 150, 28)
@@ -522,6 +538,7 @@ function init(self)
     for _,entry in ipairs(self.material_icons) do self.forge_material_nodes[#self.forge_material_nodes+1]=entry.icon;self.forge_material_nodes[#self.forge_material_nodes+1]=entry.count end
     self.expedition_nodes={self.expedition_info,self.exp_seed_bg,self.exp_seed_text,self.exp_depth_bg,self.exp_depth_text,self.exp_curse_bg,self.exp_curse_text,self.exp_start_bg,self.exp_start_text,self.rift_start_bg,self.rift_start_text,self.rift_info,self.rift_path_bg,self.rift_path_text}
     self.panel_nodes = {self.panel_shade,self.panel,self.title,self.close_bg,self.close_text,self.exit_bg,self.exit_text}
+    for _,node in ipairs(self.panel_frame_nodes) do self.panel_nodes[#self.panel_nodes+1]=node end
     for _, group in ipairs({self.tab_nodes,self.bag_nodes,self.skill_nodes,self.hero_nodes,self.forge_nodes,self.forge_basic_nodes,self.forge_material_nodes,self.expedition_nodes}) do
         for _, n in ipairs(group) do table.insert(self.panel_nodes,n) end
     end

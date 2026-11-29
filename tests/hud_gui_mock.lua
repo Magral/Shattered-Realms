@@ -148,6 +148,8 @@ assert(self.target.y>viewport_height*.45 and self.target.y<viewport_height*.65,"
 assert(self.dock_bg.enabled and self.nav_bag_bg.enabled,"portrait bottom navigation must be visible during play")
 on_input(self,"touch",{pressed=true,x=self.nav_bag_bg.x,y=self.nav_bag_bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom navigation must open the selected page")
+assert(self.panel_frame_nodes[1].enabled and self.panel_frame_nodes[4].enabled,"open page must show its gold frame")
+assert(self.profile_bg.enabled and self.stats.enabled and self.dock_bg.enabled,"top resources and bottom navigation must remain visible over a page")
 assert(self.dock_bg.enabled,"bottom navigation must remain visible on an open page")
 on_input(self,"touch",{pressed=true,x=self.nav_hero_bg.x,y=self.nav_hero_bg.y})
 assert(self.panel_open and self.page=="hero","persistent bottom navigation must switch to the hero page")
