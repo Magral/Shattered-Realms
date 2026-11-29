@@ -186,6 +186,7 @@ function on_message(self,id,message)
         build_dungeon(self,message.seed,message.depth,message.curse,message.altar_affinity,
             message.boss_curse_id and {id=message.boss_curse_id,hp_multiplier=message.boss_curse_hp_multiplier or 1,damage_multiplier=message.boss_curse_damage_multiplier or 1,reward_multiplier=message.boss_curse_reward_multiplier or 1} or nil,
             message.revealed_secrets,message.used_altars,message.rift_rank)
+        print("SR_DUNGEON_READY")
     elseif id==hash("dungeon_enter_room") then
         local room=message.room
         if self.active_rooms[room] then return end
@@ -194,6 +195,7 @@ function on_message(self,id,message)
         local x,y=Iso.to_screen(r.x,r.y,64,32)
         local instance=spawn_enemy(self,{x=2000+x+25,y=y,kind="forest_slime",seed=self.graph.rooms[room].seed,room=room,elite=r.kind=="elite",boss=r.kind=="boss",depth=self.graph.depth,hp_scale=self.graph.curse.hp*(r.kind=="boss" and self.graph.biome.hp or 1+0.15*(self.graph.depth-1)),damage_scale=self.graph.curse.damage*(r.kind=="boss" and self.graph.biome.damage or 1+0.08*(self.graph.depth-1)),preferred=self.graph.biome.attack,rift_rank=self.graph.rift and self.graph.rift.rank or nil,boss_curse=r.kind=="boss" and self.boss_curse or nil})
         if instance then
+            if self.graph.rooms[room].kind=="boss" then print("SR_DUNGEON_BOSS_SPAWNED") end
             self.active_rooms[room]=instance
             for id,d in pairs(self.layout.doors) do
                 if id==room or d.parent==room then sprite.play_flipbook(msg.url(nil,self.doors[id],"sprite"),hash("dungeon_door_closed")) end
