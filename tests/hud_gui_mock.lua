@@ -138,5 +138,19 @@ assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom navigat
 assert(not self.dock_bg.enabled,"bottom navigation must hide behind its page")
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open and self.dock_bg.enabled,"closing a page must restore the bottom navigation")
+on_message(self,"hud_update",{
+  hp=100,max_hp=100,level=24,xp=10,next_xp=100,gold=42,essence=7,skill_points=0,
+  active_skill="mana_surge",skill_cooldown=0,inventory_count=0,selected_index=0,
+  selected_item_name="",selected_rarity="common",inventory_text="Сумка",inventory_grid="",
+  comparison_text="",hero_text="Герой",material_counts="",near_altar=false,near_secret=false,
+  familiar_unlocked=false,target_boss=true,target_title="Хранитель · фаза 2/3",
+  target_hp=286,target_max_hp=320,target_phase=2
+},nil)
+assert(self.boss_panel.enabled and self.boss_name.enabled and not self.target.enabled,"boss target must use the dedicated boss header")
+assert(self.boss_phase.text=="ФАЗА 2" and self.boss_hp_fill.w>400,"boss phase and health ratio must be visible")
+on_message(self,"boss_telegraph",{kind="spore_ring",duration=1},nil)
+assert(self.boss_warning_bg.enabled and self.boss_warning.text:find("КОЛЬЦЕВАЯ ВОЛНА"),"boss telegraph must name the attack")
+update(self,1.1)
+assert(not self.boss_warning_bg.enabled,"boss telegraph must clear after its warning window")
 _G.require=original_require
-print("OK: mocked Defold HUD init, menu, five tabs, joystick touch/move/release")
+print("OK: HUD portrait navigation, boss phase/health/telegraph, inventory, and touch controls")
