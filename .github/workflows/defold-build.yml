@@ -159,7 +159,7 @@ jobs:
             import -window "$window" "$3/dungeon-room.png"
             move_and_kill 136 783 "$2"
             move_and_kill 52 783 "$2"
-            move_and_kill 52 783 "$2"
+            move_and_kill 136 783 "$2"
             move_and_kill 136 783 "$2"
             move_to_boss "$2"
             sleep .12
