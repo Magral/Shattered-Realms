@@ -53,6 +53,8 @@ local function show_page(self, page)
     gui.set_enabled(self.close_text, self.panel_open)
     gui.set_enabled(self.exit_bg, self.panel_open)
     gui.set_enabled(self.exit_text, self.panel_open)
+    local boss_visible=self.target_is_boss and not self.panel_open and not self.pause_open
+    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
     update_dock(self)
 end
 local function rarity_color(rarity)
@@ -123,7 +125,17 @@ local function place_nodes(self)
     gui.set_position(self.skill_name,gui_vector(width-82,controls_y+80,5))
     gui.set_position(self.stats, gui_vector(width - 12, height - 16, 2))
     gui.set_position(self.economy, gui_vector(width - 12, height - 36, 2))
-    gui.set_position(self.target, gui_vector(width * .5, portrait and height * .55 or height - 220, 2))
+    gui.set_position(self.target,gui_vector(width*.5,portrait and height*.55 or height-220,2))
+    local boss_y=height-150
+    local boss_w=math.min(500,width-20)
+    local boss_bar_w=math.min(460,width-56)
+    gui.set_position(self.boss_panel,gui_vector(width*.5,boss_y,2));gui.set_size(self.boss_panel,gui_vector(boss_w,88,0))
+    gui.set_position(self.boss_name,gui_vector(width*.5,boss_y+27,5))
+    gui.set_position(self.boss_phase,gui_vector(width*.5,boss_y+5,5))
+    gui.set_position(self.boss_hp_back,gui_vector(width*.5,boss_y-22,4));gui.set_size(self.boss_hp_back,gui_vector(boss_bar_w,12,0))
+    gui.set_position(self.boss_hp_fill,gui_vector((width-boss_bar_w)*.5,boss_y-22,5))
+    gui.set_position(self.boss_warning_bg,gui_vector(width*.5,height*.58,4));gui.set_size(self.boss_warning_bg,gui_vector(math.min(460,width-36),62,0))
+    gui.set_position(self.boss_warning,gui_vector(width*.5,height*.58,5))
     local menu_x=portrait and width*.5 or width-260
     local menu_y=portrait and height-100 or height-188
     gui.set_position(self.open_bg,gui_vector(menu_x,menu_y,3))
@@ -247,8 +259,9 @@ local function set_pause(self,value)
     GameState.set_paused(value or self.panel_open)
     gui.set_enabled(self.pause_bg,value)
     gui.set_enabled(self.pause_title,value)
+    if self.boss_warning_timer>0 then gui.set_enabled(self.boss_warning_bg,not value and not self.panel_open);gui.set_enabled(self.boss_warning,not value and not self.panel_open) end
     if self.map_bg then
-        gui.set_enabled(self.map_bg,not value);gui.set_enabled(self.map_hero,not value);gui.set_enabled(self.nav_label,not value)
+        gui.set_enabled(self.map_bg,not value and not self.target_is_boss);gui.set_enabled(self.map_hero,not value and not self.target_is_boss);gui.set_enabled(self.nav_label,not value and not self.target_is_boss)
         if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
     end
     gui.set_enabled(self.base,not value)
@@ -369,6 +382,16 @@ function init(self)
     gui.set_pivot(self.economy, gui.PIVOT_E)
     self.target = label(0, 0, "", 2, vmath.vector4(1, 0.86, 0.56, 1))
     gui.set_pivot(self.target, gui.PIVOT_E)
+    self.boss_panel=box(0,0,500,88,2,vmath.vector4(.035,.045,.06,.96))
+    self.boss_name=label(0,0,"",5,vmath.vector4(1,.88,.62,1))
+    self.boss_phase=label(0,0,"",5,vmath.vector4(1,.48,.24,1))
+    self.boss_hp_back=box(0,0,460,12,4,vmath.vector4(.18,.08,.10,1))
+    self.boss_hp_fill=box(0,0,460,12,5,vmath.vector4(.94,.22,.20,1))
+    gui.set_pivot(self.boss_hp_fill,gui.PIVOT_W)
+    self.boss_warning_bg=box(0,0,460,62,4,vmath.vector4(.42,.10,.07,.96))
+    self.boss_warning=label(0,0,"",5,vmath.vector4(1,.95,.84,1))
+    self.boss_warning_timer=0;self.target_is_boss=false
+    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,self.boss_warning_bg,self.boss_warning}) do gui.set_enabled(node,false) end
     button(self, "open", "Меню", vmath.vector4(0.16, 0.22, 0.18, 0.94), 112, 36)
     button(self,"altar","Благословение",vmath.vector4(.20,.38,.24,.98),150,42)
     button(self,"altar_cursed","Проклятый дар",vmath.vector4(.48,.18,.16,.98),150,42)
@@ -504,10 +527,22 @@ function init(self)
     set_pause(self,true)
     print("SR_HUD_READY")
 end
-function update(self, dt)
-    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then stop_stick(self); place_nodes(self) end
+function update(self,dt)
+    if gui.get_width()~=self.last_width or gui.get_height()~=self.last_height then stop_stick(self);place_nodes(self) end
+    if self.boss_warning_timer>0 then
+        self.boss_warning_timer=math.max(0,self.boss_warning_timer-dt)
+        if self.boss_warning_timer==0 then gui.set_enabled(self.boss_warning_bg,false);gui.set_enabled(self.boss_warning,false) end
+    end
 end
-function on_message(self, message_id, message, sender)
+function on_message(self,message_id,message,sender)
+    if message_id==hash("boss_telegraph") then
+        local titles={slam="УДАР ПО ЗОНЕ",spore_ring="КОЛЬЦЕВАЯ ВОЛНА",void_burst="ВЗРЫВ ПУСТОТЫ",ember_wave="ВОЛНА ОГНЯ",frost_nova="ЛЕДЯНОЙ ВЗРЫВ",quake="УДАР ПО ЗЕМЛЕ",arcane_pulse="АРКАННЫЙ ИМПУЛЬС"}
+        gui.set_text(self.boss_warning,"ОПАСНАЯ АТАКА · "..(titles[message.kind] or "ОТМЕЧЕННАЯ ЗОНА").."\nВыйдите из области удара")
+        self.boss_warning_timer=message.duration or 1
+        local visible=not self.pause_open and not self.panel_open
+        gui.set_enabled(self.boss_warning_bg,visible);gui.set_enabled(self.boss_warning,visible)
+        return
+    end
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
         gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible);gui.set_enabled(self.nav_label,visible)
@@ -563,7 +598,20 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.skill_text,skill_cd>0 and (tostring(skill_cd).." С") or "КАСТ")
     gui.set_color(self.skill_glow,skill_cd>0 and vmath.vector4(.16,.20,.24,1) or vmath.vector4(.15,.42,.38,1))
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
-    gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
+    self.target_is_boss=message.target_boss==true
+    gui.set_enabled(self.target,not self.target_is_boss)
+    local boss_visible=self.target_is_boss and not self.panel_open and not self.pause_open
+    for _,node in ipairs({self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill}) do gui.set_enabled(node,boss_visible) end
+    gui.set_text(self.boss_name,message.target_title or "ХРАНИТЕЛЬ")
+    gui.set_text(self.boss_phase,"ФАЗА "..tostring(message.target_phase or 1))
+    local boss_ratio=clamp((message.target_hp or 0)/math.max(1,message.target_max_hp or 1),0,1)
+    gui.set_size(self.boss_hp_fill,gui_vector(math.min(460,gui.get_width()-56)*boss_ratio,12,0))
+    gui.set_text(self.target,message.target_title and message.target_title~="" and string.format("%s  %d/%d",message.target_title,message.target_hp,message.target_max_hp) or "")
+    if self.map_bg then
+        local show_map=not self.target_is_boss and not self.pause_open and not self.panel_open
+        gui.set_enabled(self.map_bg,show_map);gui.set_enabled(self.map_hero,show_map);gui.set_enabled(self.nav_label,show_map)
+        gui.set_enabled(self.objective_bg,show_map);gui.set_enabled(self.objective_label,show_map)
+    end
     gui.set_enabled(self.altar_bg,message.near_altar==true)
     gui.set_enabled(self.altar_text,message.near_altar==true)
     gui.set_enabled(self.altar_cursed_bg,message.near_altar==true)
