@@ -52,7 +52,7 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
     self.altar_affinity=affinity or "arcane"
     self.boss_curse=boss_curse
     self.altar_props={}
-    local backdrop=spawn_sprite(self,"dungeon_backdrop",2000,0,-20)
+    local backdrop=spawn_sprite(self,"dungeon_backdrop",2000,0,-10.5)
     self.dungeon_props[#self.dungeon_props+1]=backdrop
     for _,cell in pairs(layout.cells) do
         local x,y=Iso.to_screen(cell.x,cell.y,64,32)
