@@ -79,7 +79,7 @@ local function show_page(self, page)
     for _,node in ipairs(self.map_marks or {}) do gui.set_enabled(node,world_hud_visible) end
     gui.set_enabled(self.cast_bg,world_hud_visible)
     gui.set_enabled(self.cast_icon,world_hud_visible)
-    gui.set_enabled(self.cast_cooldown,world_hud_visible and (self.cast_cooldown.text or "")~="")
+    gui.set_enabled(self.cast_cooldown,world_hud_visible and self.cast_cooldown_active==true)
 end
 local function rarity_color(rarity)
     local colors = {
@@ -326,7 +326,7 @@ local function set_pause(self,value)
     for _,n in ipairs(self.primary_nav_nodes or {}) do gui.set_enabled(n,not value) end
     gui.set_enabled(self.cast_bg,not value)
     gui.set_enabled(self.cast_icon,not value)
-    gui.set_enabled(self.cast_cooldown,not value and (self.cast_cooldown.text or "")~="")
+    gui.set_enabled(self.cast_cooldown,not value and self.cast_cooldown_active==true)
     for _,key in ipairs({"resume","settings","save","quit"}) do
         gui.set_enabled(self[key.."_bg"],value)
         gui.set_enabled(self[key.."_text"],value)
@@ -678,8 +678,9 @@ function on_message(self, message_id, message, sender)
     local skill_icons={mana_surge="ui_item_staff",frost_nova="ui_item_ring",starfire="ui_item_amulet",ember_lance="ui_item_staff",void_orb="ui_item_amulet"}
     gui.play_flipbook(self.cast_icon,hash(skill_icons[message.active_skill] or "ui_item_staff"))
     local cooldown=math.ceil(message.skill_cooldown or 0)
+    self.cast_cooldown_active=cooldown>0
     gui.set_text(self.cast_cooldown,cooldown>0 and tostring(cooldown) or "")
-    gui.set_enabled(self.cast_cooldown,self.cast_cooldown.text~="" and not self.pause_open)
+    gui.set_enabled(self.cast_cooldown,self.cast_cooldown_active and not self.pause_open)
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     local has_target=message.target_title and message.target_title~="" and (message.target_max_hp or 0)>0
     gui.set_enabled(self.target_frame,has_target);gui.set_enabled(self.target_back,has_target);gui.set_enabled(self.target_fill,has_target);gui.set_enabled(self.target,has_target)
