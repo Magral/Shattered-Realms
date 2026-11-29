@@ -26,7 +26,7 @@ _G.gui = {
   set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
-  set_scale=function()end,set_pivot=function()end,set_fill_angle=function(n,a)n.fill_angle=a end,set_text=function(n,t)n.value_text=t end,
+  set_line_break=function()end,set_scale=function()end,set_pivot=function()end,set_fill_angle=function(n,a)n.fill_angle=a end,set_text=function(n,t)n.value_text=t end,
   get_text=function(n)return n.value_text end,
   set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
   get_width=function()return screen_width end,get_height=function()return screen_height end,

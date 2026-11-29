@@ -60,7 +60,7 @@ jobs:
       - name: Подготовить движок и виртуальный экран
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth libgl1 libglu1-mesa libopenal1 xdotool fonts-dejavu-core python3-pil mesa-vulkan-drivers imagemagick
+          sudo apt-get install -y xvfb xauth lua5.4 libgl1 libglu1-mesa libopenal1 xdotool fonts-dejavu-core python3-pil mesa-vulkan-drivers imagemagick
           curl -fL --retry 3 -o bob.jar https://github.com/defold/defold/releases/download/1.14.1/bob.jar
           python3 tools/prepare_assets.py
           java -jar bob.jar --platform x86_64-linux --debug-output-spirv true --debug-output-glsl true --variant debug --archive --bundle-output smoke-bundle build bundle
@@ -72,10 +72,12 @@ jobs:
           executable=$(realpath "$executable")
           mkdir -p smoke-report
           log="$PWD/smoke-report/engine.log"
+          lua5.4 tools/visual_smoke_route.lua > "$PWD/smoke-report/dungeon-route.txt"
+          visual_touch="$PWD/tools/visual_smoke_touch.py"
           cd "$(dirname "$executable")"
           set +e
           ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 180s xvfb-run -a -s "-screen 0 720x1280x24" bash -ec '
-            "$1" > "$2" 2>&1 & pid=$!
+            "$1" --config=shattered_realms.visual_smoke=1 > "$2" 2>&1 & pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 15); do grep -q SR_HUD_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
             window=$(xdotool search --onlyvisible --name "Shattered Realms" | head -1)
@@ -88,27 +90,6 @@ jobs:
             resume_y=$((window_height / 2 - 82))
             nav_bag_x=$((10 + (window_width - 20) * 3 / 8))
             nav_y=$((window_height - 38))
-            xdotool windowfocus --sync "$window"
-            sleep 3
-            import -window "$window" "$3/menu.png"
-            xdotool windowfocus --sync "$window"
-            xdotool mousemove --window "$window" "$center_x" "$resume_y" mousedown 1
-            sleep .2
-            xdotool mouseup 1
-            sleep 3
-            import -window "$window" "$3/world.png"
-            for i in $(seq 1 35); do grep -q SR_REWARD_COLLECTED "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
-            import -window "$window" "$3/combat.png"
-            xdotool windowfocus --sync "$window"
-            xdotool mousemove --window "$window" "$nav_bag_x" "$nav_y" mousedown 1
-            sleep .2
-            xdotool mouseup 1
-            sleep 1
-            import -window "$window" "$3/bag.png"
-            xdotool mousemove --window "$window" "$nav_bag_x" "$nav_y" mousedown 1
-            sleep .2
-            xdotool mouseup 1
-            xdotool windowfocus --sync "$window"
             wait_for_event() {
               local pattern="$1"
               for step in $(seq 1 250); do
@@ -124,42 +105,33 @@ jobs:
               sleep .2
               xdotool mouseup 1
             }
+            xdotool windowfocus --sync "$window"
+            sleep 3
+            import -window "$window" "$3/menu.png"
+            xdotool windowfocus --sync "$window"
+            xdotool mousemove --window "$window" "$center_x" "$resume_y" mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep .25
+            import -window "$window" "$3/world.png"
+            wait_for_event SR_AUTO_ATTACK_LAUNCHED "$2"
+            import -window "$window" "$3/combat.png"
+            wait_for_event SR_REWARD_COLLECTED "$2"
+            xdotool windowfocus --sync "$window"
+            xdotool mousemove --window "$window" "$nav_bag_x" "$nav_y" mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep 1
+            import -window "$window" "$3/bag.png"
             nav_expedition_x=$((10 + (window_width - 20) * 7 / 8))
             tap "$nav_expedition_x" "$nav_y"
             sleep .5
+            import -window "$window" "$3/expedition.png"
             tap "$center_x" "$((window_height / 2 + 195))"
             wait_for_event "SR_DUNGEON_READY" "$2"
             sleep .4
             import -window "$window" "$3/dungeon.png"
-            move_to_room() {
-              local room="$1" direction_x="$2" log="$3"
-              local stick_y=$((window_height - 170))
-              xdotool mousemove --window "$window" 92 "$stick_y" mousedown 1
-              xdotool mousemove --window "$window" "$direction_x" "$((stick_y - 22))"
-              if ! wait_for_event "SR_DUNGEON_ROOM_ENTERED $room$" "$log"; then
-                xdotool mouseup 1
-                return 1
-              fi
-              if [ "$room" -eq 2 ]; then sleep .20; fi
-              xdotool mouseup 1
-              if [ "$room" -ne 14 ]; then
-                wait_for_event "SR_DUNGEON_ROOM_DEFEATED $room$" "$log"
-              fi
-            }
-            move_to_room 2 136 "$2"
-            for room in 4 6 8 10; do
-              move_to_room "$room" 48 "$2"
-            done
-            # Recenter on the final one-tile corridor before turning into the arena.
-            stick_y=$((window_height - 170))
-            xdotool mousemove --window "$window" 92 "$stick_y" mousedown 1
-            xdotool mousemove --window "$window" 92 "$((stick_y - 48))"
-            sleep .12
-            xdotool mouseup 1
-            sleep .12
-            move_to_room 14 48 "$2"
-            wait_for_event "SR_BOSS_TELEGRAPH_READY" "$2"
-            import -window "$window" "$3/dungeon-boss.png"
+            python3 "$4" "$window" "$2" "$3/dungeon-route.txt" "$3/dungeon-boss.png" "$((window_height - 170))"
             xdotool keydown Escape
             sleep .25
             xdotool keyup Escape
@@ -183,7 +155,7 @@ jobs:
             kill -0 "$pid"
             sleep 2
             kill -0 "$pid"
-          ' _ "$executable" "$log" "$(dirname "$log")"
+          ' _ "$executable" "$log" "$(dirname "$log")" "$visual_touch"
           status=$?
           set -e
           cat "$log"
