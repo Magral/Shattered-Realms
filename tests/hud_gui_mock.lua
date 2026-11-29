@@ -148,7 +148,11 @@ assert(self.target.y>viewport_height*.45 and self.target.y<viewport_height*.65,"
 assert(self.dock_bg.enabled and self.nav_bag_bg.enabled,"portrait bottom navigation must be visible during play")
 on_input(self,"touch",{pressed=true,x=self.nav_bag_bg.x,y=self.nav_bag_bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom navigation must open the selected page")
-assert(not self.dock_bg.enabled,"bottom navigation must hide behind its page")
+assert(self.dock_bg.enabled,"bottom navigation must remain visible on an open page")
+on_input(self,"touch",{pressed=true,x=self.nav_hero_bg.x,y=self.nav_hero_bg.y})
+assert(self.panel_open and self.page=="hero","persistent bottom navigation must switch to the hero page")
+on_input(self,"touch",{pressed=true,x=self.nav_bag_bg.x,y=self.nav_bag_bg.y})
+assert(self.panel_open and self.page=="bag","persistent bottom navigation must switch back to the bag page")
 local prev,equip,next_item=self.item_prev_bg,self.item_equip_bg,self.item_next_bg
 assert(prev.enabled and equip.enabled and next_item.enabled,"bag actions must be visible with the selected item")
 assert(prev.y==equip.y and equip.y==next_item.y,"bag actions must share one uncluttered action row")
