@@ -445,7 +445,7 @@ function init(self)
     gui.set_enabled(self.altar_bg,false);gui.set_enabled(self.altar_text,false)
     gui.set_enabled(self.altar_cursed_bg,false);gui.set_enabled(self.altar_cursed_text,false)
     gui.set_enabled(self.secret_bg,false);gui.set_enabled(self.secret_text,false)
-    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.56))
+    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.32))
     self.panel=box(0,0,420,400,2,vmath.vector4(.035,.05,.065,.99))
     local frame_color=vmath.vector4(.76,.52,.20,.96)
     self.panel_frame_nodes={}
