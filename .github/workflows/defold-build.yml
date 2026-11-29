@@ -173,13 +173,10 @@ jobs:
             move_and_kill 136 780 "$2"
             sleep .3
             import -window "$window" "$3/dungeon-room.png"
-            move_and_kill 136 780 "$2"
-            move_for 136 794 .5
             move_and_kill 48 780 "$2"
             move_and_kill 48 780 "$2"
-            move_for 48 780 .5
-            move_and_kill 136 780 "$2"
-            move_for 136 780 .65
+            move_and_kill 48 780 "$2"
+            move_and_kill 48 780 "$2"
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
@@ -221,9 +218,9 @@ jobs:
           test -s "$(dirname "$log")/restored.png"
           grep -F 'SR_DUNGEON_ROOM_ENTERED:2' "$log"
           grep -F 'SR_DUNGEON_ROOM_DEFEATED:2' "$log"
-          grep -F 'SR_DUNGEON_ROOM_DEFEATED:3' "$log"
-          grep -F 'SR_DUNGEON_ROOM_DEFEATED:5' "$log"
-          grep -F 'SR_DUNGEON_ROOM_DEFEATED:7' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:4' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:6' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:10' "$log"
           grep -F 'SR_DUNGEON_ROOM_DEFEATED:8' "$log"
           grep -F 'SR_DUNGEON_BOSS_SPAWNED' "$log"
           grep -F 'SR_BOSS_TELEGRAPH_READY' "$log"
