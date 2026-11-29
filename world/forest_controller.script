@@ -54,7 +54,9 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
     self.altar_props={}
     for _,cell in pairs(layout.cells) do
         local x,y=Iso.to_screen(cell.x,cell.y,64,32)
-        self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,graph.rift and ("rift_"..graph.biome.id.."_floor_"..(math.abs(cell.x*13+cell.y*7+graph.seed)%2)) or "dungeon_floor",2000+x,y,-10)
+        local tile_seed=math.abs(cell.x*13+cell.y*7+graph.seed)
+        local animation=graph.rift and ("rift_"..graph.biome.id.."_floor_"..(tile_seed%2)) or ("dungeon_floor_"..(tile_seed%4))
+        self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,animation,2000+x,y,-10)
     end
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
