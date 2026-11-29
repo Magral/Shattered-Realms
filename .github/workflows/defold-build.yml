@@ -74,7 +74,7 @@ jobs:
           log="$PWD/smoke-report/engine.log"
           cd "$(dirname "$executable")"
           set +e
-          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 120s xvfb-run -a -s "-screen 0 720x1280x24" bash -ec '
+          ALSOFT_DRIVERS=null LIBGL_ALWAYS_SOFTWARE=1 timeout 180s xvfb-run -a -s "-screen 0 720x1280x24" bash -ec '
             "$1" > "$2" 2>&1 & pid=$!
             trap "kill $pid 2>/dev/null || true" EXIT
             for i in $(seq 1 15); do grep -q SR_HUD_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
@@ -109,6 +109,57 @@ jobs:
             sleep .2
             xdotool mouseup 1
             xdotool windowfocus --sync "$window"
+            wait_for_event() {
+              local pattern="$1"
+              for step in $(seq 1 250); do
+                if grep -Eq "$pattern" "$2"; then return; fi
+                kill -0 "$pid" || return 1
+                sleep .05
+              done
+              echo "Missing runtime event: $pattern"
+              return 1
+            }
+            tap() {
+              xdotool mousemove --window "$window" "$1" "$2" mousedown 1
+              sleep .2
+              xdotool mouseup 1
+            }
+            nav_expedition_x=$((10 + (window_width - 20) * 7 / 8))
+            tap "$nav_expedition_x" "$nav_y"
+            sleep .5
+            tap "$center_x" "$((window_height / 2 + 195))"
+            wait_for_event "SR_DUNGEON_READY" "$2"
+            sleep .4
+            import -window "$window" "$3/dungeon.png"
+            move_to_room() {
+              local room="$1" direction_x="$2" log="$3"
+              local stick_y=$((window_height - 170))
+              xdotool mousemove --window "$window" 92 "$stick_y" mousedown 1
+              xdotool mousemove --window "$window" "$direction_x" "$((stick_y - 22))"
+              if ! wait_for_event "SR_DUNGEON_ROOM_ENTERED $room$" "$log"; then
+                xdotool mouseup 1
+                return 1
+              fi
+              if [ "$room" -eq 2 ]; then sleep .20; fi
+              xdotool mouseup 1
+              if [ "$room" -ne 14 ]; then
+                wait_for_event "SR_DUNGEON_ROOM_DEFEATED $room$" "$log"
+              fi
+            }
+            move_to_room 2 136 "$2"
+            for room in 4 6 8 10; do
+              move_to_room "$room" 48 "$2"
+            done
+            # Recenter on the final one-tile corridor before turning into the arena.
+            stick_y=$((window_height - 170))
+            xdotool mousemove --window "$window" 92 "$stick_y" mousedown 1
+            xdotool mousemove --window "$window" 92 "$((stick_y - 48))"
+            sleep .12
+            xdotool mouseup 1
+            sleep .12
+            move_to_room 14 48 "$2"
+            wait_for_event "SR_BOSS_TELEGRAPH_READY" "$2"
+            import -window "$window" "$3/dungeon-boss.png"
             xdotool keydown Escape
             sleep .25
             xdotool keyup Escape
@@ -146,7 +197,7 @@ jobs:
           from pathlib import Path
           from PIL import Image
           report = Path(__import__('sys').argv[1])
-          for name in ("menu.png", "world.png", "combat.png", "bag.png", "restored.png"):
+          for name in ("menu.png", "world.png", "combat.png", "bag.png", "dungeon.png", "dungeon-boss.png", "restored.png"):
               with Image.open(report / name) as image:
                   width, height = image.size
                   assert height > width, f"{name} must be captured in portrait, got {width}x{height}"
@@ -161,6 +212,7 @@ jobs:
           grep -F 'SR_REWARD_COLLECTED' "$log"
           grep -F 'SR_HUD_READY' "$log"
           grep -F 'SR_CHUNKS_READY' "$log"
+          grep -F 'SR_BOSS_TELEGRAPH_READY' "$log"
           grep -F 'SR_RESUME_TOUCH' "$log"
           grep -F 'SR_MENU_RESUMED' "$log"
           grep -F 'SR_BACK_INPUT' "$log"

@@ -95,3 +95,5 @@ animations { id: "ui_nav_skills" images { image: "/assets/ui_nav_skills.png" } p
 
 images { image: "/assets/ui_nav_expedition.png" }
 animations { id: "ui_nav_expedition" images { image: "/assets/ui_nav_expedition.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_mana_surge.png" }

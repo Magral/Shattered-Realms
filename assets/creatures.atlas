@@ -35,8 +35,11 @@ animations {
   images {
     image: "/assets/forest_wolf.png"
   }
-  playback: PLAYBACK_NONE
-  fps: 1
+  images {
+    image: "/assets/forest_wolf_step.png"
+  }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 5
 }
 animations {
   id: "forest_shaman"
@@ -114,13 +117,31 @@ images { image: "/assets/warning_void_burst.png" }
 animations { id: "warning_void_burst" images { image: "/assets/warning_void_burst.png" } playback: PLAYBACK_NONE fps: 1 }
 
 images { image: "/assets/boss_crypt_warden.png" }
-animations { id: "boss_crypt_warden" images { image: "/assets/boss_crypt_warden.png" } playback: PLAYBACK_NONE fps: 1 }
+animations {
+  id: "boss_crypt_warden"
+  images { image: "/assets/boss_crypt_warden.png" }
+  images { image: "/assets/boss_crypt_warden_pulse.png" }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 3
+}
 
 images { image: "/assets/boss_ash_colossus.png" }
-animations { id: "boss_ash_colossus" images { image: "/assets/boss_ash_colossus.png" } playback: PLAYBACK_NONE fps: 1 }
+animations {
+  id: "boss_ash_colossus"
+  images { image: "/assets/boss_ash_colossus.png" }
+  images { image: "/assets/boss_ash_colossus_pulse.png" }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 3
+}
 
 images { image: "/assets/boss_void_oracle.png" }
-animations { id: "boss_void_oracle" images { image: "/assets/boss_void_oracle.png" } playback: PLAYBACK_NONE fps: 1 }
+animations {
+  id: "boss_void_oracle"
+  images { image: "/assets/boss_void_oracle.png" }
+  images { image: "/assets/boss_void_oracle_pulse.png" }
+  playback: PLAYBACK_LOOP_PINGPONG
+  fps: 3
+}
 
 images { image: "/assets/familiar_wisp.png" }
 animations { id: "familiar_wisp" images { image: "/assets/familiar_wisp.png" } playback: PLAYBACK_NONE fps: 1 }

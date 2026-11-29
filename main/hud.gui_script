@@ -60,6 +60,20 @@ local function show_inventory_cards(self)
     end
 end
 
+local function refresh_encounter_hud(self)
+    local active = not self.panel_open and not self.pause_open
+    local target_visible = active and self.has_target == true
+    for _, node in ipairs(self.target_nodes) do gui.set_enabled(node, target_visible) end
+    gui.set_enabled(self.boss_phase, target_visible and self.target_phase ~= nil)
+    local warning_visible = active and self.warning_time > 0
+    for _, node in ipairs(self.warning_nodes) do gui.set_enabled(node, warning_visible) end
+    if self.warning_time > 0 or self.target_phase then
+        for _, node in ipairs({self.quest_frame,self.quest_bg,self.quest_icon,self.nav_label}) do
+            gui.set_enabled(node,false)
+        end
+    end
+end
+
 local function show_page(self, page)
     self.page = page
     place_nodes(self)
@@ -103,6 +117,7 @@ local function show_page(self, page)
     gui.set_enabled(self.cast_icon,world_hud_visible)
     gui.set_enabled(self.cast_cooldown,world_hud_visible and self.cast_cooldown_active==true)
     gui.set_enabled(self.tutorial,false)
+    refresh_encounter_hud(self)
 end
 local function rarity_color(rarity)
     local colors = {
@@ -200,15 +215,24 @@ place_nodes = function(self)
     local target_y=height-144
     self.target_bar_w=target_w-28
     gui.set_position(self.target_frame,gui_vector(target_x,target_y,1));gui.set_size(self.target_frame,gui_vector(target_w,48,0))
+    gui.set_position(self.target_bg,gui_vector(target_x,target_y,2));gui.set_size(self.target_bg,gui_vector(target_w-4,44,0))
     gui.set_position(self.target_back,gui_vector(target_x,target_y-11,2));gui.set_size(self.target_back,gui_vector(self.target_bar_w,7,0))
-    gui.set_position(self.target_fill,gui_vector(target_x-self.target_bar_w*.5,target_y-11,3));gui.set_size(self.target_fill,gui_vector(self.target_bar_w,5,0))
+    gui.set_position(self.target_fill,gui_vector(target_x-self.target_bar_w*.5,target_y-11,3));gui.set_size(self.target_fill,gui_vector(self.target_bar_w*(self.target_ratio or 0),5,0))
     gui.set_position(self.target,gui_vector(target_x-target_w*.5+12,target_y+10,4))
     gui.set_scale(self.target,vmath.vector3(math.min(1,target_w/320),math.min(1,target_w/320),1))
+    gui.set_position(self.boss_phase, gui_vector(target_x,target_y-37,5))
+    local warning_w = math.min(340,width-30)
+    local warning_x, warning_y = warning_w*.5+16, height-212
+    gui.set_position(self.boss_warning_frame,gui_vector(warning_x,warning_y,2))
+    gui.set_size(self.boss_warning_frame,gui_vector(warning_w,46,0))
+    gui.set_position(self.boss_warning_bg,gui_vector(warning_x,warning_y,3))
+    gui.set_size(self.boss_warning_bg,gui_vector(warning_w-4,42,0))
+    gui.set_position(self.boss_warning,gui_vector(warning_x,warning_y,4))
     gui.set_position(self.open_bg, gui_vector(width - 32, height - 410, 3));gui.set_size(self.open_bg,gui_vector(48,32,0))
     gui.set_position(self.open_text, gui_vector(width - 32, height - 410, 4));gui.set_text(self.open_text,"II")
     gui.set_position(self.cast_bg,gui_vector(width-self.radius-22,self.control_y,4))
-    gui.set_size(self.cast_bg,gui_vector(80,80,0))
-    gui.set_position(self.cast_icon,gui_vector(width-self.radius-22,self.control_y+5,6))
+    gui.set_size(self.cast_bg,gui_vector(self.radius*1.8,self.radius*1.8,0))
+    gui.set_position(self.cast_icon,gui_vector(width-self.radius-22,self.control_y,6))
     gui.set_size(self.cast_icon,gui_vector(42,42,0))
     gui.set_position(self.cast_cooldown,gui_vector(width-self.radius-22,self.control_y-25,7))
     gui.set_position(self.cooldowns,gui_vector(12,self.control_y+104,2))
@@ -449,6 +473,7 @@ local function set_pause(self,value)
         gui.set_enabled(self[key.."_bg"],value)
         gui.set_enabled(self[key.."_text"],value)
     end
+    refresh_encounter_hud(self)
 end
 local function update_stick(self, x, y)
     local dx, dy = x - self.center.x, y - self.center.y
@@ -558,11 +583,19 @@ function init(self)
     self.economy = label(0, 0, "Монеты 0\nЭссенция 0", 5, vmath.vector4(0.95, 0.93, 0.82, 1))
     gui.set_pivot(self.economy, gui.PIVOT_NW)
     self.target_frame=box(0,0,420,48,1,vmath.vector4(.62,.34,.14,.96))
+    self.target_bg=box(0,0,416,44,2,vmath.vector4(.055,.044,.045,.97))
     self.target_back=box(0,0,390,7,2,vmath.vector4(.15,.09,.11,1))
     self.target_fill=box(0,0,390,5,3,vmath.vector4(.91,.18,.17,1));gui.set_pivot(self.target_fill,gui.PIVOT_W)
     self.target = label(0, 0, "", 2, vmath.vector4(1, 0.86, 0.56, 1))
     gui.set_pivot(self.target, gui.PIVOT_W)
-    gui.set_enabled(self.target_frame,false);gui.set_enabled(self.target_back,false);gui.set_enabled(self.target_fill,false);gui.set_enabled(self.target,false)
+    self.target_nodes = {self.target_frame,self.target_bg,self.target_back,self.target_fill,self.target}
+    self.boss_phase = label(0,0,"",5,vmath.vector4(1,.54,.27,1))
+    self.boss_warning_frame = box(0,0,1,1,2,vmath.vector4(.93,.54,.19,1))
+    self.boss_warning_bg = box(0,0,1,1,3,vmath.vector4(.25,.085,.04,.98))
+    self.boss_warning = label(0,0,"",4,vmath.vector4(1,.89,.68,1))
+    self.warning_nodes = {self.boss_warning_frame,self.boss_warning_bg,self.boss_warning}
+    self.warning_time = 0
+    refresh_encounter_hud(self)
     button(self, "open", "Меню", vmath.vector4(0.16, 0.22, 0.18, 0.94), 112, 36)
     self.cast_bg=gui.new_box_node(gui_vector(0,0,4),gui_vector(80,80,0));gui.set_texture(self.cast_bg,"controls");gui.play_flipbook(self.cast_bg,hash("joystick_base"));gui.set_color(self.cast_bg,vmath.vector4(.88,.62,.20,1))
     self.cast_icon=gui.new_box_node(gui_vector(0,0,6),gui_vector(42,42,0));gui.set_texture(self.cast_icon,"controls");gui.play_flipbook(self.cast_icon,hash("ui_item_staff"))
@@ -771,13 +804,30 @@ function update(self, dt)
         place_nodes(self)
         show_inventory_cards(self)
     end
+    if not GameState.paused and self.warning_time > 0 then
+        self.warning_time = math.max(0,self.warning_time - dt)
+        if self.warning_time == 0 then refresh_encounter_hud(self) end
+    end
 end
 function on_message(self, message_id, message, sender)
+    if message_id == hash("boss_telegraph") then
+        local titles = {
+            slam="Удар по области", spore_ring="Кольцевая волна",
+            void_burst="Взрыв пустоты", ember_wave="Волна огня",
+            frost_nova="Ледяной взрыв", quake="Удар по земле", arcane_pulse="Магический импульс"
+        }
+        self.warning_time = message.duration or 0
+        gui.set_text(self.boss_warning,titles[message.kind] or "Опасная область")
+        refresh_encounter_hud(self)
+        print("SR_BOSS_TELEGRAPH_READY")
+        return
+    end
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
+        local show_objective=visible and not self.target_phase and self.warning_time==0
         gui.set_enabled(self.map_frame,visible);gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible)
         for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,visible) end
-        gui.set_enabled(self.quest_frame,visible);gui.set_enabled(self.quest_bg,visible);gui.set_enabled(self.quest_icon,visible);gui.set_enabled(self.nav_label,visible)
+        gui.set_enabled(self.quest_frame,show_objective);gui.set_enabled(self.quest_bg,show_objective);gui.set_enabled(self.quest_icon,show_objective);gui.set_enabled(self.nav_label,show_objective)
         local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1),cache=vmath.vector4(1,.9,.3,1),ancient_tree=vmath.vector4(.3,1,.6,1),spring=vmath.vector4(.4,.8,1,1),lost_relic=vmath.vector4(.85,.4,1,1),camp=vmath.vector4(1,.45,.15,1),lair=vmath.vector4(.95,.25,.55,1),world_boss=vmath.vector4(1,.15,.85,1)}
         for i,node in ipairs(self.map_marks) do
             local m=message.markers[i]
@@ -829,19 +879,30 @@ function on_message(self, message_id, message, sender)
     if message.target_adaptation and message.target_adaptation~="" then hint=hint.."\n"..message.target_adaptation end
     gui.set_text(self.cooldowns,hint)
     gui.set_enabled(self.cooldowns,hint~="Навык готов")
-    gui.set_text(self.stats, string.format("HP %d/%d · Ур.%d", message.hp, message.max_hp, message.level))
+    gui.set_text(self.stats, string.format("ОЗ %d/%d · Ур. %d", message.hp, message.max_hp, message.level))
     local economy_text=string.format("Монеты %d\nЭссенция %d", message.gold, message.essence)
     gui.set_text(self.economy,economy_text)
-    local skill_icons={mana_surge="ui_item_staff",frost_nova="ui_item_ring",starfire="ui_item_amulet",ember_lance="ui_item_staff",void_orb="ui_item_amulet"}
-    gui.play_flipbook(self.cast_icon,hash(skill_icons[message.active_skill] or "ui_item_staff"))
+    local skill_icons={mana_surge="ui_mana_surge",frost_nova="ui_item_ring",starfire="ui_item_amulet",ember_lance="ui_item_staff",void_orb="ui_item_amulet"}
+    local cast_icon=skill_icons[message.active_skill] or "ui_mana_surge"
+    if self.cast_icon_id ~= cast_icon then
+        self.cast_icon_id = cast_icon
+        gui.play_flipbook(self.cast_icon,hash(cast_icon))
+    end
+    local cast_size = cast_icon == "ui_mana_surge" and math.min(126,self.radius*1.8) or 56
+    gui.set_size(self.cast_icon,gui_vector(cast_size,cast_size,0))
     local cooldown=math.ceil(message.skill_cooldown or 0)
     self.cast_cooldown_active=cooldown>0
     gui.set_text(self.cast_cooldown,cooldown>0 and tostring(cooldown) or "")
     gui.set_enabled(self.cast_cooldown,self.cast_cooldown_active and not self.pause_open and not self.panel_open)
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     local has_target=message.target_title and message.target_title~="" and (message.target_max_hp or 0)>0
-    gui.set_enabled(self.target_frame,has_target);gui.set_enabled(self.target_back,has_target);gui.set_enabled(self.target_fill,has_target);gui.set_enabled(self.target,has_target)
-    if has_target then gui.set_size(self.target_fill,gui_vector(self.target_bar_w*clamp(message.target_hp/math.max(1,message.target_max_hp),0,1),5,0)) end
+    self.has_target = has_target
+    self.target_phase = has_target and message.target_phase or nil
+    gui.set_text(self.boss_phase,self.target_phase and ("ФАЗА " .. (({"I","II","III"})[self.target_phase] or tostring(self.target_phase))) or "")
+    gui.set_color(self.target_frame,self.target_phase and vmath.vector4(.88,.63,.28,1) or vmath.vector4(.62,.34,.14,.96))
+    refresh_encounter_hud(self)
+    self.target_ratio = has_target and clamp(message.target_hp/math.max(1,message.target_max_hp),0,1) or 0
+    gui.set_size(self.target_fill,gui_vector(self.target_bar_w*self.target_ratio,5,0))
     gui.set_enabled(self.altar_bg,message.near_altar==true)
     gui.set_enabled(self.altar_text,message.near_altar==true)
     gui.set_enabled(self.altar_cursed_bg,message.near_altar==true)

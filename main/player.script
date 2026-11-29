@@ -161,6 +161,7 @@ local function update_hud(self, target)
         shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
+        target_phase = target_data and target_data.phase or nil,
         rift_path=Rift.path(self.rift.path).name,rift_path_ready=self.rift.best>=10,rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
         rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.biome.name.."\n"..p.modifier.name..(p.secondary and (" + "..p.secondary.name) or "")..(p.mythic and " · Миф." or "") end)(),
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
@@ -428,6 +429,7 @@ function init(self)
     restore_progress(self)
     GameState.world_claims=self.dungeon_claims
     self.relic_stats=RelicEffects.stats(self.equipment)
+    go.set_scale(1.35)
     sprite.play_flipbook("#sprite", hash("idle"))
     update_hud(self, nil)
 end
@@ -501,6 +503,7 @@ function update(self, dt)
         else
             self.position.x,self.position.y=Chunks.move(73421,self.position.x,self.position.y,dx,dy)
         end
+        if math.abs(dx) > .01 then sprite.set_hflip("#sprite",dx < 0) end
         if self.animation ~= "walk" then
             sprite.play_flipbook("#sprite", hash("walk"))
             self.animation = "walk"
@@ -549,6 +552,7 @@ function update(self, dt)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
+                    print("SR_DUNGEON_ROOM_ENTERED " .. id)
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
                 end
                 if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
@@ -784,6 +788,7 @@ function on_message(self, message_id, message, sender)
         end
         if not self.dead and self.in_dungeon and self.locked_room==message.room then
             self.cleared_rooms[message.room]=true; self.locked_room=nil
+            print("SR_DUNGEON_ROOM_DEFEATED " .. message.room)
             local room=self.dungeon_graph.rooms[message.room]
             if not room or room.kind~="boss" then
                 self.ritual_effects=Rituals.advance_chain(self.ritual_effects,room and room.kind)
@@ -825,7 +830,7 @@ function on_message(self, message_id, message, sender)
                 forest_slime = "Лесной слизень", thorn_wolf = "Шипастый волк",
                 spore_shaman = "Споровый шаман"
             })[message.kind] or "Противник",
-            adaptation=message.adaptation or "",
+            adaptation=message.adaptation or "",phase=message.phase,
             last_seen = self.elapsed, url = sender
         }
     elseif message_id == hash("enemy_removed") then
