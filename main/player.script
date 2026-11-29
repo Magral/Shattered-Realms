@@ -281,7 +281,7 @@ local function update_hud(self, target)
             if near and #self.inventory>=Inventory.CAPACITY then title=title.." · Сумка полна" end
         end
         msg.post("/hud#hud","navigation",{markers=markers,center_gx=math.floor(gx),center_gy=math.floor(gy),dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
-    else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
+    else msg.post("/hud#hud","navigation",{markers={},title="Подземелье",in_dungeon=true}) end
 end
 
 local function launch_attack(self, target, multiplier, visual)

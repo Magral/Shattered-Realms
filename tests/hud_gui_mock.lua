@@ -90,6 +90,11 @@ assert(not self.selected_item_icon.enabled,"selected gear art must stay inside t
 assert(self.primary_nav_nodes[1].enabled and self.cast_bg.enabled,"combat controls must appear after resuming")
 assert(self.map_frame.kind=="pie" and self.map_bg.kind=="pie" and self.map_bg.fill_angle==360,"minimap must render as a complete circle")
 assert(#self.map_details==49 and self.map_details[1].node.enabled,"minimap must include the forest terrain layer")
+on_message(self,"navigation",{markers={},title="Подземелье",in_dungeon=true})
+assert(not self.map_frame.enabled and not self.map_details[1].node.enabled,
+    "the forest minimap must leave the screen in a dungeon")
+on_message(self,"navigation",{markers={},title="Лес"})
+assert(self.map_frame.enabled and self.map_details[1].node.enabled,"returning to the forest must restore the minimap")
 local bag_nav=self.primary_nav[2]
 on_input(self,"touch",{pressed=true,x=bag_nav.bg.x,y=bag_nav.bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom bag navigation must open the inventory")

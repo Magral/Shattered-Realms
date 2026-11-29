@@ -88,6 +88,16 @@ local function refresh_encounter_hud(self)
     end
 end
 
+local function set_minimap_visible(self, visible)
+    for _,node in ipairs({self.map_frame,self.map_bg,self.map_hero}) do
+        gui.set_enabled(node,visible)
+    end
+    for _,entry in ipairs(self.map_details) do gui.set_enabled(entry.node,visible) end
+    if not visible then
+        for _,node in ipairs(self.map_marks) do gui.set_enabled(node,false) end
+    end
+end
+
 local function show_page(self, page)
     self.page = page
     place_nodes(self)
@@ -120,11 +130,10 @@ local function show_page(self, page)
         gui.set_color(entry.bg,entry.page==page and vmath.vector4(.42,.27,.09,1) or vmath.vector4(.055,.075,.09,1))
     end
     local world_hud_visible=not self.panel_open and not self.pause_open
-    for _,node in ipairs({self.map_frame,self.map_bg,self.map_hero,self.quest_frame,self.quest_bg,self.quest_icon,self.nav_label,self.landmark_bg,self.landmark_text}) do
+    for _,node in ipairs({self.quest_frame,self.quest_bg,self.quest_icon,self.nav_label,self.landmark_bg,self.landmark_text}) do
         gui.set_enabled(node,world_hud_visible)
     end
-    for _,node in ipairs(self.map_marks or {}) do gui.set_enabled(node,world_hud_visible) end
-    for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,world_hud_visible) end
+    set_minimap_visible(self,world_hud_visible and not self.in_dungeon)
     gui.set_enabled(self.base,world_hud_visible)
     gui.set_enabled(self.knob,world_hud_visible)
     gui.set_enabled(self.cast_bg,world_hud_visible)
@@ -882,9 +891,10 @@ function on_message(self, message_id, message, sender)
     end
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
+        self.in_dungeon = message.in_dungeon == true
+        local show_map = visible and not self.in_dungeon
         local show_objective=visible and not self.target_phase and self.warning_time==0
-        gui.set_enabled(self.map_frame,visible);gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible)
-        for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,visible) end
+        set_minimap_visible(self,show_map)
         gui.set_enabled(self.quest_frame,show_objective);gui.set_enabled(self.quest_bg,show_objective);gui.set_enabled(self.quest_icon,show_objective);gui.set_enabled(self.nav_label,show_objective)
         local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1),cache=vmath.vector4(1,.9,.3,1),ancient_tree=vmath.vector4(.3,1,.6,1),spring=vmath.vector4(.4,.8,1,1),lost_relic=vmath.vector4(.85,.4,1,1),camp=vmath.vector4(1,.45,.15,1),lair=vmath.vector4(.95,.25,.55,1),world_boss=vmath.vector4(1,.15,.85,1)}
         local center_gx,center_gy=message.center_gx or 0,message.center_gy or 0
@@ -894,7 +904,7 @@ function on_message(self, message_id, message, sender)
         for i,node in ipairs(self.map_marks) do
             local m=message.markers[i]
             local inside=m and math.abs(m.x)<=480 and math.abs(m.y)<=480
-            gui.set_enabled(node,visible and inside==true)
+            gui.set_enabled(node,show_map and inside==true)
             if inside then
                 local dx,dy=m.x*.14*self.map_scale,m.y*.14*self.map_scale
                 local distance=math.sqrt(dx*dx+dy*dy)
@@ -909,7 +919,7 @@ function on_message(self, message_id, message, sender)
         local title=utf8_prefix(message.title or "Исследуй лес",23)
         local distance=math.floor(math.sqrt(dx*dx+dy*dy))
         local detail=message.near and (message.site and "Награда готова" or "Можно исследовать") or (direction.." · "..distance.." м")
-        gui.set_text(self.nav_label,title.."\n"..detail)
+        gui.set_text(self.nav_label,self.in_dungeon and title or title.."\n"..detail)
         gui.set_color(self.quest_icon,message.near and vmath.vector4(.38,1,.55,1) or vmath.vector4(1,.78,.26,1))
         gui.set_text(self.landmark_text,message.site and "Забрать награду" or "Исследовать")
         gui.set_enabled(self.landmark_bg,visible and message.near==true);gui.set_enabled(self.landmark_text,visible and message.near==true)
