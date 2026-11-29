@@ -69,11 +69,13 @@ on_message(self,"hud_update",{
 assert(not self.selected_item_icon.enabled,"selected gear art must stay inside the closed inventory")
 assert(self.primary_nav_nodes[1].enabled and self.cast_bg.enabled,"combat controls must appear after resuming")
 assert(self.map_frame.kind=="pie" and self.map_bg.kind=="pie" and self.map_bg.fill_angle==360,"minimap must render as a complete circle")
+assert(#self.map_details==16 and self.map_details[1].node.enabled,"minimap must include the forest terrain layer")
 local bag_nav=self.primary_nav[2]
 on_input(self,"touch",{pressed=true,x=bag_nav.bg.x,y=bag_nav.bg.y})
 assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom bag navigation must open the inventory")
 assert(self.selected_item_icon.enabled,"selected gear art must appear in the inventory opened from bottom navigation")
 assert(not self.map_frame.enabled and not self.cast_bg.enabled,"world navigation and combat controls must leave the inventory screen clear")
+assert(not self.map_details[1].node.enabled,"minimap terrain must hide while a menu is open")
 assert(not self.tutorial.enabled,"tutorial hints must leave the screen while a menu is open")
 assert(not self.exit_bg.enabled and not self.exit_text.enabled,"save-and-exit must stay inside the pause menu")
 on_input(self,"touch",{pressed=true,x=bag_nav.bg.x,y=bag_nav.bg.y})
