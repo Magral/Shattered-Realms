@@ -13,7 +13,10 @@ local next_id=0
 local screen_width,screen_height=540,960
 local function node(x,y,z,w,h,text)
   next_id=next_id+1
-  return {id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,text=text or "",enabled=true}
+  local value={id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,value_text=text or "",enabled=true}
+  return setmetatable(value,{__index=function(_,key)
+    if key=="text" then error("GUI node text must be read with gui.get_text()",2) end
+  end})
 end
 _G.gui = {
   PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,
@@ -22,7 +25,8 @@ _G.gui = {
   set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
-  set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.text=t end,
+  set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.value_text=t end,
+  get_text=function(n)return n.value_text end,
   set_enabled=function(n,v)n.enabled=v end,is_enabled=function(n)return n.enabled end,
   get_width=function()return screen_width end,get_height=function()return screen_height end,
   pick_node=function(n,x,y)return n.enabled and x>=n.x-n.w/2 and x<=n.x+n.w/2 and y>=n.y-n.h/2 and y<=n.y+n.h/2 end
@@ -50,7 +54,7 @@ on_input(self,"touch",{pressed=true,x=self.resume_bg.x,y=self.resume_bg.y})
 assert(not self.pause_open and not GameState.paused)
 assert(self.specializations and type(self.specializations)=="table","specializations must exist before first HUD refresh")
 assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls must be created")
-assert(self.open_text.text=="II","pause entry must use its compact mobile label")
+assert(gui.get_text(self.open_text)=="II","pause entry must use its compact mobile label")
 assert(#self.primary_nav==4,"primary mobile navigation must contain four sections")
 on_message(self,"hud_update",{
   hp=100,max_hp=100,level=1,xp=0,next_xp=30,gold=0,essence=0,skill_cooldown=0,
