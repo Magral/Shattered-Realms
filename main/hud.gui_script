@@ -187,6 +187,11 @@ local function place_nodes(self)
     gui.set_position(self.close_text, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 5))
     put_button(self, "exit", self.panel_x+self.panel_w*.5-112, self.panel_y+self.panel_h*.5-20, math.min(126,self.panel_w*.34), 28)
     local left, top = layout.left, layout.top
+    local corners={{left+4,top-4},{left+self.panel_w-4,top-4},{left+4,top-self.panel_h+4},{left+self.panel_w-4,top-self.panel_h+4}}
+    for i,point in ipairs(corners) do
+        gui.set_position(self.panel_frame_nodes[i+4],gui_vector(point[1],point[2],4))
+        gui.set_size(self.panel_frame_nodes[i+4],gui_vector(9,9,0))
+    end
     local tab_w = (self.panel_w - 24) / 5
     local tab_keys={"tab_bag","tab_skills","tab_hero","tab_forge","tab_expedition"}
     local tab_pages={"bag","skills","hero","forge","expedition"}
@@ -463,6 +468,12 @@ function init(self)
         local node=gui.new_box_node(gui_vector(0,0,3),gui_vector(520,3,0))
         gui.set_color(node,frame_color)
         self.panel_frame_nodes[#self.panel_frame_nodes+1]=node
+    end
+    for i=1,4 do
+        local corner=gui.new_box_node(gui_vector(0,0,3),gui_vector(9,9,0))
+        gui.set_color(corner,vmath.vector4(.98,.76,.32,1))
+        gui.set_rotation(corner,vmath.quat_rotation_z(math.rad(45)))
+        self.panel_frame_nodes[#self.panel_frame_nodes+1]=corner
     end
     self.title = label(0, 0, "ПРИКЛЮЧЕНИЕ", 5, vmath.vector4(0.96, 0.82, 0.52, 1))
     button(self, "close", "×", vmath.vector4(0.35, 0.16, 0.16, 1), 32, 32)
