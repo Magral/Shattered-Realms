@@ -1,6 +1,7 @@
 """Воспроизводимая подготовка шрифта и детализированных бесшовных тайлов."""
 from pathlib import Path
 import random
+import math
 import shutil
 from PIL import Image, ImageDraw
 

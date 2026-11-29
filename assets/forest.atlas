@@ -242,3 +242,5 @@ images { image: "/assets/dungeon_column.png" }
 animations { id: "dungeon_column" images { image: "/assets/dungeon_column.png" } playback: PLAYBACK_NONE fps: 1 }
 images { image: "/assets/dungeon_brazier.png" }
 animations { id: "dungeon_brazier" images { image: "/assets/dungeon_brazier.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/dungeon_boss_arena.png" }
+animations { id: "dungeon_boss_arena" images { image: "/assets/dungeon_boss_arena.png" } playback: PLAYBACK_NONE fps: 1 }
