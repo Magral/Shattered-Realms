@@ -17,8 +17,13 @@ function L.build(graph)
    if i>1 then nx,ny=x,y+8 end
    for k=3,5 do
     local cx,cy=x,y
-    if i==1 then cx=x+k else cy=y+k end
-    put(cx,cy)
+    if i==1 then
+     cx=x+k
+     for side=-1,1 do put(cx,y+side) end
+    else
+     cy=y+k
+     for side=-1,1 do put(x+side,cy) end
+    end
     if k==5 then doors[child]={x=cx,y=cy,parent=id,hidden=graph.rooms[child].hidden==true} end
    end
    room(child,nx,ny)

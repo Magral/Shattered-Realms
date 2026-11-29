@@ -543,6 +543,32 @@ do
  end
  print("OK: 1000 планировок, непересечение комнат и связность всех клеток")
 end
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ local I=require("world.isometric")
+ for seed=1,500 do
+  local graph=D.generate(seed,seed%20+1)
+  local layout=L.build(graph)
+  for id,room in ipairs(graph.rooms) do
+   local children={}
+   for _,child in ipairs(room.exits) do if child>id then children[#children+1]=child end end
+   local parent=layout.rooms[id]
+   for branch=1,#children do
+    for k=3,5 do
+     for side=-1,1 do
+      local x,y
+      if branch==1 then x,y=parent.x+k,parent.y+side
+      else x,y=parent.x+side,parent.y+k end
+      local sx,sy=I.to_screen(x,y,64,32)
+      assert(L.walkable(layout,sx,sy),"коридор должен иметь запас ширины для изометрического движения")
+     end
+    end
+   end
+  end
+ end
+ print("OK: запас ширины коридоров для 500 планировок")
+end
 
 do
  local B=require("combat.dungeon_boss")
