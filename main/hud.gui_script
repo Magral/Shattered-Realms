@@ -32,6 +32,11 @@ local function stop_stick(self)
     gui.set_position(self.knob,self.center)
     msg.post("/player#player","move_input",{x=0,y=0})
 end
+local function update_dock(self)
+    if not self.dock_nodes then return end
+    local visible=gui.get_height()>gui.get_width() and not self.pause_open and not self.panel_open
+    for _,node in ipairs(self.dock_nodes) do gui.set_enabled(node,visible) end
+end
 local function show_page(self, page)
     self.page = page
     for _, n in ipairs(self.bag_nodes) do gui.set_enabled(n, self.panel_open and page == "bag") end
@@ -48,6 +53,7 @@ local function show_page(self, page)
     gui.set_enabled(self.close_text, self.panel_open)
     gui.set_enabled(self.exit_bg, self.panel_open)
     gui.set_enabled(self.exit_text, self.panel_open)
+    update_dock(self)
 end
 local function rarity_color(rarity)
     local colors = {
@@ -87,7 +93,9 @@ local function place_nodes(self)
     local width, height = gui.get_width(), gui.get_height()
     local layout = Layout.compute(width, height)
     self.radius = layout.joystick_radius
-    self.center = gui_vector(self.radius + 22, self.radius + 22, 1)
+    local portrait=height>width
+    local controls_y=portrait and self.radius+86 or self.radius+48
+    self.center = gui_vector(self.radius + 22, portrait and self.radius+86 or self.radius+22, 1)
     gui.set_position(self.base, self.center)
     gui.set_size(self.base, gui_vector(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, gui_vector(self.radius * 0.86, self.radius * 0.86, 0))
@@ -108,11 +116,11 @@ local function place_nodes(self)
     gui.set_position(self.xp_fill,gui_vector(width-330,height-77,3))
     gui.set_position(self.hp_fill,gui_vector(width-330,height-60,3))
     gui.set_position(self.cooldowns,gui_vector(14,self.radius*2+54,2))
-    gui.set_position(self.skill_back,gui_vector(width-82,self.radius+48,2))
-    gui.set_position(self.skill_glow,gui_vector(width-82,self.radius+48,3))
-    gui.set_position(self.skill_icon,gui_vector(width-82,self.radius+48,4))
-    gui.set_position(self.skill_text,gui_vector(width-82,self.radius+103,5))
-    gui.set_position(self.skill_name,gui_vector(width-82,self.radius+136,5))
+    gui.set_position(self.skill_back,gui_vector(width-82,controls_y,2))
+    gui.set_position(self.skill_glow,gui_vector(width-82,controls_y,3))
+    gui.set_position(self.skill_icon,gui_vector(width-82,controls_y,4))
+    gui.set_position(self.skill_text,gui_vector(width-82,controls_y+52,5))
+    gui.set_position(self.skill_name,gui_vector(width-82,controls_y+80,5))
     gui.set_position(self.stats, gui_vector(width - 12, height - 16, 2))
     gui.set_position(self.economy, gui_vector(width - 12, height - 36, 2))
     gui.set_position(self.target, gui_vector(width * .5, portrait and height * .55 or height - 220, 2))
@@ -215,11 +223,18 @@ local function place_nodes(self)
             put_button(self,key,width/2,height/2+82-(i-1)*48,math.min(280,width-32),40)
         end
     end
+    if self.dock_bg then
+        gui.set_position(self.dock_bg,gui_vector(width*.5,34,2));gui.set_size(self.dock_bg,gui_vector(width,64,0))
+        local dock_w=width/4
+        for i,key in ipairs({"nav_hero","nav_bag","nav_skills","nav_expedition"}) do put_button(self,key,dock_w*(i-.5),34,dock_w-4,56) end
+    end
     self.last_width, self.last_height = width, height
+    update_dock(self)
 end
 local function set_pause(self,value)
     stop_stick(self)
     self.pause_open=value
+    update_dock(self)
     print(value and "SR_MENU_OPEN" or "SR_MENU_RESUMED")
     GameState.set_paused(value or self.panel_open)
     gui.set_enabled(self.pause_bg,value)
@@ -449,6 +464,12 @@ function init(self)
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.nav_label=label(0,0,"Исследуй лес",0,vmath.vector4(1,.9,.6,1))
     gui.set_pivot(self.nav_label,gui.PIVOT_E)
+    self.dock_bg=box(0,0,540,64,2,vmath.vector4(.025,.045,.06,.96))
+    for _,entry in ipairs({{"nav_hero","ГЕРОЙ"},{"nav_bag","СУМКА"},{"nav_skills","НАВЫКИ"},{"nav_expedition","ПОХОД"}}) do
+        button(self,entry[1],entry[2],vmath.vector4(.10,.15,.18,1),130,56)
+    end
+    self.dock_nodes={self.dock_bg,self.nav_hero_bg,self.nav_hero_text,self.nav_bag_bg,self.nav_bag_text,self.nav_skills_bg,self.nav_skills_text,self.nav_expedition_bg,self.nav_expedition_text}
+    for _,node in ipairs(self.dock_nodes) do gui.set_enabled(node,false) end
     self.map_marks={}
     for i=1,18 do self.map_marks[i]=box(0,0,6,6,0,vmath.vector4(1,.4,.2,1));gui.set_enabled(self.map_marks[i],false) end
     button(self,"landmark","Исследовать",vmath.vector4(.25,.45,.3,1),220,38)
@@ -490,6 +511,7 @@ function on_message(self, message_id, message, sender)
         gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..destination..(distance and (" · "..direction.." "..distance) or ""))
         gui.set_text(self.objective_label,"МАРШРУТ\n"..destination..(distance and ("\n"..direction.." · "..distance) or ""))
         gui.set_enabled(self.objective_bg,visible);gui.set_enabled(self.objective_label,visible)
+        if visible then gui.set_enabled(self.tutorial,false) end
         gui.set_text(self.landmark_text,message.site and "Забрать награду" or "Исследовать")
         gui.set_enabled(self.landmark_bg,visible and message.near==true);gui.set_enabled(self.landmark_text,visible and message.near==true)
         return
@@ -619,6 +641,13 @@ function on_input(self, action_id, action)
     if action.pressed then
         if not self.panel_open and pick(self.landmark_bg,action.x,action.y) then msg.post("/player#player","landmark_interact");return true end
         if not self.panel_open and pick(self.skill_icon,action.x,action.y) then msg.post("/player#player","skill_cast",{});return true end
+        for _,entry in ipairs({{"nav_hero","hero"},{"nav_bag","bag"},{"nav_skills","skills"},{"nav_expedition","expedition"}}) do
+            if not self.panel_open and pick(self[entry[1].."_bg"],action.x,action.y) then
+                stop_stick(self);self.panel_open=true;GameState.set_paused(true);show_page(self,entry[2])
+                if entry[2]=="skills" then refresh_skills(self) end
+                return true
+            end
+        end
         if pick(self.altar_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="blessing"});return true end
         if pick(self.altar_cursed_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="cursed"});return true end
         if pick(self.secret_bg,action.x,action.y) then msg.post("/player#player","secret_interact",{});return true end
