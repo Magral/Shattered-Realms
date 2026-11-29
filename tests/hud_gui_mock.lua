@@ -73,6 +73,7 @@ on_message(self,"hud_update",{
   near_altar=false,near_secret=false,familiar_unlocked=false
 },nil)
 assert(self.bag_cards[1].bg.enabled and self.bag_cards[1].meta.text:find("ЛЕГЕНД"),"inventory cards must display rarity")
+assert(self.item_preview_icon.enabled and self.panel_shade.enabled,"bag must show a selected-item preview on an opaque screen")
 on_input(self,"touch",{pressed=true,x=self.bag_cards[1].bg.x,y=self.bag_cards[1].bg.y})
 assert(sent[#sent].id=="inventory_select" and sent[#sent].payload.index==1,"inventory card must select its item")
 -- Проверка двух страниц кузни, переключателя и сообщений от кнопок.
@@ -138,6 +139,7 @@ assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom navigat
 assert(not self.dock_bg.enabled,"bottom navigation must hide behind its page")
 on_input(self,"touch",{pressed=true,x=self.close_bg.x,y=self.close_bg.y})
 assert(not self.panel_open and self.dock_bg.enabled,"closing a page must restore the bottom navigation")
+assert(not self.panel_shade.enabled,"closing a page must clear its full-screen shade")
 on_message(self,"hud_update",{
   hp=100,max_hp=100,level=24,xp=10,next_xp=100,gold=42,essence=7,skill_points=0,
   active_skill="mana_surge",skill_cooldown=0,inventory_count=0,selected_index=0,
