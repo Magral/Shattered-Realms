@@ -127,6 +127,18 @@ local function restore_progress(self)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
 end
 
+local function inventory_page(self)
+    local first = math.floor((self.selected_index - 1) / 6) * 6 + 1
+    local entries = {}
+    for index = first, math.min(first + 5, #self.inventory) do
+        local item = self.inventory[index]
+        entries[#entries + 1] = table.concat({
+            index, item.slot, item.rarity or "common", item.level or 1, item.name or "Предмет"
+        }, "~")
+    end
+    return table.concat(entries, "\n")
+end
+
 local function update_hud(self, target)
     local target_data = target and target.data or nil
     local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
@@ -168,6 +180,7 @@ local function update_hud(self, target)
             return s.ability.name.."\n"..detail
         end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
+        inventory_page = inventory_page(self), selected_index = self.selected_index,
         hero_attack=hero_attack,hero_defense=hero_defense,hero_haste=hero_haste,hero_dps=hero_dps,
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
@@ -864,6 +877,12 @@ function on_message(self, message_id, message, sender)
         end
         save_progress(self)
         update_hud(self, nil)
+    elseif message_id == hash("inventory_select") then
+        local index = message.index
+        if type(index) == "number" and self.inventory[index] then
+            self.selected_index = index
+            update_hud(self, nil)
+        end
     elseif message_id == hash("inventory_next") then
         if #self.inventory > 0 then self.selected_index = self.selected_index % #self.inventory + 1; update_hud(self, nil) end
     elseif message_id == hash("inventory_prev") then

@@ -49,8 +49,21 @@ local function stop_stick(self)
     gui.set_position(self.knob,self.center)
     msg.post("/player#player","move_input",{x=0,y=0})
 end
+local place_nodes
+local function show_inventory_cards(self)
+    local visible = self.panel_open and self.page == "bag" and self.inventory_portrait
+    for _, card in ipairs(self.inventory_cards) do
+        gui.set_enabled(card.frame, visible)
+        gui.set_enabled(card.surface, visible)
+        gui.set_enabled(card.icon, visible and card.index ~= nil)
+        gui.set_enabled(card.level, visible and card.index ~= nil)
+    end
+end
+
 local function show_page(self, page)
     self.page = page
+    place_nodes(self)
+    show_inventory_cards(self)
     for _, n in ipairs(self.bag_nodes) do gui.set_enabled(n, self.panel_open and page == "bag") end
     gui.set_enabled(self.selected_item_icon, self.panel_open and page == "bag" and self.has_selected_item == true)
     for _, entry in ipairs(self.gear_slots) do
@@ -84,6 +97,8 @@ local function show_page(self, page)
     end
     for _,node in ipairs(self.map_marks or {}) do gui.set_enabled(node,world_hud_visible) end
     for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,world_hud_visible) end
+    gui.set_enabled(self.base,world_hud_visible)
+    gui.set_enabled(self.knob,world_hud_visible)
     gui.set_enabled(self.cast_bg,world_hud_visible)
     gui.set_enabled(self.cast_icon,world_hud_visible)
     gui.set_enabled(self.cast_cooldown,world_hud_visible and self.cast_cooldown_active==true)
@@ -100,7 +115,44 @@ local function rarity_color(rarity)
     }
     return colors[rarity] or colors.common
 end
-local function place_nodes(self)
+local function item_icon(slot, name)
+    if slot == "armor" then return "ui_item_robe" end
+    if slot ~= "accessory" then return "ui_item_staff" end
+    for _, word in ipairs({"амулет", "Амулет", "медальон", "Медальон", "талисман", "Талисман"}) do
+        if name:find(word, 1, true) then return "ui_item_amulet" end
+    end
+    return "ui_item_ring"
+end
+
+local function update_inventory_cards(self, page, selected_index)
+    for _, card in ipairs(self.inventory_cards) do card.index = nil end
+    local position = 0
+    for entry in (page or ""):gmatch("[^\n]+") do
+        local index, slot, rarity, level, name = entry:match("^(%d+)~([^~]*)~([^~]*)~(%d+)~(.*)$")
+        position = position + 1
+        local card = self.inventory_cards[position]
+        if card and index then
+            card.index = tonumber(index)
+            local icon = item_icon(slot, name)
+            if card.icon_id ~= icon then
+                gui.play_flipbook(card.icon, hash(icon))
+                card.icon_id = icon
+            end
+            gui.set_text(card.level, "Ур. " .. level)
+            gui.set_color(card.frame, rarity_color(rarity))
+            gui.set_color(card.surface, card.index == selected_index and vmath.vector4(.20,.14,.065,1) or vmath.vector4(.065,.085,.105,1))
+        end
+    end
+    for _, card in ipairs(self.inventory_cards) do
+        if not card.index then
+            gui.set_color(card.frame, vmath.vector4(.16,.22,.24,1))
+            gui.set_color(card.surface, vmath.vector4(.045,.06,.075,1))
+        end
+    end
+    show_inventory_cards(self)
+end
+
+place_nodes = function(self)
     local width, height = gui.get_width(), gui.get_height()
     local layout = Layout.compute(width, height)
     self.radius = layout.joystick_radius
@@ -167,7 +219,9 @@ local function place_nodes(self)
     for i,entry in ipairs(self.primary_nav) do
         local x=10+nav_w*(i-.5)
         gui.set_position(entry.bg,gui_vector(x,nav_y,3));gui.set_size(entry.bg,gui_vector(nav_w-4,nav_h-8,0))
-        gui.set_position(entry.icon,gui_vector(x,nav_y+10,5));gui.set_position(entry.text,gui_vector(x,nav_y-17,5))
+        gui.set_position(entry.icon,gui_vector(x,nav_y+10,5))
+        gui.set_size(entry.icon,gui_vector(40,40,0))
+        gui.set_position(entry.text,gui_vector(x,nav_y-19,5))
     end
     gui.set_position(self.altar_bg,gui_vector(width*.5-78,height*.18,4))
     gui.set_position(self.altar_text,gui_vector(width*.5-78,height*.18,5))
@@ -176,6 +230,12 @@ local function place_nodes(self)
     put_button(self,"secret",width*.5,height*.28,240,38)
     gui.set_position(self.familiar_info,gui_vector(width-110,height-164,5))
     put_button(self,"familiar_cycle",width-110,height-132,200,32)
+    self.inventory_portrait = self.panel_open and self.page == "bag" and height >= 780 and height > width
+    if self.inventory_portrait then
+        layout.panel_h = height - nav_h - 108
+        layout.panel_y = nav_h + layout.panel_h * .5
+        layout.top = nav_h + layout.panel_h
+    end
     self.panel_w, self.panel_h = layout.panel_w, layout.panel_h
     self.panel_x, self.panel_y = layout.panel_x, layout.panel_y
     gui.set_position(self.panel, gui_vector(self.panel_x, self.panel_y, 2))
@@ -231,6 +291,50 @@ local function place_nodes(self)
     put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
     put_button(self, "item_equip", self.panel_x, self.panel_y - self.panel_h * 0.5 + 26, math.min(180, self.panel_w - 30), 32)
     local bottom=self.panel_y-self.panel_h*.5
+    if self.inventory_portrait then
+        local card_w = (self.panel_w - 32) / 3
+        local card_h = math.min(128, (self.panel_h - 385) / 2)
+        for i, card in ipairs(self.inventory_cards) do
+            local x = left + 16 + card_w * ((i-1)%3 + .5)
+            local y = body_top - 12 - card_h * (math.floor((i-1)/3) + .5)
+            local icon_size = math.min(card_w - 20, card_h - 34)
+            gui.set_position(card.frame, gui_vector(x,y,4))
+            gui.set_size(card.frame, gui_vector(card_w-8,card_h-8,0))
+            gui.set_position(card.surface, gui_vector(x,y,4))
+            gui.set_size(card.surface, gui_vector(card_w-12,card_h-12,0))
+            gui.set_position(card.icon, gui_vector(x,y+9,5))
+            gui.set_size(card.icon, gui_vector(icon_size,icon_size,0))
+            gui.set_position(card.level, gui_vector(x,y-card_h*.5+20,5))
+        end
+        local detail = body_top - card_h*2 - 24
+        local text_x = left + 24
+        gui.set_position(self.item_title, gui_vector(text_x,detail,5))
+        gui.set_position(self.rarity_strip, gui_vector(left+13,detail,4))
+        gui.set_position(self.item_info, gui_vector(text_x,detail-24,5))
+        gui.set_position(self.unique_label, gui_vector(text_x,detail-123,5))
+        gui.set_position(self.compare_info, gui_vector(text_x,detail-153,5))
+        for _, node in ipairs({self.selected_item_bg,self.selected_item_inner,self.selected_item_icon}) do
+            gui.set_position(node, gui_vector(left+self.panel_w*.81,detail-63,5))
+        end
+        for i, entry in ipairs(self.gear_slots) do
+            local x = left+12+(i-.5)*gear_w
+            local y = bottom+92
+            for _, node in ipairs({entry.frame,entry.surface}) do
+                gui.set_position(node, gui_vector(x,y,3))
+                gui.set_size(node, gui_vector(gear_w-(node==entry.frame and 5 or 11),node==entry.frame and 52 or 46,0))
+            end
+            gui.set_position(entry.icon_bg, gui_vector(x-gear_w*.29,y,4))
+            gui.set_size(entry.icon_bg, gui_vector(36,40,0))
+            gui.set_position(entry.icon, gui_vector(x-gear_w*.29,y,5))
+            gui.set_size(entry.icon, gui_vector(32,32,0))
+            gui.set_position(entry.slot, gui_vector(x+gear_w*.08,y+11,5))
+            gui.set_position(entry.name, gui_vector(x+gear_w*.08,y-9,5))
+        end
+        local action_width = (self.panel_w - 36) / 3
+        put_button(self,"item_prev",left+18+action_width*.5,bottom+29,action_width-8,40)
+        put_button(self,"item_equip",self.panel_x,bottom+29,action_width-8,40)
+        put_button(self,"item_next",left+18+action_width*2.5,bottom+29,action_width-8,40)
+    end
     local bw=(self.panel_w-36)/2
     put_button(self,"forge_mode",self.panel_x,body_top-14,math.min(280,self.panel_w-30),26)
     gui.set_position(self.workshop_preview,gui_vector(left+14,body_top-36,5))
@@ -467,10 +571,10 @@ function init(self)
     self.nav_bg=box(0,0,536,74,0,vmath.vector4(.035,.05,.065,.98))
     self.primary_nav={}
     for _,entry in ipairs({
-        {page="hero",title="Герой",icon="ui_item_hood"},
-        {page="bag",title="Сумка",icon="ui_item_staff"},
-        {page="skills",title="Навыки",icon="ui_item_ring"},
-        {page="expedition",title="Поход",icon="ui_item_boots"}
+        {page="hero",title="Герой",icon="ui_nav_hero"},
+        {page="bag",title="Сумка",icon="ui_nav_bag"},
+        {page="skills",title="Навыки",icon="ui_nav_skills"},
+        {page="expedition",title="Поход",icon="ui_nav_expedition"}
     }) do
         local bg=box(0,0,100,64,3,vmath.vector4(.055,.075,.09,1))
         local icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(24,24,0));gui.set_texture(icon,"controls");gui.play_flipbook(icon,hash(entry.icon))
@@ -504,6 +608,16 @@ function init(self)
     self.selected_item_bg=box(0,0,132,144,3,vmath.vector4(.16,.19,.24,1))
     self.selected_item_inner=box(0,0,126,138,4,vmath.vector4(.045,.065,.085,1))
     self.selected_item_icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(112,112,0));gui.set_texture(self.selected_item_icon,"controls");gui.play_flipbook(self.selected_item_icon,hash("ui_item_staff"));gui.set_enabled(self.selected_item_icon,false)
+    self.inventory_cards = {}
+    for i = 1, 6 do
+        local frame = box(0,0,1,1,3,vmath.vector4(.16,.22,.24,1))
+        local surface = box(0,0,1,1,4,vmath.vector4(.045,.06,.075,1))
+        local icon = box(0,0,1,1,5,vmath.vector4(1,1,1,1))
+        gui.set_texture(icon, "controls")
+        local level = label(0,0,"",5,vmath.vector4(.96,.89,.73,1))
+        self.inventory_cards[i] = {frame=frame,surface=surface,icon=icon,level=level}
+    end
+    show_inventory_cards(self)
     self.gear_slots={}
     for i,slot in ipairs({"weapon","armor","accessory"}) do
         local frame=box(0,0,160,68,3,vmath.vector4(.09,.12,.16,1))
@@ -523,7 +637,7 @@ function init(self)
     gui.set_pivot(self.compare_info, gui.PIVOT_NW)
     button(self, "item_prev", "Предыдущий", vmath.vector4(0.17, 0.22, 0.29, 1), 130, 32)
     button(self, "item_next", "Следующий", vmath.vector4(0.17, 0.22, 0.29, 1), 130, 32)
-    button(self, "item_equip", "Надеть предмет", vmath.vector4(0.22, 0.34, 0.20, 1), 180, 32)
+    button(self, "item_equip", "Надеть", vmath.vector4(0.55, 0.34, 0.10, 1), 180, 32)
     self.workshop_preview = label(0, 0, "Выбери предмет в сумке.", 5, vmath.vector4(0.91, 0.88, 0.78, 1))
     gui.set_pivot(self.workshop_preview, gui.PIVOT_NW)
     self.material_preview=label(0,0,"Материалы",5,vmath.vector4(.91,.88,.78,1));gui.set_pivot(self.material_preview,gui.PIVOT_NW)
@@ -652,7 +766,11 @@ function init(self)
     print("SR_HUD_READY")
 end
 function update(self, dt)
-    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then stop_stick(self); place_nodes(self) end
+    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then
+        stop_stick(self)
+        place_nodes(self)
+        show_inventory_cards(self)
+    end
 end
 function on_message(self, message_id, message, sender)
     if message_id==hash("navigation") then
@@ -719,7 +837,7 @@ function on_message(self, message_id, message, sender)
     local cooldown=math.ceil(message.skill_cooldown or 0)
     self.cast_cooldown_active=cooldown>0
     gui.set_text(self.cast_cooldown,cooldown>0 and tostring(cooldown) or "")
-    gui.set_enabled(self.cast_cooldown,self.cast_cooldown_active and not self.pause_open)
+    gui.set_enabled(self.cast_cooldown,self.cast_cooldown_active and not self.pause_open and not self.panel_open)
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     local has_target=message.target_title and message.target_title~="" and (message.target_max_hp or 0)>0
     gui.set_enabled(self.target_frame,has_target);gui.set_enabled(self.target_back,has_target);gui.set_enabled(self.target_fill,has_target);gui.set_enabled(self.target,has_target)
@@ -764,14 +882,12 @@ function on_message(self, message_id, message, sender)
     gui.set_text(self.item_info, message.inventory_text or "Подбирай добычу с противников.")
     gui.set_text(self.unique_label, message.selected_unique and message.selected_unique ~= "" and ("УНИКАЛЬНОЕ СВОЙСТВО · " .. message.selected_unique) or "")
     gui.set_text(self.compare_info, message.comparison_text or "")
-    local item_image="ui_item_staff"
-    if message.selected_slot=="armor" then item_image="ui_item_robe"
-    elseif message.selected_slot=="accessory" then
-        local item_name=message.selected_item_name or ""
-        item_image=(string.find(item_name,"амулет",1,true) or string.find(item_name,"Амулет",1,true) or string.find(item_name,"медальон",1,true) or string.find(item_name,"Медальон",1,true) or string.find(item_name,"талисман",1,true) or string.find(item_name,"Талисман",1,true)) and "ui_item_amulet" or "ui_item_ring"
+    local icon = item_icon(message.selected_slot, message.selected_item_name or "")
+    if self.selected_icon_id ~= icon then
+        gui.play_flipbook(self.selected_item_icon, hash(icon))
+        self.selected_icon_id = icon
     end
-    if message.selected_item_name=="" then item_image="ui_item_staff" end
-    gui.play_flipbook(self.selected_item_icon,hash(item_image))
+    update_inventory_cards(self, message.inventory_page, message.selected_index)
     for i,entry in ipairs(self.gear_slots) do
         local name=message["equipped_"..entry.kind.."_name"] or "Пусто"
         gui.set_text(entry.name,name=="Пусто" and name or (string.match(name,"^[^ ]+") or name))
@@ -866,6 +982,12 @@ function on_input(self, action_id, action)
             if pick(self.tab_forge_bg, action.x, action.y) then show_page(self,"forge"); return true end
             if pick(self.tab_expedition_bg,action.x,action.y) then show_page(self,"expedition");return true end
             if self.page == "bag" then
+                for _, card in ipairs(self.inventory_cards) do
+                    if card.index and pick(card.frame, action.x, action.y) then
+                        msg.post("/player#player", "inventory_select", {index=card.index})
+                        return true
+                    end
+                end
                 if pick(self.item_prev_bg, action.x, action.y) then msg.post("/player#player","inventory_prev",{}); return true end
                 if pick(self.item_next_bg, action.x, action.y) then msg.post("/player#player","inventory_next",{}); return true end
                 if pick(self.item_equip_bg, action.x, action.y) then msg.post("/player#player","inventory_equip",{}); return true end

@@ -60,6 +60,7 @@ assert(#self.primary_nav==4,"primary mobile navigation must contain four section
 on_message(self,"hud_update",{
   hp=100,max_hp=100,level=1,xp=0,next_xp=30,gold=0,essence=0,skill_cooldown=0,
   selected_item_name="Тестовый посох",selected_rarity="common",selected_slot="weapon",
+  inventory_page="1~weapon~rare~2~Тестовый посох\n2~armor~common~1~Мантия",selected_index=1,
   inventory_text="Предмет",selected_unique="",comparison_text="",hero_text="Герой",
   hero_attack=1,hero_defense=0,hero_haste=0,
   equipped_weapon_name="Пусто",equipped_weapon_rarity="common",
@@ -76,6 +77,12 @@ assert(self.panel_open and self.page=="bag" and GameState.paused,"bottom bag nav
 assert(self.selected_item_icon.enabled,"selected gear art must appear in the inventory opened from bottom navigation")
 assert(not self.map_frame.enabled and not self.cast_bg.enabled,"world navigation and combat controls must leave the inventory screen clear")
 assert(not self.map_details[1].node.enabled,"minimap terrain must hide while a menu is open")
+assert(self.inventory_cards[2].icon.enabled and not self.inventory_cards[3].icon.enabled,
+    "only slots with items must show icons")
+local second_card=self.inventory_cards[2].frame
+on_input(self,"touch",{pressed=true,x=second_card.x,y=second_card.y})
+assert(sent[#sent].id=="inventory_select" and sent[#sent].payload.index==2,"the card must select its inventory index")
+assert(not self.base.enabled and not self.knob.enabled,"movement controls must be hidden in the bag")
 assert(not self.tutorial.enabled,"tutorial hints must leave the screen while a menu is open")
 assert(not self.exit_bg.enabled and not self.exit_text.enabled,"save-and-exit must stay inside the pause menu")
 on_input(self,"touch",{pressed=true,x=bag_nav.bg.x,y=bag_nav.bg.y})
