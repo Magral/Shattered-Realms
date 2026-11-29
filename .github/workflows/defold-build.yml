@@ -124,6 +124,8 @@ jobs:
               xdotool windowfocus --sync "$window"
               xdotool mousemove --window "$window" 92 805 mousedown 1
               xdotool mousemove --window "$window" "$target_x" "$target_y"
+              sleep 4
+              import -window "$window" "$3/dungeon-approach.png"
               for step in $(seq 1 80); do
                 after=$(grep -c SR_ENEMY_DEFEATED "$3" || true)
                 if [ "$after" -gt "$before" ]; then break; fi

@@ -482,6 +482,10 @@ function update(self, dt)
         local dx, dy = Movement.displacement(self.move_x, self.move_y, MOVE_SPEED, dt)
         if self.in_dungeon then
             self.position.x,self.position.y=self.position.x+dx,self.position.y+dy
+            if not self.dungeon_movement_reported then
+                print(string.format("SR_DUNGEON_MOVEMENT:%d,%d",math.floor(self.position.x-2000),math.floor(self.position.y)))
+                self.dungeon_movement_reported=true
+            end
         else
             self.position.x,self.position.y=Chunks.move(73421,self.position.x,self.position.y,dx,dy)
         end
@@ -533,6 +537,7 @@ function update(self, dt)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
+                    print("SR_DUNGEON_ROOM_ENTERED:"..id)
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
                 end
                 if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
