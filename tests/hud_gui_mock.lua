@@ -50,9 +50,20 @@ assert(not self.pause_open and not GameState.paused)
 assert(self.specializations and type(self.specializations)=="table","specializations must exist before first HUD refresh")
 assert(self.base and self.knob and self.open_bg and self.open_text,"HUD controls must be created")
 assert(self.open_text.text=="Меню","menu entry must be visible and localized")
+on_message(self,"hud_update",{
+  hp=100,max_hp=100,level=1,xp=0,next_xp=30,gold=0,essence=0,skill_cooldown=0,
+  selected_item_name="Тестовый посох",selected_rarity="common",selected_slot="weapon",
+  inventory_text="Предмет",selected_unique="",comparison_text="",hero_text="Герой",
+  hero_attack=1,hero_defense=0,hero_haste=0,
+  equipped_weapon_name="Пусто",equipped_weapon_rarity="common",
+  equipped_armor_name="Пусто",equipped_armor_rarity="common",
+  equipped_accessory_name="Пусто",equipped_accessory_rarity="common"
+})
+assert(not self.selected_item_icon.enabled,"selected gear art must stay inside the closed inventory")
 -- Opening the menu must expose its panel and all tabs.
 on_input(self,"touch",{pressed=true,x=self.open_bg.x,y=self.open_bg.y})
 assert(self.panel_open and self.panel.enabled,"menu button must open the panel")
+assert(self.selected_item_icon.enabled,"selected gear art must appear inside the open inventory")
 for _,key in ipairs({"tab_bag","tab_skills","tab_hero","tab_forge","tab_expedition"}) do
   assert(self[key.."_bg"].enabled and self[key.."_text"].enabled,"tab must be visible: "..key)
 end
