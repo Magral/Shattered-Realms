@@ -297,6 +297,10 @@ for _, size in ipairs(layout_cases) do
         "высота узлов дерева навыков не адаптируется")
 end
 
+local portrait_inventory=Layout.compute(540,960)
+assert(portrait_inventory.panel_h>=700 and portrait_inventory.panel_h<=760,
+    "сумка должна использовать почти всю высоту портретного экрана, оставляя место HUD и нижней навигации")
+
 local preview_base = ItemGenerator.generate(998877, 4)
 local preview = Crafting.preview(preview_base)
 assert(preview and preview.item.level == preview_base.level + 1

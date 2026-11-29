@@ -34,7 +34,7 @@ local function stop_stick(self)
 end
 local function update_dock(self)
     if not self.dock_nodes then return end
-    local visible=gui.get_height()>gui.get_width() and not self.pause_open and not self.panel_open
+    local visible=gui.get_height()>gui.get_width() and not self.pause_open
     for _,node in ipairs(self.dock_nodes) do gui.set_enabled(node,visible) end
 end
 local function set_modal_world(self)
@@ -183,27 +183,27 @@ local function place_nodes(self)
         put_button(self, key, left + 12 + tab_w * (i - 0.5), top - 52, tab_w - 4, 32)
     end
     local body_top = top - 82
-    gui.set_position(self.item_title,gui_vector(left+112,body_top-154,5))
-    gui.set_position(self.rarity_strip,gui_vector(left+100,body_top-174,4))
-    gui.set_size(self.item_preview_icon,gui_vector(76,76,0))
-    gui.set_position(self.item_preview_icon,gui_vector(left+54,body_top-202,5))
+    gui.set_position(self.item_title,gui_vector(left+112,body_top-218,5))
+    gui.set_position(self.rarity_strip,gui_vector(left+100,body_top-238,4))
+    gui.set_size(self.item_preview_icon,gui_vector(96,96,0))
+    gui.set_position(self.item_preview_icon,gui_vector(left+54,body_top-318,5))
     local card_w=(self.panel_w-38)/3
     for i,card in ipairs(self.bag_cards) do
         local col=(i-1)%3;local row=math.floor((i-1)/3)
         local x=left+10+card_w*(col+.5)
-        local y=body_top-50-row*64
-        gui.set_position(card.bg,gui_vector(x,y,4));gui.set_size(card.bg,gui_vector(card_w-4,56,0))
-        gui.set_position(card.strip,gui_vector(x-card_w*.5+4,y,5));gui.set_size(card.strip,gui_vector(4,48,0))
-        gui.set_size(card.icon,gui_vector(44,44,0));gui.set_position(card.icon,gui_vector(x-card_w*.5+28,y,5))
-        gui.set_pivot(card.name,gui.PIVOT_W);gui.set_position(card.name,gui_vector(x-card_w*.5+53,y+8,5));gui.set_scale(card.name,vmath.vector3(.55,.55,1))
-        gui.set_pivot(card.meta,gui.PIVOT_W);gui.set_position(card.meta,gui_vector(x-card_w*.5+53,y-12,5))
+        local y=body_top-54-row*84
+        gui.set_position(card.bg,gui_vector(x,y,4));gui.set_size(card.bg,gui_vector(card_w-4,74,0))
+        gui.set_position(card.strip,gui_vector(x-card_w*.5+4,y,5));gui.set_size(card.strip,gui_vector(4,64,0))
+        gui.set_size(card.icon,gui_vector(58,58,0));gui.set_position(card.icon,gui_vector(x-card_w*.5+34,y,5))
+        gui.set_pivot(card.name,gui.PIVOT_W);gui.set_position(card.name,gui_vector(x-card_w*.5+68,y+12,5));gui.set_scale(card.name,vmath.vector3(.60,.60,1))
+        gui.set_pivot(card.meta,gui.PIVOT_W);gui.set_position(card.meta,gui_vector(x-card_w*.5+68,y-15,5))
     end
     gui.set_size(self.rarity_strip, gui_vector(5, 26, 0))
-    gui.set_position(self.item_info,gui_vector(left+112,body_top-183,5))
-    gui.set_position(self.unique_label,gui_vector(left+18,self.panel_y-self.panel_h*.5+130,5))
-    gui.set_position(self.compare_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+105,5))
+    gui.set_position(self.item_info,gui_vector(left+112,body_top-303,5))
+    gui.set_position(self.unique_label,gui_vector(left+18,body_top-420,5))
+    gui.set_position(self.compare_info,gui_vector(left+18,body_top-458,5))
     local item_action_w = (self.panel_w - 36) / 3
-    local item_action_y = self.panel_y - self.panel_h * 0.5 + 20
+    local item_action_y = self.panel_y - self.panel_h * 0.5 + 30
     put_button(self, "item_prev", left + 18 + item_action_w * 0.5, item_action_y, item_action_w - 8, 30)
     put_button(self, "item_equip", left + 18 + item_action_w * 1.5, item_action_y, item_action_w - 8, 30)
     put_button(self, "item_next", left + 18 + item_action_w * 2.5, item_action_y, item_action_w - 8, 30)
@@ -436,7 +436,7 @@ function init(self)
     gui.set_enabled(self.altar_bg,false);gui.set_enabled(self.altar_text,false)
     gui.set_enabled(self.altar_cursed_bg,false);gui.set_enabled(self.altar_cursed_text,false)
     gui.set_enabled(self.secret_bg,false);gui.set_enabled(self.secret_text,false)
-    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.98))
+    self.panel_shade=box(0,0,540,960,1,vmath.vector4(.012,.022,.03,.82))
     self.panel=box(0,0,420,400,2,vmath.vector4(.035,.05,.065,.99))
     self.title = label(0, 0, "ПРИКЛЮЧЕНИЕ", 5, vmath.vector4(0.96, 0.82, 0.52, 1))
     button(self, "close", "×", vmath.vector4(0.35, 0.16, 0.16, 1), 32, 32)
@@ -562,14 +562,13 @@ function init(self)
     for _,entry in ipairs({{"resume","Продолжить"},{"settings","Чувствительность: 100%"},{"save","Сохранить"},{"quit","Сохранить и выйти"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.18,.28,.32,1),280,40)
     end
-    self.gameplay_nodes={self.tutorial,self.profile_bg,self.profile_icon,self.profile_level,self.objective_bg,self.objective_label,
-        self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,self.status_bg,self.xp_back,self.xp_fill,self.hp_back,self.hp_fill,
-        self.cooldowns,self.stats,self.economy,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
+    self.gameplay_nodes={self.tutorial,self.objective_bg,self.objective_label,
+        self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,
+        self.cooldowns,self.target,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
         self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
         self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
         self.map_bg,self.map_ring,self.map_trim,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
     for _,node in ipairs(self.map_marks) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
-    for _,node in ipairs(self.dock_nodes) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
     place_nodes(self)
     fill_bag_cards(self,"",0)
     gui.set_enabled(self.tutorial,false)
@@ -779,6 +778,10 @@ function on_input(self, action_id, action)
         if self.panel_open then
             if pick(self.close_bg, action.x, action.y) then self.panel_open = false; GameState.set_paused(false); show_page(self,self.page); return true end
             if pick(self.exit_bg, action.x, action.y) then msg.post("/player#player","save_and_exit"); return true end
+            if pick(self.nav_hero_bg,action.x,action.y) then show_page(self,"hero");return true end
+            if pick(self.nav_bag_bg,action.x,action.y) then show_page(self,"bag");return true end
+            if pick(self.nav_skills_bg,action.x,action.y) then show_page(self,"skills");refresh_skills(self);return true end
+            if pick(self.nav_expedition_bg,action.x,action.y) then show_page(self,"expedition");return true end
             if pick(self.tab_bag_bg, action.x, action.y) then show_page(self,"bag"); return true end
             if pick(self.tab_skills_bg, action.x, action.y) then show_page(self,"skills"); refresh_skills(self); return true end
             if pick(self.tab_hero_bg, action.x, action.y) then show_page(self,"hero"); return true end
