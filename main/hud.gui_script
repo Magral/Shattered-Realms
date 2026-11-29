@@ -60,6 +60,28 @@ local function rarity_color(rarity)
     }
     return colors[rarity] or colors.common
 end
+local function fill_bag_cards(self, encoded, selected_index)
+    local short_rarity={common="ОБЫЧ.",uncommon="НЕОБЫЧ.",rare="РЕДК.",epic="ЭПИЧ.",legendary="ЛЕГЕНД.",mythic="МИФИЧ."}
+    local entries={}
+    for line in string.gmatch(encoded or "","[^\\n]+") do entries[#entries+1]=line end
+    for i,card in ipairs(self.bag_cards) do
+        local line=entries[i]
+        if line then
+            local index,slot,rarity,level,name=line:match("^(%d+)~([^~]*)~([^~]*)~([^~]*)~(.*)$")
+            card.item_index=tonumber(index)
+            local icon_id=slot=="weapon" and "ui_item_staff" or (slot=="armor" and "ui_item_robe" or (name and (name:find("Амулет") or name:find("Медальон") or name:find("Талисман")) and "ui_item_amulet" or "ui_item_ring"))
+            if card.icon_id~=icon_id then gui.play_flipbook(card.icon,hash(icon_id));card.icon_id=icon_id end
+            gui.set_text(card.name,name or "Предмет")
+            gui.set_text(card.meta,"УР."..tostring(level or "1").." · "..(short_rarity[rarity] or "ОБЫЧ."))
+            gui.set_color(card.bg,tonumber(index)==selected_index and vmath.vector4(.13,.22,.24,1) or vmath.vector4(.055,.075,.09,.98))
+            gui.set_color(card.strip,rarity_color(rarity))
+            for _,node in ipairs({card.bg,card.strip,card.icon,card.name,card.meta}) do gui.set_enabled(node,true) end
+        else
+            card.item_index=nil
+            for _,node in ipairs({card.bg,card.strip,card.icon,card.name,card.meta}) do gui.set_enabled(node,false) end
+        end
+    end
+end
 local function place_nodes(self)
     local width, height = gui.get_width(), gui.get_height()
     local layout = Layout.compute(width, height)
@@ -70,17 +92,27 @@ local function place_nodes(self)
     gui.set_size(self.knob, gui_vector(self.radius * 0.86, self.radius * 0.86, 0))
     if not self.stick_active then gui.set_position(self.knob, self.center) end
     gui.set_position(self.tutorial, gui_vector(12, height-16, 2))
+    gui.set_position(self.profile_bg,gui_vector(30,height-48,2))
+    gui.set_position(self.profile_icon,gui_vector(30,height-45,4))
+    gui.set_position(self.profile_level,gui_vector(30,height-78,5))
+    gui.set_position(self.objective_bg,gui_vector(186,height-48,2))
+    gui.set_position(self.objective_label,gui_vector(62,height-26,5))
     gui.set_position(self.status_bg,gui_vector(width-174,height-48,0))
     gui.set_position(self.hp_back,gui_vector(width-174,height-60,2))
     gui.set_position(self.xp_back,gui_vector(width-174,height-77,2))
     gui.set_position(self.xp_fill,gui_vector(width-330,height-77,3))
     gui.set_position(self.hp_fill,gui_vector(width-330,height-60,3))
-    gui.set_position(self.cooldowns,gui_vector(12,height-92,2))
+    gui.set_position(self.cooldowns,gui_vector(14,self.radius*2+54,2))
+    gui.set_position(self.skill_back,gui_vector(width-82,self.radius+48,2))
+    gui.set_position(self.skill_glow,gui_vector(width-82,self.radius+48,3))
+    gui.set_position(self.skill_icon,gui_vector(width-82,self.radius+48,4))
+    gui.set_position(self.skill_text,gui_vector(width-82,self.radius+103,5))
+    gui.set_position(self.skill_name,gui_vector(width-82,self.radius+136,5))
     gui.set_position(self.stats, gui_vector(width - 12, height - 16, 2))
     gui.set_position(self.economy, gui_vector(width - 12, height - 36, 2))
-    gui.set_position(self.target, gui_vector(width - 12, height - 56, 2))
-    gui.set_position(self.open_bg, gui_vector(width - 72, height - 88, 3))
-    gui.set_position(self.open_text, gui_vector(width - 72, height - 88, 4))
+    gui.set_position(self.target, gui_vector(width * .5, height - 220, 2))
+    gui.set_position(self.open_bg, gui_vector(width - 230, height - 188, 3))
+    gui.set_position(self.open_text, gui_vector(width - 230, height - 188, 4))
     gui.set_position(self.altar_bg,gui_vector(width*.5-78,height*.18,4))
     gui.set_position(self.altar_text,gui_vector(width*.5-78,height*.18,5))
     gui.set_position(self.altar_cursed_bg,gui_vector(width*.5+78,height*.18,4))
@@ -102,15 +134,26 @@ local function place_nodes(self)
         put_button(self, key, left + 12 + tab_w * (i - 0.5), top - 52, tab_w - 4, 32)
     end
     local body_top = top - 82
-    gui.set_position(self.item_title, gui_vector(left + 18, body_top - 8, 5))
-    gui.set_position(self.rarity_strip, gui_vector(left + 8, body_top - 8, 4))
+    gui.set_position(self.item_title, gui_vector(left + 18, body_top - 172, 5))
+    gui.set_position(self.rarity_strip, gui_vector(left + 8, body_top - 172, 4))
+    local card_w=(self.panel_w-38)/3
+    for i,card in ipairs(self.bag_cards) do
+        local col=(i-1)%3;local row=math.floor((i-1)/3)
+        local x=left+10+card_w*(col+.5)
+        local y=body_top-50-row*64
+        gui.set_position(card.bg,gui_vector(x,y,4));gui.set_size(card.bg,gui_vector(card_w-4,56,0))
+        gui.set_position(card.strip,gui_vector(x-card_w*.5+4,y,5));gui.set_size(card.strip,gui_vector(4,48,0))
+        gui.set_size(card.icon,gui_vector(44,44,0));gui.set_position(card.icon,gui_vector(x-card_w*.5+28,y,5))
+        gui.set_pivot(card.name,gui.PIVOT_W);gui.set_position(card.name,gui_vector(x-card_w*.5+53,y+8,5))
+        gui.set_pivot(card.meta,gui.PIVOT_W);gui.set_position(card.meta,gui_vector(x-card_w*.5+53,y-12,5))
+    end
     gui.set_size(self.rarity_strip, gui_vector(5, 26, 0))
-    gui.set_position(self.item_info, gui_vector(left + 18, body_top - 42, 5))
-    gui.set_position(self.unique_label, gui_vector(left + 18, body_top - 158, 5))
-    gui.set_position(self.compare_info, gui_vector(left + 18, body_top - 188, 5))
-    put_button(self, "item_prev", left + self.panel_w * 0.25, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
-    put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
-    put_button(self, "item_equip", self.panel_x, self.panel_y - self.panel_h * 0.5 + 26, math.min(180, self.panel_w - 30), 32)
+    gui.set_position(self.item_info, gui_vector(left + 18, body_top - 201, 5))
+    gui.set_position(self.unique_label, gui_vector(left + 18, self.panel_y-self.panel_h*.5+160, 5))
+    gui.set_position(self.compare_info, gui_vector(left + 18, self.panel_y-self.panel_h*.5+130, 5))
+    put_button(self, "item_prev", left + self.panel_w * 0.25, self.panel_y - self.panel_h * 0.5 + 86, tab_w - 4, 30)
+    put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 86, tab_w - 4, 30)
+    put_button(self, "item_equip", self.panel_x, self.panel_y - self.panel_h * 0.5 + 36, math.min(180, self.panel_w - 30), 32)
     local bottom=self.panel_y-self.panel_h*.5
     local bw=(self.panel_w-36)/2
     put_button(self,"forge_mode",self.panel_x,body_top-14,math.min(280,self.panel_w-30),26)
@@ -153,9 +196,10 @@ local function place_nodes(self)
     put_button(self,"rift_path",self.panel_x+self.panel_w*.24,self.panel_y-self.panel_h*.5+80,self.panel_w*.44,32)
     gui.set_position(self.rift_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+147,5))
     if self.map_bg then
-        gui.set_position(self.map_bg,gui_vector(width-86,110,0))
-        gui.set_position(self.map_hero,gui_vector(width-86,110,0))
-        gui.set_position(self.nav_label,gui_vector(width-14,197,0))
+        local map_y=height-188
+        gui.set_position(self.map_bg,gui_vector(width-86,map_y,0))
+        gui.set_position(self.map_hero,gui_vector(width-86,map_y,0))
+        gui.set_position(self.nav_label,gui_vector(width-14,map_y-84,0))
         put_button(self,"landmark",width/2,45,220,38)
     end
     if self.pause_bg then
@@ -269,6 +313,19 @@ function init(self)
     self.skill_row_keys = {}
     self.tutorial = label(0,0,"Джойстик — движение\nАтака автоматическая\nСумка — экипировка",2,vmath.vector4(0.85,0.9,0.85,1))
     gui.set_pivot(self.tutorial,gui.PIVOT_NW)
+    self.profile_bg=box(0,0,58,74,2,vmath.vector4(.035,.055,.07,.96))
+    self.profile_icon=gui.new_box_node(gui_vector(30,0,4),gui_vector(44,44,0))
+    gui.set_texture(self.profile_icon,"mage");gui.play_flipbook(self.profile_icon,hash("idle"))
+    self.profile_level=label(0,0,"УР. 1",5,vmath.vector4(1,.82,.42,1))
+    self.objective_bg=box(0,0,270,62,2,vmath.vector4(.035,.055,.07,.94))
+    self.objective_label=label(0,0,"МАРШРУТ\\nИсследуй лес",5,vmath.vector4(.92,.95,.90,1))
+    gui.set_pivot(self.objective_label,gui.PIVOT_NW)
+    self.skill_back=box(0,0,92,92,2,vmath.vector4(.035,.055,.07,.96))
+    self.skill_glow=box(0,0,78,78,3,vmath.vector4(.15,.42,.38,1))
+    self.skill_icon=gui.new_box_node(gui_vector(0,0,4),gui_vector(62,62,0))
+    gui.set_texture(self.skill_icon,"controls");gui.play_flipbook(self.skill_icon,hash("ui_skill_magic"))
+    self.skill_text=label(0,0,"КАСТ",5,vmath.vector4(1,.86,.48,1))
+    self.skill_name=label(0,0,"ЗАКЛИНАНИЕ",5,vmath.vector4(.88,.94,.96,1))
     self.status_bg=box(0,0,336,88,0,vmath.vector4(.035,.055,.075,.92))
     self.xp_back=box(0,0,312,7,2,vmath.vector4(.12,.15,.24,1))
     self.xp_fill=box(0,0,312,7,3,vmath.vector4(.35,.65,1,1))
@@ -316,6 +373,17 @@ function init(self)
     button(self, "item_prev", "Предыдущий", vmath.vector4(0.17, 0.22, 0.29, 1), 130, 32)
     button(self, "item_next", "Следующий", vmath.vector4(0.17, 0.22, 0.29, 1), 130, 32)
     button(self, "item_equip", "Надеть предмет", vmath.vector4(0.22, 0.34, 0.20, 1), 180, 32)
+    self.bag_cards={}
+    for i=1,6 do
+        local bg=box(0,0,120,56,4,vmath.vector4(.055,.075,.09,.98))
+        local strip=box(0,0,4,48,5,rarity_color("common"))
+        local icon=gui.new_box_node(gui_vector(0,0,5),gui_vector(44,44,0))
+        gui.set_texture(icon,"controls");gui.play_flipbook(icon,hash("ui_item_staff"))
+        local name=label(0,0,"",5,vmath.vector4(.96,.97,.94,1));gui.set_scale(name,vmath.vector3(.72,.72,1))
+        local meta=label(0,0,"",5,vmath.vector4(.72,.84,.84,1));gui.set_scale(meta,vmath.vector3(.72,.72,1))
+        self.bag_cards[i]={bg=bg,strip=strip,icon=icon,name=name,meta=meta}
+        for _,node in ipairs({bg,strip,icon,name,meta}) do gui.set_enabled(node,false) end
+    end
     self.workshop_preview = label(0, 0, "Выбери предмет в сумке.", 5, vmath.vector4(0.91, 0.88, 0.78, 1))
     gui.set_pivot(self.workshop_preview, gui.PIVOT_NW)
     self.material_preview=label(0,0,"Материалы",5,vmath.vector4(.91,.88,.78,1));gui.set_pivot(self.material_preview,gui.PIVOT_NW)
@@ -358,6 +426,7 @@ function init(self)
     button(self,"rift_path","Путь мастерства",vmath.vector4(.27,.33,.43,1),240,32)
     self.tab_nodes = {self.tab_bag_bg,self.tab_bag_text,self.tab_skills_bg,self.tab_skills_text,self.tab_hero_bg,self.tab_hero_text,self.tab_forge_bg,self.tab_forge_text,self.tab_expedition_bg,self.tab_expedition_text}
     self.bag_nodes = {self.item_title,self.rarity_strip,self.item_info,self.unique_label,self.compare_info,self.item_prev_bg,self.item_prev_text,self.item_next_bg,self.item_next_text,self.item_equip_bg,self.item_equip_text}
+    for _,card in ipairs(self.bag_cards) do for _,node in ipairs({card.bg,card.strip,card.icon,card.name,card.meta}) do self.bag_nodes[#self.bag_nodes+1]=node end end
     self.skill_nodes = {self.skill_detail,self.skill_unlock_bg,self.skill_unlock_text,self.skill_activate_bg,self.skill_activate_text,self.skill_respec_bg,self.skill_respec_text}
     for _, key in ipairs(self.skill_row_keys) do table.insert(self.skill_nodes,self[key .. "_bg"]); table.insert(self.skill_nodes,self[key .. "_text"]) end
     self.hero_nodes = {self.hero_info}
@@ -385,6 +454,8 @@ function init(self)
         button(self,entry[1],entry[2],vmath.vector4(.18,.28,.32,1),280,40)
     end
     place_nodes(self)
+    fill_bag_cards(self,"",0)
+    gui.set_enabled(self.tutorial,false)
     refresh_skills(self)
     local saved=sys.load(sys.get_save_file("shattered_realms","settings"))
     GameState.set_sensitivity(saved and saved.sensitivity or 1)
@@ -408,7 +479,11 @@ function on_message(self, message_id, message, sender)
         end
         local dx,dy=message.dx or 0,message.dy or 0
         local direction=math.abs(dx)>math.abs(dy) and (dx>0 and "В" or "З") or (dy>0 and "С" or "Ю")
-        gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..message.title..(message.dx and (" · "..direction.." "..math.floor(math.sqrt(dx*dx+dy*dy))) or ""))
+        local destination=message.title or "Исследуй лес"
+        local distance=message.dx and math.floor(math.sqrt(dx*dx+dy*dy)) or nil
+        gui.set_text(self.nav_label,(message.biome and (message.biome.." · ") or "")..destination..(distance and (" · "..direction.." "..distance) or ""))
+        gui.set_text(self.objective_label,"МАРШРУТ\\n"..destination..(distance and ("\\n"..direction.." · "..distance) or ""))
+        gui.set_enabled(self.objective_bg,visible);gui.set_enabled(self.objective_label,visible)
         gui.set_text(self.landmark_text,message.site and "Забрать награду" or "Исследовать")
         gui.set_enabled(self.landmark_bg,visible and message.near==true);gui.set_enabled(self.landmark_text,visible and message.near==true)
         return
@@ -438,6 +513,12 @@ function on_message(self, message_id, message, sender)
     if message.target_adaptation and message.target_adaptation~="" then hint=hint.."\n"..message.target_adaptation end
     gui.set_text(self.cooldowns,hint)
     gui.set_text(self.stats, string.format("HP %d/%d · Ур.%d", message.hp, message.max_hp, message.level))
+    gui.set_text(self.profile_level,"УР. "..tostring(message.level))
+    local skill_names={mana_surge="Порыв маны",frost_nova="Ледяная звезда",starfire="Звёздный огонь",ember_lance="Пылающее копьё",void_orb="Сфера пустоты"}
+    gui.set_text(self.skill_name,string.upper(skill_names[message.active_skill] or "ЗАКЛИНАНИЕ"))
+    local skill_cd=message.skill_cooldown or 0
+    gui.set_text(self.skill_text,skill_cd>0 and (tostring(skill_cd).." С") or "КАСТ")
+    gui.set_color(self.skill_glow,skill_cd>0 and vmath.vector4(.16,.20,.24,1) or vmath.vector4(.15,.42,.38,1))
     gui.set_text(self.economy, string.format("Опыт %d/%d · Монеты %d · Эссенция %d", message.xp, message.next_xp, message.gold, message.essence))
     gui.set_text(self.target, message.target_title and message.target_title ~= "" and string.format("%s  %d/%d", message.target_title, message.target_hp, message.target_max_hp) or "")
     gui.set_enabled(self.altar_bg,message.near_altar==true)
@@ -470,7 +551,8 @@ function on_message(self, message_id, message, sender)
         relic_bond = message.skill_relic_bond or 0,
         ember_lance = message.skill_ember_lance or 0, void_orb = message.skill_void_orb or 0
     }
-    gui.set_text(self.item_title, message.selected_item_name ~= "" and message.selected_item_name or "Инвентарь пуст")
+    gui.set_text(self.item_title, message.selected_item_name ~= "" and message.selected_item_name or "СУМКА · "..tostring(message.inventory_count or 0).."/40")
+    fill_bag_cards(self,message.inventory_grid or "",message.selected_index or 0)
     gui.set_color(self.item_title, rarity_color(message.selected_rarity))
     gui.set_color(self.rarity_strip, rarity_color(message.selected_rarity))
     gui.set_text(self.item_info, message.inventory_text or "Подбирай добычу с противников.")
@@ -523,6 +605,7 @@ function on_input(self, action_id, action)
     end
     if action.pressed then
         if not self.panel_open and pick(self.landmark_bg,action.x,action.y) then msg.post("/player#player","landmark_interact");return true end
+        if not self.panel_open and pick(self.skill_icon,action.x,action.y) then msg.post("/player#player","skill_cast",{});return true end
         if pick(self.altar_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="blessing"});return true end
         if pick(self.altar_cursed_bg,action.x,action.y) then msg.post("/player#player","altar_interact",{choice="cursed"});return true end
         if pick(self.secret_bg,action.x,action.y) then msg.post("/player#player","secret_interact",{});return true end
@@ -543,6 +626,9 @@ function on_input(self, action_id, action)
             if pick(self.tab_forge_bg, action.x, action.y) then show_page(self,"forge"); return true end
             if pick(self.tab_expedition_bg,action.x,action.y) then show_page(self,"expedition");return true end
             if self.page == "bag" then
+                for _,card in ipairs(self.bag_cards) do
+                    if card.item_index and pick(card.bg,action.x,action.y) then msg.post("/player#player","inventory_select",{index=card.item_index});return true end
+                end
                 if pick(self.item_prev_bg, action.x, action.y) then msg.post("/player#player","inventory_prev",{}); return true end
                 if pick(self.item_next_bg, action.x, action.y) then msg.post("/player#player","inventory_next",{}); return true end
                 if pick(self.item_equip_bg, action.x, action.y) then msg.post("/player#player","inventory_equip",{}); return true end
