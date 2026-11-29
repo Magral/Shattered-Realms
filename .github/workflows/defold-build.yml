@@ -127,13 +127,13 @@ jobs:
               sleep 4
               import -window "$window" "$3/dungeon-approach.png"
               for step in $(seq 1 80); do
-                after=$(grep -c SR_ENEMY_DEFEATED "$3" || true)
+                after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
                 if [ "$after" -gt "$before" ]; then break; fi
                 kill -0 "$pid" || return 1
                 sleep .25
               done
               xdotool mouseup 1
-              after=$(grep -c SR_ENEMY_DEFEATED "$3" || true)
+              after=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
               if [ "$after" -le "$before" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
               sleep .2
             }
