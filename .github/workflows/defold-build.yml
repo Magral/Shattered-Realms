@@ -102,6 +102,22 @@ jobs:
             sleep .5
             import -window "$window" "$3/combat.png"
             xdotool windowfocus --sync "$window"
+            xdotool mousemove --window "$window" 472 926 mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep .5
+            xdotool mousemove --window "$window" 456 298 mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            sleep .7
+            import -window "$window" "$3/expedition.png"
+            xdotool mousemove --window "$window" 270 674 mousedown 1
+            sleep .2
+            xdotool mouseup 1
+            for i in $(seq 1 35); do grep -q SR_DUNGEON_READY "$2" && break; kill -0 "$pid" || exit 1; sleep 1; done
+            grep -q SR_DUNGEON_READY "$2"
+            sleep 2
+            import -window "$window" "$3/dungeon.png"
             xdotool keydown Escape
             sleep .25
             xdotool keyup Escape
@@ -133,7 +149,11 @@ jobs:
           test -s "$(dirname "$log")/menu.png"
           test -s "$(dirname "$log")/world.png"
           test -s "$(dirname "$log")/combat.png"
+          test -s "$(dirname "$log")/expedition.png"
+          test -s "$(dirname "$log")/dungeon.png"
           test -s "$(dirname "$log")/restored.png"
+          grep -F 'SR_DUNGEON_READY' "$log"
+          ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon.png"
           grep -F 'SR_SAVE_WRITTEN' "$log"
           grep -F 'SR_SAVE_RESTORED_V3' "$log"
           grep -F 'SR_SAVE_PROGRESS_POSITIVE' "$log"
