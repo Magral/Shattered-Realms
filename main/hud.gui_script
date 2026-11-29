@@ -157,6 +157,7 @@ local function place_nodes(self)
     gui.set_position(self.boss_phase,gui_vector(width*.5,boss_y+5,5))
     gui.set_position(self.boss_hp_back,gui_vector(width*.5,boss_y-22,4));gui.set_size(self.boss_hp_back,gui_vector(boss_bar_w,12,0))
     gui.set_position(self.boss_hp_fill,gui_vector((width-boss_bar_w)*.5,boss_y-22,5))
+    gui.set_position(self.boss_warning_frame,gui_vector(width*.5,height*.58,3));gui.set_size(self.boss_warning_frame,gui_vector(math.min(468,width-28),70,0))
     gui.set_position(self.boss_warning_bg,gui_vector(width*.5,height*.58,4));gui.set_size(self.boss_warning_bg,gui_vector(math.min(460,width-36),62,0))
     gui.set_position(self.boss_warning,gui_vector(width*.5,height*.58,5))
     local menu_x=portrait and width*.595 or width-260
@@ -316,7 +317,7 @@ local function set_pause(self,value)
     GameState.set_paused(value or self.panel_open)
     gui.set_enabled(self.pause_bg,value)
     gui.set_enabled(self.pause_title,value)
-    if self.boss_warning_timer>0 then gui.set_enabled(self.boss_warning_bg,not value and not self.panel_open);gui.set_enabled(self.boss_warning,not value and not self.panel_open) end
+    if self.boss_warning_timer>0 then gui.set_enabled(self.boss_warning_frame,not value and not self.panel_open);gui.set_enabled(self.boss_warning_bg,not value and not self.panel_open);gui.set_enabled(self.boss_warning,not value and not self.panel_open) end
     if self.map_bg then
         gui.set_enabled(self.map_bg,not value and not self.target_is_boss);gui.set_enabled(self.map_ring,not value and not self.target_is_boss);gui.set_enabled(self.map_trim,not value and not self.target_is_boss);gui.set_enabled(self.map_hero,not value and not self.target_is_boss);gui.set_enabled(self.nav_label,not value and not self.target_is_boss)
         if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
@@ -446,10 +447,11 @@ function init(self)
     self.boss_hp_back=box(0,0,460,12,4,vmath.vector4(.18,.08,.10,1))
     self.boss_hp_fill=box(0,0,460,12,5,vmath.vector4(.94,.22,.20,1))
     gui.set_pivot(self.boss_hp_fill,gui.PIVOT_W)
+    self.boss_warning_frame=box(0,0,468,70,3,vmath.vector4(.83,.43,.13,1))
     self.boss_warning_bg=box(0,0,460,62,4,vmath.vector4(.42,.10,.07,.96))
     self.boss_warning=label(0,0,"",5,vmath.vector4(1,.95,.84,1))
     self.boss_warning_timer=0;self.target_is_boss=false
-    for _,node in ipairs({self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,self.boss_warning_bg,self.boss_warning}) do gui.set_enabled(node,false) end
+    for _,node in ipairs({self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,self.boss_warning_frame,self.boss_warning_bg,self.boss_warning}) do gui.set_enabled(node,false) end
     button(self, "open", "Меню", vmath.vector4(0.16, 0.22, 0.18, 0.94), 112, 36)
     button(self,"altar","Благословение",vmath.vector4(.20,.38,.24,.98),150,42)
     button(self,"altar_cursed","Проклятый дар",vmath.vector4(.48,.18,.16,.98),150,42)
@@ -613,7 +615,7 @@ function init(self)
     self.gameplay_nodes={self.tutorial,self.objective_bg,self.objective_label,
         self.skill_back,self.skill_glow,self.skill_icon,self.skill_text,self.skill_name,
         self.cooldowns,self.target,self.boss_frame,self.boss_panel,self.boss_name,self.boss_phase,self.boss_hp_back,self.boss_hp_fill,
-        self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
+        self.boss_warning_frame,self.boss_warning_bg,self.boss_warning,self.open_bg,self.open_text,self.altar_bg,self.altar_text,self.altar_cursed_bg,self.altar_cursed_text,
         self.secret_bg,self.secret_text,self.familiar_cycle_bg,self.familiar_cycle_text,self.familiar_info,self.base,self.knob,
         self.map_bg,self.map_ring,self.map_trim,self.map_hero,self.nav_label,self.landmark_bg,self.landmark_text}
     for _,node in ipairs(self.map_marks) do self.gameplay_nodes[#self.gameplay_nodes+1]=node end
@@ -631,7 +633,7 @@ function update(self,dt)
     if gui.get_width()~=self.last_width or gui.get_height()~=self.last_height then stop_stick(self);place_nodes(self) end
     if self.boss_warning_timer>0 then
         self.boss_warning_timer=math.max(0,self.boss_warning_timer-dt)
-        if self.boss_warning_timer==0 then gui.set_enabled(self.boss_warning_bg,false);gui.set_enabled(self.boss_warning,false) end
+        if self.boss_warning_timer==0 then gui.set_enabled(self.boss_warning_frame,false);gui.set_enabled(self.boss_warning_bg,false);gui.set_enabled(self.boss_warning,false) end
     end
 end
 function on_message(self,message_id,message,sender)
@@ -641,7 +643,7 @@ function on_message(self,message_id,message,sender)
         self.boss_warning_timer=message.duration or 1
         if not self.boss_telegraph_reported then print("SR_BOSS_TELEGRAPH_READY");self.boss_telegraph_reported=true end
         local visible=not self.pause_open and not self.panel_open
-        gui.set_enabled(self.boss_warning_bg,visible);gui.set_enabled(self.boss_warning,visible)
+        gui.set_enabled(self.boss_warning_frame,visible);gui.set_enabled(self.boss_warning_bg,visible);gui.set_enabled(self.boss_warning,visible)
         return
     end
     if message_id==hash("navigation") then
