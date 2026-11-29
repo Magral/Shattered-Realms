@@ -142,6 +142,15 @@ jobs:
           test -s "$(dirname "$log")/combat.png"
           test -s "$(dirname "$log")/bag.png"
           test -s "$(dirname "$log")/restored.png"
+          python3 - "$(dirname "$log")" <<'PY'
+          from pathlib import Path
+          from PIL import Image
+          report = Path(__import__('sys').argv[1])
+          for name in ("menu.png", "world.png", "combat.png", "bag.png", "restored.png"):
+              with Image.open(report / name) as image:
+                  width, height = image.size
+                  assert height > width, f"{name} must be captured in portrait, got {width}x{height}"
+          PY
           grep -F 'SR_SAVE_WRITTEN' "$log"
           grep -F 'SR_SAVE_RESTORED_V3' "$log"
           grep -F 'SR_SAVE_PROGRESS_POSITIVE' "$log"
