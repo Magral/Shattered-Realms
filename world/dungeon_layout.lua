@@ -8,8 +8,7 @@ function L.build(graph)
  end
  local function room(id,x,y)
   rooms[id]={x=x,y=y,kind=graph.rooms[id].kind,hidden=graph.rooms[id].hidden==true}
-  local extent=graph.rooms[id].kind=="boss" and 4 or 2
-  for dx=-extent,extent do for dy=-extent,extent do put(x+dx,y+dy,id) end end
+  for dx=-2,2 do for dy=-2,2 do put(x+dx,y+dy,id) end end
   local children={}
   for _,child in ipairs(graph.rooms[id].exits) do if child>id then children[#children+1]=child end end
   for i,child in ipairs(children) do
