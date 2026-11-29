@@ -1,7 +1,7 @@
 local Iso=require("world.isometric")
 local L={}
 function L.build(graph)
- local cells,rooms,doors={},{},{}
+ local cells,rooms,doors,corridors={},{},{},{}
  local function put(x,y,owner)
   local key=x..":"..y
   if not cells[key] then cells[key]={x=x,y=y,owner=owner} end
@@ -19,19 +19,23 @@ function L.build(graph)
     local cx,cy=x,y
     if i==1 then cx=x+k else cy=y+k end
     put(cx,cy)
-    if k==3 then
-     if i==1 then
-      for side=-1,1 do put(cx,y+side) end
-     else
-      for side=-1,1 do put(x+side,cy) end
-     end
-    end
+    corridors[#corridors+1]={x=cx,y=cy,anchor_x=x,anchor_y=y,horizontal=i==1}
     if k==5 then doors[child]={x=cx,y=cy,parent=id,hidden=graph.rooms[child].hidden==true} end
    end
    room(child,nx,ny)
   end
  end
  room(1,0,0)
+ -- Расширяем свободные коридорные клетки после размещения комнат, чтобы не менять площадь арен.
+ for _,corridor in ipairs(corridors) do
+  for _,side in ipairs({-1,1}) do
+   local x,y
+   if corridor.horizontal then x,y=corridor.x,corridor.anchor_y+side
+   else x,y=corridor.anchor_x+side,corridor.y end
+   local key=x..":"..y
+   if not cells[key] then put(x,y) end
+  end
+ end
  return {cells=cells,rooms=rooms,doors=doors}
 end
 function L.cell(layout,x,y)
