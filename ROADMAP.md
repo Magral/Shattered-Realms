@@ -10,7 +10,7 @@
 - [ ] Проверить компоновку, читаемость, касания и производительность на Poco X8 Pro.
 - [ ] Снять итоговые кадры на Android и подтвердить визуальный допуск; только после этого рассматривать новый релиз.
 
-Последний Linux smoke: [Lua CI](https://github.com/Magral/Shattered-Realms/actions/runs/46240465497), [Defold ARM64 и runtime smoke](https://github.com/Magral/Shattered-Realms/actions/runs/46240465509). APK и релиз не создавались.
+Последний Linux smoke: [Lua CI](https://github.com/Magral/Shattered-Realms/actions/runs/46241237189), [Defold ARM64 и runtime smoke](https://github.com/Magral/Shattered-Realms/actions/runs/46241237215). APK и релиз не создавались.
 
 
 ## Этап 1. Технический фундамент — ПРОТОТИП ГОТОВ
