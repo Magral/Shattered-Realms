@@ -170,7 +170,9 @@ jobs:
             move_for 57 838 .5
             move_and_kill 48 780 "$2"
             move_and_kill 48 780 "$2"
+            move_for 136 827 .5
             move_and_kill 136 780 "$2"
+            move_for 48 827 .5
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
