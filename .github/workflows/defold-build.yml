@@ -142,6 +142,15 @@ jobs:
               if [ "$defeated" -le "$before_defeated" ]; then echo "Dungeon room did not clear toward $target_x,$target_y"; return 1; fi
               sleep .2
             }
+            move_for() {
+              local target_x="$1" target_y="$2" seconds="$3"
+              xdotool windowfocus --sync "$window"
+              xdotool mousemove --window "$window" 92 805 mousedown 1
+              xdotool mousemove --window "$window" "$target_x" "$target_y"
+              sleep "$seconds"
+              xdotool mouseup 1
+              sleep .2
+            }
             move_to_boss() {
               local before
               xdotool windowfocus --sync "$window"
@@ -165,9 +174,12 @@ jobs:
             sleep .3
             import -window "$window" "$3/dungeon-room.png"
             move_and_kill 136 780 "$2"
+            move_for 136 794 .5
             move_and_kill 48 780 "$2"
             move_and_kill 48 780 "$2"
+            move_for 48 780 .5
             move_and_kill 136 780 "$2"
+            move_for 136 780 .65
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
