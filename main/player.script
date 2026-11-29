@@ -514,6 +514,10 @@ function update(self, dt)
     elseif self.in_dungeon then
         local cell=Layout.cell(self.dungeon_layout,self.position.x-2000,self.position.y)
         if self.locked_room and (not cell or cell.owner~=self.locked_room) then
+            if not self.dungeon_block_reported then
+                print(string.format("SR_DUNGEON_BLOCKED:room:%s:%s",tostring(cell and cell.owner),tostring(self.locked_room)))
+                self.dungeon_block_reported=true
+            end
             local old=go.get_position(); self.position.x,self.position.y=old.x,old.y
         elseif self.position.x<1980 and math.abs(self.position.y)<20 then
             self.in_dungeon=false
@@ -522,6 +526,11 @@ function update(self, dt)
             self.cleared_rooms={}; self.trap_triggered=false; self.enemies={}
             msg.post("/forest#forest_controller","dungeon_reset")
         elseif not Layout.walkable(self.dungeon_layout,self.position.x-2000,self.position.y) then
+            if not self.dungeon_block_reported then
+                local gx,gy=Iso.to_world(self.position.x-2000,self.position.y,64,32)
+                print(string.format("SR_DUNGEON_BLOCKED:walk:%.2f,%.2f:%s",gx,gy,tostring(self.locked_room)))
+                self.dungeon_block_reported=true
+            end
             local old=go.get_position()
             self.position.x,self.position.y=old.x,old.y
         end
