@@ -238,3 +238,13 @@ animations { id: "rift_void_floor_1" images { image: "/assets/rift_void_floor_1.
 images { image: "/assets/dungeon_column.png" }
 images { image: "/assets/dungeon_brazier.png" }
 images { image: "/assets/dungeon_backdrop.png" }
+
+animations {
+  id: "forest_spring"
+  images { image: "/assets/forest_spring_1.png" }
+  images { image: "/assets/forest_spring_2.png" }
+  images { image: "/assets/forest_spring_3.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 5
+}
+images { image: "/assets/dungeon_floor_seal.png" }

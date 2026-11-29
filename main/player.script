@@ -599,7 +599,7 @@ function update(self, dt)
         if previous_altar~=self.near_altar or previous_secret~=self.near_secret then update_hud(self,nil) end
         end
     end
-    self.position.z = -0.8 + self.position.y * 0.001
+    self.position.z = (self.in_dungeon and -.55 or -.8) + self.position.y * .001
     go.set_position(self.position)
     if self.visual_smoke and self.in_dungeon and self.elapsed >= (self.next_smoke_sample or 0) then
         self.next_smoke_sample = self.elapsed + .075

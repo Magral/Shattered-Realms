@@ -11,6 +11,13 @@ local sent = {}
 _G.msg = { post=function(url,id,payload) sent[#sent+1]={url=url,id=id,payload=payload} end }
 local next_id=0
 local screen_width,screen_height=540,960
+local window_width,window_height=540,960
+local window_listener
+_G.window={
+  WINDOW_EVENT_RESIZED=1,
+  get_safe_area=function() return {width=window_width,height=window_height} end,
+  set_listener=function(listener) window_listener=listener end,
+}
 local function node(x,y,z,w,h,text)
   next_id=next_id+1
   local value={id=next_id,x=x or 0,y=y or 0,z=z or 0,w=w or 0,h=h or 0,value_text=text or "",enabled=true}
@@ -19,7 +26,8 @@ local function node(x,y,z,w,h,text)
   end})
 end
 _G.gui = {
-  PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,
+  PIVOT_W=1,PIVOT_E=2,PIVOT_NW=3,SAFE_AREA_BOTH=3,
+  set_safe_area_mode=function()end,
   new_box_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);return n end,
   new_pie_node=function(p,s)local n=node(p.x,p.y,p.z,s.x,s.y);n.kind="pie";return n end,
   new_text_node=function(p,t)return node(p.x,p.y,p.z,0,0,t)end,
@@ -150,4 +158,9 @@ local stopped=false
 for _,m in ipairs(sent) do if m.id=="move_input" and m.payload.x==0 and m.payload.y==0 then stopped=true end end
 assert(stopped,"joystick release must send zero movement")
 _G.require=original_require
-print("OK: mocked Defold HUD init, menu, five tabs, joystick touch/move/release")
+window_height=1200
+window_listener(self,window.WINDOW_EVENT_RESIZED)
+update(self,0)
+assert(self.nav_bg.y<0 and self.status_bg.y>960,"20:9 must extend the HUD to the actual window edges")
+assert(self.base.y < cy and self.radius>0,"the joystick must stay alongside the bottom navigation")
+print("OK: mocked Defold HUD init, menu, five tabs, joystick, 20:9 resizing")

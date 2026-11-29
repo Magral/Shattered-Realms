@@ -18,6 +18,9 @@ local function utf8_prefix(value, max_chars)
     end
     return value
 end
+local function set_layout_position(self, node, position)
+    gui.set_position(node,position + self.layout_origin)
+end
 local function box(x, y, w, h, z, color)
     local n = gui.new_box_node(gui_vector(x, y, z), gui_vector(w, h, 0))
     gui.set_color(n, color)
@@ -47,14 +50,14 @@ local function button(self, key, title, color, w, h)
     self[key .. "_text"] = label(0, 0, title, 5, vmath.vector4(1, 1, 1, 1))
 end
 local function put_button(self, key, x, y, w, h)
-    gui.set_position(self[key .. "_bg"], gui_vector(x, y, 4))
+    set_layout_position(self,self[key .. "_bg"], gui_vector(x, y, 4))
     gui.set_size(self[key .. "_bg"], gui_vector(w, h, 0))
-    gui.set_position(self[key .. "_text"], gui_vector(x, y, 5))
+    set_layout_position(self,self[key .. "_text"], gui_vector(x, y, 5))
 end
 local function stop_stick(self)
     self.stick_active=false
     self.touch_id=nil
-    gui.set_position(self.knob,self.center)
+    set_layout_position(self,self.knob,self.center)
     msg.post("/player#player","move_input",{x=0,y=0})
 end
 local place_nodes
@@ -179,93 +182,101 @@ local function update_inventory_cards(self, page, selected_index)
 end
 
 place_nodes = function(self)
-    local width, height = gui.get_width(), gui.get_height()
+    local reference_width, reference_height = gui.get_width(), gui.get_height()
+    local safe = window.get_safe_area()
+    local scale = math.min(safe.width/reference_width,safe.height/reference_height)
+    local width,height = reference_width,reference_height
+    if scale > 0 then
+        width,height = safe.width/scale,safe.height/scale
+    end
+    self.layout_origin=gui_vector((reference_width-width)*.5,(reference_height-height)*.5,0)
     local layout = Layout.compute(width, height)
     self.radius = layout.joystick_radius
     local nav_h=78
     self.control_y=nav_h+self.radius+22
     self.center = gui_vector(self.radius + 22, self.control_y, 1)
-    gui.set_position(self.base, self.center)
+    set_layout_position(self,self.base, self.center)
     gui.set_size(self.base, gui_vector(self.radius * 2, self.radius * 2, 0))
     gui.set_size(self.knob, gui_vector(self.radius * 0.86, self.radius * 0.86, 0))
-    if not self.stick_active then gui.set_position(self.knob, self.center) end
-    gui.set_position(self.tutorial, gui_vector(16, self.control_y+self.radius+24, 2))
+    if not self.stick_active then set_layout_position(self,self.knob, self.center) end
+    set_layout_position(self,self.tutorial, gui_vector(16, self.control_y+self.radius+24, 2))
     gui.set_scale(self.tutorial,vmath.vector3(.72,.72,1))
     local status_w=math.min(410,width*.60)
     local status_x=math.min(width*.5,status_w*.5+8)
-    gui.set_position(self.status_frame,gui_vector(status_x,height-48,-1))
+    set_layout_position(self,self.status_frame,gui_vector(status_x,height-48,-1))
     gui.set_size(self.status_frame,gui_vector(status_w,96,0))
-    gui.set_position(self.status_bg,gui_vector(status_x,height-48,0))
+    set_layout_position(self,self.status_bg,gui_vector(status_x,height-48,0))
     gui.set_size(self.status_bg,gui_vector(status_w-4,92,0))
     local avatar_size=math.min(58,math.max(34,status_w*.16))
     local left=status_x-status_w*.5
-    gui.set_position(self.avatar_frame,gui_vector(left+avatar_size*.62,height-47,2))
+    set_layout_position(self,self.avatar_frame,gui_vector(left+avatar_size*.62,height-47,2))
     gui.set_size(self.avatar_frame,gui_vector(avatar_size+8,avatar_size+8,0))
-    gui.set_position(self.avatar,gui_vector(left+avatar_size*.62,height-47,3))
+    set_layout_position(self,self.avatar,gui_vector(left+avatar_size*.62,height-47,3))
     gui.set_size(self.avatar,gui_vector(avatar_size,avatar_size,0))
     local bar_w=math.max(112,status_w-avatar_size-34)
     self.hp_bar_w=bar_w
     self.status_width=status_w
     local bar_x=left+avatar_size+20
-    gui.set_position(self.hp_back,gui_vector(bar_x+bar_w*.5,height-42,2));gui.set_size(self.hp_back,gui_vector(bar_w,11,0))
-    gui.set_position(self.hp_fill,gui_vector(bar_x,height-42,3));gui.set_size(self.hp_fill,gui_vector(bar_w,9,0))
-    gui.set_position(self.xp_back,gui_vector(bar_x+bar_w*.5,height-60,2));gui.set_size(self.xp_back,gui_vector(bar_w,7,0))
-    gui.set_position(self.xp_fill,gui_vector(bar_x,height-60,3));gui.set_size(self.xp_fill,gui_vector(bar_w,5,0))
-    gui.set_position(self.stats,gui_vector(bar_x+bar_w,height-20,3))
+    set_layout_position(self,self.hp_back,gui_vector(bar_x+bar_w*.5,height-42,2));gui.set_size(self.hp_back,gui_vector(bar_w,11,0))
+    set_layout_position(self,self.hp_fill,gui_vector(bar_x,height-42,3));gui.set_size(self.hp_fill,gui_vector(bar_w*(self.hp_ratio or 1),9,0))
+    set_layout_position(self,self.xp_back,gui_vector(bar_x+bar_w*.5,height-60,2));gui.set_size(self.xp_back,gui_vector(bar_w,7,0))
+    set_layout_position(self,self.xp_fill,gui_vector(bar_x,height-60,3));gui.set_size(self.xp_fill,gui_vector(bar_w*(self.xp_ratio or 0),5,0))
+    set_layout_position(self,self.stats,gui_vector(bar_x+bar_w,height-20,3))
     gui.set_scale(self.stats,vmath.vector3(math.min(1,bar_w/250),math.min(1,bar_w/250),1))
-    gui.set_position(self.xp_label,gui_vector(bar_x+bar_w,height-78,3))
+    set_layout_position(self,self.xp_label,gui_vector(bar_x+bar_w,height-78,3))
     gui.set_scale(self.xp_label,vmath.vector3(.75,.75,1))
     local currency_w=math.min(184,math.max(150,width*.34))
     local currency_x=width-currency_w*.5-8
-    gui.set_position(self.currency_frame,gui_vector(currency_x,height-48,0));gui.set_size(self.currency_frame,gui_vector(currency_w,96,0))
-    gui.set_position(self.currency_bg,gui_vector(currency_x,height-48,0));gui.set_size(self.currency_bg,gui_vector(currency_w-4,92,0))
-    gui.set_position(self.currency_gold_icon,gui_vector(currency_x-currency_w*.5+26,height-31,4))
-    gui.set_position(self.currency_essence_icon,gui_vector(currency_x-currency_w*.5+26,height-66,4))
-    gui.set_position(self.economy,gui_vector(currency_x-currency_w*.5+46,height-22,5))
+    set_layout_position(self,self.currency_frame,gui_vector(currency_x,height-48,0));gui.set_size(self.currency_frame,gui_vector(currency_w,96,0))
+    set_layout_position(self,self.currency_bg,gui_vector(currency_x,height-48,0));gui.set_size(self.currency_bg,gui_vector(currency_w-4,92,0))
+    set_layout_position(self,self.currency_gold_icon,gui_vector(currency_x-currency_w*.5+26,height-31,4))
+    set_layout_position(self,self.currency_essence_icon,gui_vector(currency_x-currency_w*.5+26,height-66,4))
+    set_layout_position(self,self.economy,gui_vector(currency_x-currency_w*.5+46,height-22,5))
     gui.set_scale(self.economy,vmath.vector3(.78,.78,1))
     local target_w=math.min(470,width-24)
     local target_x=width*.5
     local target_y=height-144
     self.target_bar_w=target_w-28
-    gui.set_position(self.target_frame,gui_vector(target_x,target_y,1));gui.set_size(self.target_frame,gui_vector(target_w,48,0))
-    gui.set_position(self.target_bg,gui_vector(target_x,target_y,2));gui.set_size(self.target_bg,gui_vector(target_w-4,44,0))
-    gui.set_position(self.target_back,gui_vector(target_x,target_y-11,2));gui.set_size(self.target_back,gui_vector(self.target_bar_w,7,0))
-    gui.set_position(self.target_fill,gui_vector(target_x-self.target_bar_w*.5,target_y-11,3));gui.set_size(self.target_fill,gui_vector(self.target_bar_w*(self.target_ratio or 0),5,0))
-    gui.set_position(self.target,gui_vector(target_x-target_w*.5+12,target_y+10,4))
+    set_layout_position(self,self.target_frame,gui_vector(target_x,target_y,1));gui.set_size(self.target_frame,gui_vector(target_w,48,0))
+    set_layout_position(self,self.target_bg,gui_vector(target_x,target_y,2));gui.set_size(self.target_bg,gui_vector(target_w-4,44,0))
+    set_layout_position(self,self.target_back,gui_vector(target_x,target_y-11,2));gui.set_size(self.target_back,gui_vector(self.target_bar_w,7,0))
+    set_layout_position(self,self.target_fill,gui_vector(target_x-self.target_bar_w*.5,target_y-11,3));gui.set_size(self.target_fill,gui_vector(self.target_bar_w*(self.target_ratio or 0),5,0))
+    set_layout_position(self,self.target,gui_vector(target_x-target_w*.5+12,target_y+10,4))
     gui.set_scale(self.target,vmath.vector3(math.min(1,target_w/320),math.min(1,target_w/320),1))
-    gui.set_position(self.boss_phase, gui_vector(target_x,target_y-37,5))
+    set_layout_position(self,self.boss_phase, gui_vector(target_x,target_y-37,5))
     local warning_w = math.min(340,width-30)
     local warning_x, warning_y = warning_w*.5+16, height-212
-    gui.set_position(self.boss_warning_frame,gui_vector(warning_x,warning_y,2))
+    set_layout_position(self,self.boss_warning_frame,gui_vector(warning_x,warning_y,2))
     gui.set_size(self.boss_warning_frame,gui_vector(warning_w,46,0))
-    gui.set_position(self.boss_warning_bg,gui_vector(warning_x,warning_y,3))
+    set_layout_position(self,self.boss_warning_bg,gui_vector(warning_x,warning_y,3))
     gui.set_size(self.boss_warning_bg,gui_vector(warning_w-4,42,0))
-    gui.set_position(self.boss_warning,gui_vector(warning_x,warning_y,4))
-    gui.set_position(self.open_bg, gui_vector(width - 32, height - 410, 3));gui.set_size(self.open_bg,gui_vector(48,32,0))
-    gui.set_position(self.open_text, gui_vector(width - 32, height - 410, 4));gui.set_text(self.open_text,"II")
-    gui.set_position(self.cast_bg,gui_vector(width-self.radius-22,self.control_y,4))
+    set_layout_position(self,self.boss_warning,gui_vector(warning_x,warning_y,4))
+    set_layout_position(self,self.open_bg, gui_vector(width - 32, height - 410, 3));gui.set_size(self.open_bg,gui_vector(48,32,0))
+    set_layout_position(self,self.open_text, gui_vector(width - 32, height - 410, 4));gui.set_text(self.open_text,"II")
+    set_layout_position(self,self.cast_bg,gui_vector(width-self.radius-22,self.control_y,4))
     gui.set_size(self.cast_bg,gui_vector(self.radius*1.8,self.radius*1.8,0))
-    gui.set_position(self.cast_icon,gui_vector(width-self.radius-22,self.control_y,6))
-    gui.set_size(self.cast_icon,gui_vector(42,42,0))
-    gui.set_position(self.cast_cooldown,gui_vector(width-self.radius-22,self.control_y-25,7))
-    gui.set_position(self.cooldowns,gui_vector(12,self.control_y+104,2))
+    set_layout_position(self,self.cast_icon,gui_vector(width-self.radius-22,self.control_y,6))
+    local cast_icon_size=self.cast_icon_id == "ui_mana_surge" and math.min(126,self.radius*1.8) or 56
+    gui.set_size(self.cast_icon,gui_vector(cast_icon_size,cast_icon_size,0))
+    set_layout_position(self,self.cast_cooldown,gui_vector(width-self.radius-22,self.control_y-25,7))
+    set_layout_position(self,self.cooldowns,gui_vector(12,self.control_y+104,2))
     local nav_y=nav_h*.5
-    gui.set_position(self.nav_frame,gui_vector(width*.5,nav_y,-1));gui.set_size(self.nav_frame,gui_vector(width,nav_h,0))
-    gui.set_position(self.nav_bg,gui_vector(width*.5,nav_y,0));gui.set_size(self.nav_bg,gui_vector(width-4,nav_h-4,0))
+    set_layout_position(self,self.nav_frame,gui_vector(width*.5,nav_y,-1));gui.set_size(self.nav_frame,gui_vector(width,nav_h,0))
+    set_layout_position(self,self.nav_bg,gui_vector(width*.5,nav_y,0));gui.set_size(self.nav_bg,gui_vector(width-4,nav_h-4,0))
     local nav_w=(width-20)/4
     for i,entry in ipairs(self.primary_nav) do
         local x=10+nav_w*(i-.5)
-        gui.set_position(entry.bg,gui_vector(x,nav_y,3));gui.set_size(entry.bg,gui_vector(nav_w-4,nav_h-8,0))
-        gui.set_position(entry.icon,gui_vector(x,nav_y+10,5))
+        set_layout_position(self,entry.bg,gui_vector(x,nav_y,3));gui.set_size(entry.bg,gui_vector(nav_w-4,nav_h-8,0))
+        set_layout_position(self,entry.icon,gui_vector(x,nav_y+10,5))
         gui.set_size(entry.icon,gui_vector(40,40,0))
-        gui.set_position(entry.text,gui_vector(x,nav_y-19,5))
+        set_layout_position(self,entry.text,gui_vector(x,nav_y-19,5))
     end
-    gui.set_position(self.altar_bg,gui_vector(width*.5-78,height*.18,4))
-    gui.set_position(self.altar_text,gui_vector(width*.5-78,height*.18,5))
-    gui.set_position(self.altar_cursed_bg,gui_vector(width*.5+78,height*.18,4))
-    gui.set_position(self.altar_cursed_text,gui_vector(width*.5+78,height*.18,5))
+    set_layout_position(self,self.altar_bg,gui_vector(width*.5-78,height*.18,4))
+    set_layout_position(self,self.altar_text,gui_vector(width*.5-78,height*.18,5))
+    set_layout_position(self,self.altar_cursed_bg,gui_vector(width*.5+78,height*.18,4))
+    set_layout_position(self,self.altar_cursed_text,gui_vector(width*.5+78,height*.18,5))
     put_button(self,"secret",width*.5,height*.28,240,38)
-    gui.set_position(self.familiar_info,gui_vector(width-110,height-164,5))
+    set_layout_position(self,self.familiar_info,gui_vector(width-110,height-164,5))
     put_button(self,"familiar_cycle",width-110,height-132,200,32)
     self.inventory_portrait = self.panel_open and self.page == "bag" and height >= 900 and height > width
     if self.inventory_portrait then
@@ -275,13 +286,13 @@ place_nodes = function(self)
     end
     self.panel_w, self.panel_h = layout.panel_w, layout.panel_h
     self.panel_x, self.panel_y = layout.panel_x, layout.panel_y
-    gui.set_position(self.panel, gui_vector(self.panel_x, self.panel_y, 2))
+    set_layout_position(self,self.panel, gui_vector(self.panel_x, self.panel_y, 2))
     gui.set_size(self.panel, gui_vector(self.panel_w, self.panel_h, 0))
-    gui.set_position(self.panel_frame,gui_vector(self.panel_x,self.panel_y,1))
+    set_layout_position(self,self.panel_frame,gui_vector(self.panel_x,self.panel_y,1))
     gui.set_size(self.panel_frame,gui_vector(self.panel_w+6,self.panel_h+6,0))
-    gui.set_position(self.title, gui_vector(self.panel_x - self.panel_w * 0.5 + 14, self.panel_y + self.panel_h * 0.5 - 20, 5))
-    gui.set_position(self.close_bg, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 4))
-    gui.set_position(self.close_text, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 5))
+    set_layout_position(self,self.title, gui_vector(self.panel_x - self.panel_w * 0.5 + 14, self.panel_y + self.panel_h * 0.5 - 20, 5))
+    set_layout_position(self,self.close_bg, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 4))
+    set_layout_position(self,self.close_text, gui_vector(self.panel_x + self.panel_w * 0.5 - 24, self.panel_y + self.panel_h * 0.5 - 20, 5))
     put_button(self, "exit", self.panel_x+self.panel_w*.5-112, self.panel_y+self.panel_h*.5-20, math.min(126,self.panel_w*.34), 28)
     local left, top = layout.left, layout.top
     local tab_w = (self.panel_w - 24) / 5
@@ -290,41 +301,41 @@ place_nodes = function(self)
         gui.set_color(self[key.."_bg"],key==({bag="tab_bag",skills="tab_skills",hero="tab_hero",forge="tab_forge",expedition="tab_expedition"})[self.page] and vmath.vector4(.43,.29,.10,1) or vmath.vector4(.12,.18,.23,1))
     end
     local body_top = top - 82
-    gui.set_position(self.item_title, gui_vector(left + 18, body_top - 8, 5))
-    gui.set_position(self.rarity_strip, gui_vector(left + 8, body_top - 8, 4))
+    set_layout_position(self,self.item_title, gui_vector(left + 18, body_top - 8, 5))
+    set_layout_position(self,self.rarity_strip, gui_vector(left + 8, body_top - 8, 4))
     gui.set_size(self.rarity_strip, gui_vector(5, 26, 0))
-    gui.set_position(self.item_info, gui_vector(left + 18, body_top - 42, 5))
-    gui.set_position(self.unique_label, gui_vector(left + 18, body_top - 158, 5))
-    gui.set_position(self.compare_info, gui_vector(left + 18, body_top - 188, 5))
+    set_layout_position(self,self.item_info, gui_vector(left + 18, body_top - 42, 5))
+    set_layout_position(self,self.unique_label, gui_vector(left + 18, body_top - 158, 5))
+    set_layout_position(self,self.compare_info, gui_vector(left + 18, body_top - 188, 5))
     local gear_y=body_top-48
     local gear_w=(self.panel_w-38)/3
     for i,slot in ipairs({"weapon","armor","accessory"}) do
         local entry=self.gear_slots[i]
         local x=left+12+(i-.5)*gear_w
-        gui.set_position(entry.frame,gui_vector(x,gear_y,3));gui.set_size(entry.frame,gui_vector(gear_w-5,68,0))
-        gui.set_position(entry.surface,gui_vector(x,gear_y,4));gui.set_size(entry.surface,gui_vector(gear_w-11,62,0))
-        gui.set_position(entry.icon_bg,gui_vector(x-gear_w*.29,gear_y,4));gui.set_size(entry.icon_bg,gui_vector(44,48,0))
-        gui.set_position(entry.icon,gui_vector(x-gear_w*.29,gear_y,5));gui.set_size(entry.icon,gui_vector(38,42,0))
-        gui.set_position(entry.slot,gui_vector(x+gear_w*.08,gear_y+15,5));gui.set_scale(entry.slot,vmath.vector3(.78,.78,1))
-        gui.set_position(entry.name,gui_vector(x+gear_w*.08,gear_y-7,5));gui.set_scale(entry.name,vmath.vector3(.68,.68,1))
+        set_layout_position(self,entry.frame,gui_vector(x,gear_y,3));gui.set_size(entry.frame,gui_vector(gear_w-5,68,0))
+        set_layout_position(self,entry.surface,gui_vector(x,gear_y,4));gui.set_size(entry.surface,gui_vector(gear_w-11,62,0))
+        set_layout_position(self,entry.icon_bg,gui_vector(x-gear_w*.29,gear_y,4));gui.set_size(entry.icon_bg,gui_vector(44,48,0))
+        set_layout_position(self,entry.icon,gui_vector(x-gear_w*.29,gear_y,5));gui.set_size(entry.icon,gui_vector(38,42,0))
+        set_layout_position(self,entry.slot,gui_vector(x+gear_w*.08,gear_y+15,5));gui.set_scale(entry.slot,vmath.vector3(.78,.78,1))
+        set_layout_position(self,entry.name,gui_vector(x+gear_w*.08,gear_y-7,5));gui.set_scale(entry.name,vmath.vector3(.68,.68,1))
     end
-    gui.set_position(self.selected_item_bg,gui_vector(left+self.panel_w*.78,body_top-189,3))
+    set_layout_position(self,self.selected_item_bg,gui_vector(left+self.panel_w*.78,body_top-189,3))
     gui.set_size(self.selected_item_bg,gui_vector(math.min(132,self.panel_w*.27),144,0))
-    gui.set_position(self.selected_item_inner,gui_vector(left+self.panel_w*.78,body_top-189,4))
+    set_layout_position(self,self.selected_item_inner,gui_vector(left+self.panel_w*.78,body_top-189,4))
     gui.set_size(self.selected_item_inner,gui_vector(math.min(126,self.panel_w*.27)-6,138,0))
-    gui.set_position(self.selected_item_icon,gui_vector(left+self.panel_w*.78,body_top-184,5))
+    set_layout_position(self,self.selected_item_icon,gui_vector(left+self.panel_w*.78,body_top-184,5))
     local item_icon_size=math.min(112,self.panel_w*.22)
     gui.set_size(self.selected_item_icon,gui_vector(item_icon_size,item_icon_size,0))
-    gui.set_position(self.item_title,gui_vector(left+18,body_top-128,5))
+    set_layout_position(self,self.item_title,gui_vector(left+18,body_top-128,5))
     gui.set_scale(self.item_title,vmath.vector3(.92,.92,1))
     gui.set_size(self.item_title,gui_vector(self.panel_w*.64,34,0))
-    gui.set_position(self.rarity_strip,gui_vector(left+8,body_top-128,4))
-    gui.set_position(self.item_info,gui_vector(left+18,body_top-151,5))
+    set_layout_position(self,self.rarity_strip,gui_vector(left+8,body_top-128,4))
+    set_layout_position(self,self.item_info,gui_vector(left+18,body_top-151,5))
     gui.set_scale(self.item_info,vmath.vector3(.90,.90,1))
     gui.set_size(self.item_info,gui_vector(self.panel_w*.65,108,0))
-    gui.set_position(self.unique_label,gui_vector(left+18,body_top-243,5))
+    set_layout_position(self,self.unique_label,gui_vector(left+18,body_top-243,5))
     gui.set_scale(self.unique_label,vmath.vector3(.78,.78,1))
-    gui.set_position(self.compare_info,gui_vector(left+18,body_top-272,5))
+    set_layout_position(self,self.compare_info,gui_vector(left+18,body_top-272,5))
     gui.set_scale(self.compare_info,vmath.vector3(.78,.78,1))
     put_button(self, "item_prev", left + self.panel_w * 0.25, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
     put_button(self, "item_next", left + self.panel_w * 0.75, self.panel_y - self.panel_h * 0.5 + 66, tab_w - 4, 32)
@@ -337,46 +348,46 @@ place_nodes = function(self)
             local x = left + 16 + card_w * ((i-1)%3 + .5)
             local y = body_top - 12 - card_h * (math.floor((i-1)/3) + .5)
             local icon_size = math.min(card_w - 20, card_h - 34)
-            gui.set_position(card.frame, gui_vector(x,y,4))
+            set_layout_position(self,card.frame, gui_vector(x,y,4))
             gui.set_size(card.frame, gui_vector(card_w-8,card_h-8,0))
-            gui.set_position(card.surface, gui_vector(x,y,4))
+            set_layout_position(self,card.surface, gui_vector(x,y,4))
             gui.set_size(card.surface, gui_vector(card_w-12,card_h-12,0))
-            gui.set_position(card.icon, gui_vector(x,y+9,5))
+            set_layout_position(self,card.icon, gui_vector(x,y+9,5))
             gui.set_size(card.icon, gui_vector(icon_size,icon_size,0))
-            gui.set_position(card.level, gui_vector(x,y-card_h*.5+20,5))
+            set_layout_position(self,card.level, gui_vector(x,y-card_h*.5+20,5))
         end
         local detail = body_top - card_h*2 - 24
         local text_x = left + 24
-        gui.set_position(self.item_title, gui_vector(text_x,detail,5))
-        gui.set_position(self.rarity_strip, gui_vector(left+13,detail,4))
-        gui.set_position(self.item_info, gui_vector(text_x,detail-24,5))
-        gui.set_position(self.unique_label, gui_vector(text_x,detail-117,5))
+        set_layout_position(self,self.item_title, gui_vector(text_x,detail,5))
+        set_layout_position(self,self.rarity_strip, gui_vector(left+13,detail,4))
+        set_layout_position(self,self.item_info, gui_vector(text_x,detail-24,5))
+        set_layout_position(self,self.unique_label, gui_vector(text_x,detail-117,5))
         local comparison_y = detail - 191
         local comparison_w = (self.panel_w - 42)*.5
         local before_x, after_x = left+17+comparison_w*.5,left+25+comparison_w*1.5
-        gui.set_position(self.compare_before_bg,gui_vector(before_x,comparison_y,3))
+        set_layout_position(self,self.compare_before_bg,gui_vector(before_x,comparison_y,3))
         gui.set_size(self.compare_before_bg,gui_vector(comparison_w,79,0))
-        gui.set_position(self.compare_after_bg,gui_vector(after_x,comparison_y,3))
+        set_layout_position(self,self.compare_after_bg,gui_vector(after_x,comparison_y,3))
         gui.set_size(self.compare_after_bg,gui_vector(comparison_w,79,0))
-        gui.set_position(self.compare_before,gui_vector(left+29,comparison_y+30,5))
-        gui.set_position(self.compare_after,gui_vector(after_x-comparison_w*.5+12,comparison_y+30,5))
-        gui.set_position(self.compare_info,gui_vector(text_x,comparison_y-45,5))
+        set_layout_position(self,self.compare_before,gui_vector(left+29,comparison_y+30,5))
+        set_layout_position(self,self.compare_after,gui_vector(after_x-comparison_w*.5+12,comparison_y+30,5))
+        set_layout_position(self,self.compare_info,gui_vector(text_x,comparison_y-45,5))
         for _, node in ipairs({self.selected_item_bg,self.selected_item_inner,self.selected_item_icon}) do
-            gui.set_position(node, gui_vector(left+self.panel_w*.81,detail-63,5))
+            set_layout_position(self,node, gui_vector(left+self.panel_w*.81,detail-63,5))
         end
         for i, entry in ipairs(self.gear_slots) do
             local x = left+12+(i-.5)*gear_w
             local y = bottom+92
             for _, node in ipairs({entry.frame,entry.surface}) do
-                gui.set_position(node, gui_vector(x,y,3))
+                set_layout_position(self,node, gui_vector(x,y,3))
                 gui.set_size(node, gui_vector(gear_w-(node==entry.frame and 5 or 11),node==entry.frame and 52 or 46,0))
             end
-            gui.set_position(entry.icon_bg, gui_vector(x-gear_w*.29,y,4))
+            set_layout_position(self,entry.icon_bg, gui_vector(x-gear_w*.29,y,4))
             gui.set_size(entry.icon_bg, gui_vector(36,40,0))
-            gui.set_position(entry.icon, gui_vector(x-gear_w*.29,y,5))
+            set_layout_position(self,entry.icon, gui_vector(x-gear_w*.29,y,5))
             gui.set_size(entry.icon, gui_vector(32,32,0))
-            gui.set_position(entry.slot, gui_vector(x+gear_w*.08,y+11,5))
-            gui.set_position(entry.name, gui_vector(x+gear_w*.08,y-9,5))
+            set_layout_position(self,entry.slot, gui_vector(x+gear_w*.08,y+11,5))
+            set_layout_position(self,entry.name, gui_vector(x+gear_w*.08,y-9,5))
         end
         local action_width = (self.panel_w - 36) / 3
         put_button(self,"item_prev",left+18+action_width*.5,bottom+29,action_width-8,40)
@@ -385,12 +396,12 @@ place_nodes = function(self)
     end
     local bw=(self.panel_w-36)/2
     put_button(self,"forge_mode",self.panel_x,body_top-14,math.min(280,self.panel_w-30),26)
-    gui.set_position(self.workshop_preview,gui_vector(left+14,body_top-36,5))
-    gui.set_position(self.material_preview,gui_vector(left+14,body_top-99,5))
+    set_layout_position(self,self.workshop_preview,gui_vector(left+14,body_top-36,5))
+    set_layout_position(self,self.material_preview,gui_vector(left+14,body_top-99,5))
     local iw=(self.panel_w-30)/8
     for i,entry in ipairs(self.material_icons) do
         local x=left+15+iw*((i-1)%8+.5);local y=body_top-48-math.floor((i-1)/8)*30
-        gui.set_size(entry.icon,gui_vector(math.min(24,iw*.42),math.min(24,iw*.42),0));gui.set_position(entry.icon,gui_vector(x-iw*.22,y,5));gui.set_position(entry.count,gui_vector(x+iw*.16,y,5))
+        gui.set_size(entry.icon,gui_vector(math.min(24,iw*.42),math.min(24,iw*.42),0));set_layout_position(self,entry.icon,gui_vector(x-iw*.22,y,5));set_layout_position(self,entry.count,gui_vector(x+iw*.16,y,5))
     end
     for _,keys in ipairs({{"forge_upgrade","forge_salvage","forge_reforge","forge_awaken"},{"forge_cycle","forge_insert","forge_craft","forge_extract","forge_socket"},{"forge_prev","forge_next"}}) do
         local is_nav=keys[1]=="forge_prev"
@@ -399,11 +410,11 @@ place_nodes = function(self)
         end
     end
     put_button(self,"forge_filter",self.panel_x,bottom+28,math.min(280,self.panel_w-30),26)
-    gui.set_position(self.skill_detail, gui_vector(left + 18, self.panel_y - self.panel_h * 0.5 + (layout.compact and 78 or 88), 5))
+    set_layout_position(self,self.skill_detail, gui_vector(left + 18, self.panel_y - self.panel_h * 0.5 + (layout.compact and 78 or 88), 5))
     put_button(self, "skill_unlock", self.panel_x - math.min(92, self.panel_w * 0.22), self.panel_y - self.panel_h * 0.5 + (layout.compact and 28 or 35), math.min(174, self.panel_w * 0.43), 30)
     put_button(self, "skill_activate", self.panel_x + math.min(92, self.panel_w * 0.22), self.panel_y - self.panel_h * 0.5 + (layout.compact and 48 or 52), math.min(174, self.panel_w * 0.43), 28)
     put_button(self, "skill_respec", self.panel_x, self.panel_y - self.panel_h * 0.5 + 16, math.min(210, self.panel_w - 40), 26)
-    gui.set_position(self.hero_info, gui_vector(left + 18, body_top - (layout.compact and 160 or 92), 5))
+    set_layout_position(self,self.hero_info, gui_vector(left + 18, body_top - (layout.compact and 160 or 92), 5))
     local card_cols=layout.compact and 2 or 4
     local card_w=(self.panel_w-36)/card_cols
     local card_h=layout.compact and 48 or 68
@@ -412,12 +423,12 @@ place_nodes = function(self)
         local row=math.floor((i-1)/card_cols)
         local x=left+12+card_w*(col+.5)
         local y=body_top-40-row*(card_h+6)
-        gui.set_position(entry.frame,gui_vector(x,y,3));gui.set_size(entry.frame,gui_vector(card_w-4,card_h,0))
-        gui.set_position(entry.surface,gui_vector(x,y,4));gui.set_size(entry.surface,gui_vector(card_w-10,card_h-6,0))
+        set_layout_position(self,entry.frame,gui_vector(x,y,3));gui.set_size(entry.frame,gui_vector(card_w-4,card_h,0))
+        set_layout_position(self,entry.surface,gui_vector(x,y,4));gui.set_size(entry.surface,gui_vector(card_w-10,card_h-6,0))
         local icon_size=math.min(36,card_h-12,card_w*.3)
-        gui.set_position(entry.icon,gui_vector(x-card_w*.30,y,5));gui.set_size(entry.icon,gui_vector(icon_size,icon_size,0))
-        gui.set_position(entry.title,gui_vector(x+card_w*.1,y+12,5));gui.set_scale(entry.title,vmath.vector3(.72,.72,1))
-        gui.set_position(entry.value,gui_vector(x+card_w*.1,y-12,5));gui.set_scale(entry.value,vmath.vector3(.98,.98,1))
+        set_layout_position(self,entry.icon,gui_vector(x-card_w*.30,y,5));gui.set_size(entry.icon,gui_vector(icon_size,icon_size,0))
+        set_layout_position(self,entry.title,gui_vector(x+card_w*.1,y+12,5));gui.set_scale(entry.title,vmath.vector3(.72,.72,1))
+        set_layout_position(self,entry.value,gui_vector(x+card_w*.1,y-12,5));gui.set_scale(entry.value,vmath.vector3(.98,.98,1))
     end
     self.skill_row_h = layout.compact and 22 or 30
     local node_w = (self.panel_w - 46) / 3
@@ -426,53 +437,53 @@ place_nodes = function(self)
         local row = math.floor((i - 1) / 3)
         local x = left + 12 + col * (node_w + 5) + node_w * 0.5
         local y = body_top - 22 - row * (layout.compact and 24 or 34)
-        gui.set_position(self[key .. "_bg"], gui_vector(x, y, 4))
+        set_layout_position(self,self[key .. "_bg"], gui_vector(x, y, 4))
         gui.set_size(self[key .. "_bg"], gui_vector(node_w, self.skill_row_h, 0))
         gui.set_pivot(self[key .. "_text"], gui.PIVOT_W)
-        gui.set_position(self.skill_icons[i],gui_vector(x-node_w*.5+15,y,5))
+        set_layout_position(self,self.skill_icons[i],gui_vector(x-node_w*.5+15,y,5))
         gui.set_size(self.skill_icons[i],gui_vector(math.min(22,self.skill_row_h-6),math.min(22,self.skill_row_h-6),0))
-        gui.set_position(self[key .. "_text"], gui_vector(x - node_w * 0.5 + 29, y, 5))
+        set_layout_position(self,self[key .. "_text"], gui_vector(x - node_w * 0.5 + 29, y, 5))
     end
     local ew=(self.panel_w-32)/3
     for i,key in ipairs({"exp_seed","exp_depth","exp_curse"}) do put_button(self,key,left+16+ew*(i-.5),body_top-105,ew-4,30) end
     put_button(self,"exp_start",self.panel_x,self.panel_y-self.panel_h*.5+40,math.min(240,self.panel_w-36),34)
-    gui.set_position(self.expedition_info,gui_vector(self.panel_x-self.panel_w*.5+18,body_top-6,5))
+    set_layout_position(self,self.expedition_info,gui_vector(self.panel_x-self.panel_w*.5+18,body_top-6,5))
     put_button(self,"rift_start",self.panel_x-self.panel_w*.24,self.panel_y-self.panel_h*.5+80,self.panel_w*.44,32)
     put_button(self,"rift_path",self.panel_x+self.panel_w*.24,self.panel_y-self.panel_h*.5+80,self.panel_w*.44,32)
-    gui.set_position(self.rift_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+147,5))
+    set_layout_position(self,self.rift_info,gui_vector(left+18,self.panel_y-self.panel_h*.5+147,5))
     if self.map_bg then
         local map_size=math.max(96,math.min(124,math.min(width,height)*.24))
         local map_x=width-map_size*.5-14
         local map_y=height-292
         self.map_center_x,self.map_center_y,self.map_scale,self.map_size=map_x,map_y,map_size/144,map_size
-        gui.set_position(self.map_frame,gui_vector(map_x,map_y,-1));gui.set_size(self.map_frame,gui_vector(map_size+8,map_size+8,0))
-        gui.set_position(self.map_bg,gui_vector(map_x,map_y,0));gui.set_size(self.map_bg,gui_vector(map_size,map_size,0))
+        set_layout_position(self,self.map_frame,gui_vector(map_x,map_y,-1));gui.set_size(self.map_frame,gui_vector(map_size+8,map_size+8,0))
+        set_layout_position(self,self.map_bg,gui_vector(map_x,map_y,0));gui.set_size(self.map_bg,gui_vector(map_size,map_size,0))
         local tile_step=map_size/9
         for _,entry in ipairs(self.map_details or {}) do
-            gui.set_position(entry.node,gui_vector(map_x+entry.x*tile_step,map_y+entry.y*tile_step,1))
+            set_layout_position(self,entry.node,gui_vector(map_x+entry.x*tile_step,map_y+entry.y*tile_step,1))
             gui.set_size(entry.node,gui_vector(tile_step*.92,tile_step*.92,0))
         end
-        gui.set_position(self.map_hero,gui_vector(map_x,map_y,2))
+        set_layout_position(self,self.map_hero,gui_vector(map_x,map_y,2))
         local quest_w=math.min(260,width*.48)
         local quest_x=12+quest_w*.5
         local quest_y=height-230
-        gui.set_position(self.quest_frame,gui_vector(quest_x,quest_y,-1));gui.set_size(self.quest_frame,gui_vector(quest_w,66,0))
-        gui.set_position(self.quest_bg,gui_vector(quest_x,quest_y,0));gui.set_size(self.quest_bg,gui_vector(quest_w-4,62,0))
-        gui.set_position(self.quest_icon,gui_vector(quest_x-quest_w*.5+24,quest_y,4))
-        gui.set_position(self.nav_label,gui_vector(quest_x-quest_w*.5+44,quest_y+20,5))
+        set_layout_position(self,self.quest_frame,gui_vector(quest_x,quest_y,-1));gui.set_size(self.quest_frame,gui_vector(quest_w,66,0))
+        set_layout_position(self,self.quest_bg,gui_vector(quest_x,quest_y,0));gui.set_size(self.quest_bg,gui_vector(quest_w-4,62,0))
+        set_layout_position(self,self.quest_icon,gui_vector(quest_x-quest_w*.5+24,quest_y,4))
+        set_layout_position(self,self.nav_label,gui_vector(quest_x-quest_w*.5+44,quest_y+20,5))
         gui.set_size(self.nav_label,gui_vector(quest_w-52,34,0))
         gui.set_scale(self.nav_label,vmath.vector3(.76,.76,1))
         put_button(self,"landmark",width/2,nav_h+34,math.min(240,width-36),38)
     end
     if self.pause_bg then
-        gui.set_position(self.pause_bg,gui_vector(width/2,height/2,6))
+        set_layout_position(self,self.pause_bg,gui_vector(width/2,height/2,6))
         gui.set_size(self.pause_bg,gui_vector(width,height,0))
-        gui.set_position(self.pause_title,gui_vector(width/2,height/2+130,7))
+        set_layout_position(self,self.pause_title,gui_vector(width/2,height/2+130,7))
         for i,key in ipairs({"resume","settings","save","quit"}) do
             put_button(self,key,width/2,height/2+82-(i-1)*48,math.min(280,width-32),40)
         end
     end
-    self.last_width, self.last_height = width, height
+    self.last_width, self.last_height = reference_width, reference_height
 end
 local function set_pause(self,value)
     stop_stick(self)
@@ -500,12 +511,17 @@ local function set_pause(self,value)
     end
     refresh_encounter_hud(self)
 end
-local function update_stick(self, x, y)
+local function update_stick(self, action)
+    local x,y = action.x,action.y
+    if action.screen_x and action.screen_y then
+        local position = gui.screen_to_local(self.base,gui_vector(action.screen_x,action.screen_y,0)) - self.layout_origin
+        x,y = position.x,position.y
+    end
     local dx, dy = x - self.center.x, y - self.center.y
     local distance = math.sqrt(dx * dx + dy * dy)
     local max_distance = self.radius * 0.68
     if distance > max_distance and distance > 0 then dx, dy = dx / distance * max_distance, dy / distance * max_distance end
-    gui.set_position(self.knob, self.center + gui_vector(dx, dy, 0))
+    set_layout_position(self,self.knob, self.center + gui_vector(dx, dy, 0))
     local nx, ny = clamp(dx / max_distance, -1, 1), clamp(dy / max_distance, -1, 1)
     local magnitude = math.sqrt(nx * nx + ny * ny)
     local deadzone = 0.14
@@ -760,7 +776,7 @@ function init(self)
     button(self,"tab_expedition","Поход",vmath.vector4(0.19,0.28,0.34,1),80,32)
     self.expedition_seed,self.expedition_depth,self.expedition_curse=73421,1,1
     self.expedition_info=label(0,0,"Экспедиция",5,vmath.vector4(.9,.9,.95,1));gui.set_pivot(self.expedition_info,gui.PIVOT_NW)
-    button(self,"exp_seed","Seed +",vmath.vector4(.17,.22,.29,1),240,32)
+    button(self,"exp_seed","Ключ +",vmath.vector4(.17,.22,.29,1),240,32)
     button(self,"exp_depth","Глубина +",vmath.vector4(.17,.22,.29,1),240,32)
     button(self,"exp_curse","Проклятие +",vmath.vector4(.3,.2,.35,1),240,32)
     button(self,"exp_start","Начать экспедицию",vmath.vector4(.24,.38,.22,1),240,34)
@@ -826,6 +842,10 @@ function init(self)
     for _,entry in ipairs({{"resume","Продолжить"},{"settings","Чувствительность: 100%"},{"save","Сохранить"},{"quit","Сохранить и выйти"}}) do
         button(self,entry[1],entry[2],vmath.vector4(.18,.28,.32,1),280,40)
     end
+    gui.set_safe_area_mode(gui.SAFE_AREA_BOTH)
+    window.set_listener(function(self,event)
+        if event == window.WINDOW_EVENT_RESIZED then self.layout_dirty = true end
+    end)
     place_nodes(self)
     refresh_skills(self)
     local saved=sys.load(sys.get_save_file("shattered_realms","settings"))
@@ -835,9 +855,10 @@ function init(self)
     print("SR_HUD_READY")
 end
 function update(self, dt)
-    if gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then
-        stop_stick(self)
+    if self.layout_dirty or gui.get_width() ~= self.last_width or gui.get_height() ~= self.last_height then
+        self.layout_dirty = false
         place_nodes(self)
+        stop_stick(self)
         show_inventory_cards(self)
     end
     if not GameState.paused and self.warning_time > 0 then
@@ -878,7 +899,7 @@ function on_message(self, message_id, message, sender)
                 local distance=math.sqrt(dx*dx+dy*dy)
                 local radius=self.map_size*.5-7
                 if distance>radius and distance>0 then dx,dy=dx*radius/distance,dy*radius/distance end
-                gui.set_position(node,gui_vector(self.map_center_x+dx,self.map_center_y+dy,0))
+                set_layout_position(self,node,gui_vector(self.map_center_x+dx,self.map_center_y+dy,0))
                 gui.set_color(node,colors[m.kind] or colors.ruin)
             end
         end
@@ -908,10 +929,11 @@ function on_message(self, message_id, message, sender)
     elseif message_id ~= hash("hud_update") then return end
     self.tutorial_active=message.level==1
     gui.set_enabled(self.tutorial,false)
-    local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
-    gui.set_size(self.hp_fill,gui_vector(self.hp_bar_w*hp_ratio,9,0))
-    gui.set_size(self.xp_fill,gui_vector(self.hp_bar_w*clamp(message.xp/math.max(1,message.next_xp),0,1),5,0))
-    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(1,.10,.16,1) or vmath.vector4(.90,.19,.24,1))
+    self.hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
+    self.xp_ratio=clamp(message.xp/math.max(1,message.next_xp),0,1)
+    gui.set_size(self.hp_fill,gui_vector(self.hp_bar_w*self.hp_ratio,9,0))
+    gui.set_size(self.xp_fill,gui_vector(self.hp_bar_w*self.xp_ratio,5,0))
+    gui.set_color(self.hp_fill,self.hp_ratio<0.3 and vmath.vector4(1,.10,.16,1) or vmath.vector4(.90,.19,.24,1))
     local cd=message.skill_cooldown or 0
     local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
     if message.phoenix_equipped then hint=hint.."\nФеникс: "..((message.phoenix_cooldown or 0)>0 and (message.phoenix_cooldown.." с") or "готов") end
@@ -961,7 +983,7 @@ function on_message(self, message_id, message, sender)
     self.expedition_depth=message.expedition_depth or self.expedition_depth
     self.expedition_biome=message.expedition_biome or "—"
     self.expedition_curse=message.expedition_curse_index or self.expedition_curse
-    gui.set_text(self.expedition_info,string.format("SEED: %d\nГЛУБИНА: %d / 20\nБИОМ: %s\nПроклятие: %d\nНаграды растут с риском",self.expedition_seed,self.expedition_depth,self.expedition_biome,self.expedition_curse))
+    gui.set_text(self.expedition_info,string.format("КЛЮЧ: %d\nГЛУБИНА: %d / 20\nБИОМ: %s\nПроклятие: %d\nНаграды растут с риском",self.expedition_seed,self.expedition_depth,self.expedition_biome,self.expedition_curse))
     self.rift_ready=message.rift_ready==true;self.rift_path_ready=message.rift_path_ready==true
     gui.set_text(self.rift_path_text,self.rift_path_ready and ("Путь: "..(message.rift_path or "Равновесие")) or "Путь: ранг 10")
     gui.set_text(self.rift_info,"Рекорд: "..(message.rift_best or 0).."\n"..(self.rift_ready and (message.rift_label or "Разлом") or "Доступ с ур. 15 / предел ранга"))
@@ -1060,6 +1082,7 @@ function on_input(self, action_id, action)
                     self.panel_open=false;GameState.set_paused(false);show_page(self,self.page)
                 else
                     self.panel_open=true;GameState.set_paused(true);gui.set_enabled(self.tutorial,false);show_page(self,entry.page)
+                    if entry.page == "bag" then print("SR_BAG_OPENED") end
                 end
                 return true
             end
@@ -1129,10 +1152,10 @@ function on_input(self, action_id, action)
             end
             return true
         end
-        if not self.stick_active and pick(self.base, action.x, action.y) then self.stick_active = true; self.touch_id=action.id; update_stick(self, action.x, action.y); return true end
+        if not self.stick_active and pick(self.base, action.x, action.y) then self.stick_active = true; self.touch_id=action.id; update_stick(self, action); return true end
     elseif self.stick_active and action.released then
         stop_stick(self)
         return true
-    elseif self.stick_active then update_stick(self, action.x, action.y); return true end
+    elseif self.stick_active then update_stick(self, action); return true end
     return false
 end

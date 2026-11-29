@@ -152,8 +152,16 @@ jobs:
             test -n "$window"
             xdotool windowfocus --sync "$window"
             import -window "$window" "$3/restored.png"
-            kill -0 "$pid"
-            sleep 2
+            tall_height=$((window_width * 20 / 9))
+            xdotool windowsize "$window" "$window_width" "$tall_height"
+            sleep 1
+            tap "$center_x" "$((tall_height / 2 - 82))"
+            sleep .5
+            import -window "$window" "$3/world-20x9.png"
+            tap "$nav_bag_x" "$((tall_height - 38))"
+            sleep .5
+            import -window "$window" "$3/bag-20x9.png"
+            test "$(grep -c SR_BAG_OPENED "$2")" -eq 2
             kill -0 "$pid"
           ' _ "$executable" "$log" "$(dirname "$log")" "$visual_touch"
           status=$?
@@ -173,6 +181,10 @@ jobs:
               with Image.open(report / name) as image:
                   width, height = image.size
                   assert height > width, f"{name} must be captured in portrait, got {width}x{height}"
+          for name in ("world-20x9.png", "bag-20x9.png"):
+              with Image.open(report / name) as image:
+                  width, height = image.size
+                  assert height * 9 == width * 20, f"{name} must be 20:9, got {width}x{height}"
           PY
           grep -F 'SR_SAVE_WRITTEN' "$log"
           grep -F 'SR_SAVE_RESTORED_V3' "$log"
