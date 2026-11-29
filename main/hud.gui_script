@@ -22,6 +22,12 @@ local function box(x, y, w, h, z, color)
     gui.set_color(n, color)
     return n
 end
+local function pie(x,y,size,z,color)
+    local n=gui.new_pie_node(gui_vector(x,y,z),gui_vector(size,size,0))
+    gui.set_fill_angle(n,360)
+    gui.set_color(n,color)
+    return n
+end
 local function label(x, y, value, z, color)
     local n = gui.new_text_node(gui_vector(x, y, z), value)
     gui.set_font(n, "default")
@@ -285,8 +291,7 @@ local function place_nodes(self)
         local map_size=math.max(96,math.min(124,math.min(width,height)*.24))
         local map_x=width-map_size*.5-14
         local map_y=height-292
-        self.map_center_x,self.map_scale=map_x,map_size/144
-        self.map_center_y=map_y
+        self.map_center_x,self.map_center_y,self.map_scale,self.map_size=map_x,map_y,map_size/144,map_size
         gui.set_position(self.map_frame,gui_vector(map_x,map_y,-1));gui.set_size(self.map_frame,gui_vector(map_size+8,map_size+8,0))
         gui.set_position(self.map_bg,gui_vector(map_x,map_y,0));gui.set_size(self.map_bg,gui_vector(map_size,map_size,0))
         gui.set_position(self.map_hero,gui_vector(map_x,map_y,2))
@@ -425,10 +430,10 @@ function init(self)
     self.avatar_frame=box(0,0,60,60,2,vmath.vector4(.86,.62,.22,1))
     self.avatar=gui.new_box_node(gui_vector(0,0,3),gui_vector(52,52,0));gui.set_texture(self.avatar,"hero");gui.play_flipbook(self.avatar,hash("idle"))
     self.xp_back=box(0,0,312,7,2,vmath.vector4(.12,.15,.24,1))
-    self.xp_fill=box(0,0,312,7,3,vmath.vector4(.35,.65,1,1))
+    self.xp_fill=box(0,0,312,7,3,vmath.vector4(.60,.32,.94,1))
     gui.set_pivot(self.xp_fill,gui.PIVOT_W)
     self.hp_back=box(0,0,312,10,2,vmath.vector4(0.16,0.12,0.15,1))
-    self.hp_fill=box(0,0,312,10,3,vmath.vector4(0.35,0.85,0.45,1))
+    self.hp_fill=box(0,0,312,10,3,vmath.vector4(.90,.19,.24,1))
     gui.set_pivot(self.hp_fill,gui.PIVOT_W)
     self.cooldowns=label(0,0,"",2,vmath.vector4(0.9,0.85,0.65,1))
     gui.set_pivot(self.cooldowns,gui.PIVOT_NW)
@@ -438,6 +443,8 @@ function init(self)
     self.currency_bg=box(0,0,180,92,0,vmath.vector4(.035,.055,.075,.96))
     self.currency_gold_icon=gui.new_box_node(gui_vector(0,0,4),gui_vector(22,22,0));gui.set_texture(self.currency_gold_icon,"controls");gui.play_flipbook(self.currency_gold_icon,hash("mat_ore"))
     self.currency_essence_icon=gui.new_box_node(gui_vector(0,0,4),gui_vector(22,22,0));gui.set_texture(self.currency_essence_icon,"controls");gui.play_flipbook(self.currency_essence_icon,hash("mat_core"))
+    gui.set_color(self.currency_gold_icon,vmath.vector4(1,.78,.24,1))
+    gui.set_color(self.currency_essence_icon,vmath.vector4(.30,.88,1,1))
     self.economy = label(0, 0, "Монеты 0\nЭссенция 0", 5, vmath.vector4(0.95, 0.93, 0.82, 1))
     gui.set_pivot(self.economy, gui.PIVOT_NW)
     self.target_frame=box(0,0,420,48,1,vmath.vector4(.62,.34,.14,.96))
@@ -592,8 +599,8 @@ function init(self)
     end
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
     -- Create the frame first: later GUI nodes draw over it, leaving a clean inset border.
-    self.map_frame=box(0,0,152,152,-1,vmath.vector4(.62,.43,.18,1))
-    self.map_bg=box(0,0,144,144,0,vmath.vector4(.035,.075,.065,.96))
+    self.map_frame=pie(0,0,152,-1,vmath.vector4(.82,.60,.24,1))
+    self.map_bg=pie(0,0,144,0,vmath.vector4(.035,.075,.065,.96))
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.quest_frame=box(0,0,260,66,-1,vmath.vector4(.62,.42,.16,1))
     self.quest_bg=box(0,0,256,62,0,vmath.vector4(.035,.055,.075,.96))
@@ -638,7 +645,14 @@ function on_message(self, message_id, message, sender)
             local m=message.markers[i]
             local inside=m and math.abs(m.x)<=480 and math.abs(m.y)<=480
             gui.set_enabled(node,visible and inside==true)
-            if inside then gui.set_position(node,gui_vector(self.map_center_x+m.x*.14*self.map_scale,self.map_center_y+m.y*.14*self.map_scale,0));gui.set_color(node,colors[m.kind] or colors.ruin) end
+            if inside then
+                local dx,dy=m.x*.14*self.map_scale,m.y*.14*self.map_scale
+                local distance=math.sqrt(dx*dx+dy*dy)
+                local radius=self.map_size*.5-7
+                if distance>radius and distance>0 then dx,dy=dx*radius/distance,dy*radius/distance end
+                gui.set_position(node,gui_vector(self.map_center_x+dx,self.map_center_y+dy,0))
+                gui.set_color(node,colors[m.kind] or colors.ruin)
+            end
         end
         local dx,dy=message.dx or 0,message.dy or 0
         local direction=math.abs(dx)>math.abs(dy) and (dx>0 and "В" or "З") or (dy>0 and "С" or "Ю")
@@ -669,7 +683,7 @@ function on_message(self, message_id, message, sender)
     local hp_ratio=clamp(message.hp/math.max(1,message.max_hp),0,1)
     gui.set_size(self.hp_fill,gui_vector(self.hp_bar_w*hp_ratio,9,0))
     gui.set_size(self.xp_fill,gui_vector(self.hp_bar_w*clamp(message.xp/math.max(1,message.next_xp),0,1),5,0))
-    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(0.95,0.28,0.24,1) or vmath.vector4(0.35,0.85,0.45,1))
+    gui.set_color(self.hp_fill,hp_ratio<0.3 and vmath.vector4(1,.10,.16,1) or vmath.vector4(.90,.19,.24,1))
     local cd=message.skill_cooldown or 0
     local hint=cd>0 and ("Навык: "..cd.." с") or "Навык готов"
     if message.phoenix_equipped then hint=hint.."\nФеникс: "..((message.phoenix_cooldown or 0)>0 and (message.phoenix_cooldown.." с") or "готов") end
