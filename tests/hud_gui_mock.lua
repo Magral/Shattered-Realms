@@ -132,6 +132,8 @@ viewport_width,viewport_height=540,960
 update(self,0)
 assert(self.objective_bg.x>=self.objective_bg.w/2 and self.objective_bg.x<=viewport_width-self.objective_bg.w/2,"portrait route panel must stay within screen")
 assert(self.map_bg.x+self.map_bg.w/2<=viewport_width,"portrait minimap must stay within screen")
+assert(self.open_bg.x-self.open_bg.w/2>=self.objective_bg.x+self.objective_bg.w/2,"portrait menu must not overlap the route card")
+assert(self.open_bg.x+self.open_bg.w/2<=self.map_bg.x-self.map_bg.w/2,"portrait menu must not overlap the minimap")
 assert(self.target.y>viewport_height*.45 and self.target.y<viewport_height*.65,"portrait target label must avoid top HUD")
 assert(self.dock_bg.enabled and self.nav_bag_bg.enabled,"portrait bottom navigation must be visible during play")
 on_input(self,"touch",{pressed=true,x=self.nav_bag_bg.x,y=self.nav_bag_bg.y})
