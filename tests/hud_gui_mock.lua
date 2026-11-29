@@ -22,7 +22,7 @@ _G.gui = {
   set_outer_bounds=function(n,v)n.outer_bounds=v end,
   set_inner_radius=function(n,v)n.inner_radius=v end,
   new_text_node=function(p,t)return node(p.x,p.y,p.z,0,0,t)end,
-  set_color=function()end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
+  set_color=function(n,color)n.color=color end,set_font=function()end,set_texture=function()end,play_flipbook=function()end,
   set_position=function(n,p)n.x,n.y,n.z=p.x,p.y,p.z end,
   set_size=function(n,s)n.w,n.h=s.x,s.y end,
   set_scale=function()end,set_pivot=function()end,set_text=function(n,t)n.text=t end,
@@ -75,6 +75,7 @@ on_message(self,"hud_update",{
   comparison_text="АТК +6 · ЗАЩ +2",hero_text="Герой",material_counts="",
   near_altar=false,near_secret=false,familiar_unlocked=false
 },nil)
+assert(self.hp_fill.color.x>.85 and self.hp_fill.color.y<.25,"health bar must use the red visual-reference color")
 assert(self.bag_cards[1].bg.enabled and self.bag_cards[1].meta.text:find("ЛЕГЕНД"),"inventory cards must display rarity")
 assert(self.item_preview_icon.enabled and self.panel_shade.enabled,"bag must show a selected-item preview on an opaque screen")
 on_input(self,"touch",{pressed=true,x=self.bag_cards[1].bg.x,y=self.bag_cards[1].bg.y})
