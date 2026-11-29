@@ -83,6 +83,7 @@ local function show_page(self, page)
         gui.set_enabled(node,world_hud_visible)
     end
     for _,node in ipairs(self.map_marks or {}) do gui.set_enabled(node,world_hud_visible) end
+    for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,world_hud_visible) end
     gui.set_enabled(self.cast_bg,world_hud_visible)
     gui.set_enabled(self.cast_icon,world_hud_visible)
     gui.set_enabled(self.cast_cooldown,world_hud_visible and self.cast_cooldown_active==true)
@@ -294,6 +295,10 @@ local function place_nodes(self)
         self.map_center_x,self.map_center_y,self.map_scale,self.map_size=map_x,map_y,map_size/144,map_size
         gui.set_position(self.map_frame,gui_vector(map_x,map_y,-1));gui.set_size(self.map_frame,gui_vector(map_size+8,map_size+8,0))
         gui.set_position(self.map_bg,gui_vector(map_x,map_y,0));gui.set_size(self.map_bg,gui_vector(map_size,map_size,0))
+        for _,entry in ipairs(self.map_details or {}) do
+            gui.set_position(entry.node,gui_vector(map_x+entry.x*map_size*.5,map_y+entry.y*map_size*.5,1))
+            gui.set_size(entry.node,gui_vector(entry.size,entry.size,0))
+        end
         gui.set_position(self.map_hero,gui_vector(map_x,map_y,2))
         local quest_w=math.min(260,width*.48)
         local quest_x=12+quest_w*.5
@@ -325,6 +330,7 @@ local function set_pause(self,value)
     gui.set_enabled(self.pause_title,value)
     if self.map_bg then
         gui.set_enabled(self.map_frame,not value);gui.set_enabled(self.map_bg,not value);gui.set_enabled(self.map_hero,not value);gui.set_enabled(self.nav_label,not value)
+        for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,not value) end
         gui.set_enabled(self.quest_frame,not value);gui.set_enabled(self.quest_bg,not value);gui.set_enabled(self.quest_icon,not value)
         if value then for _,n in ipairs(self.map_marks) do gui.set_enabled(n,false) end end
     end
@@ -600,7 +606,20 @@ function init(self)
     for _, n in ipairs(self.panel_nodes) do gui.set_enabled(n,false) end
     -- Create the frame first: later GUI nodes draw over it, leaving a clean inset border.
     self.map_frame=pie(0,0,152,-1,vmath.vector4(.82,.60,.24,1))
-    self.map_bg=pie(0,0,144,0,vmath.vector4(.035,.075,.065,.96))
+    self.map_bg=pie(0,0,144,0,vmath.vector4(.045,.13,.075,1))
+    self.map_details={}
+    local detail_seeds={
+        {-.62,-.18,7,"forest"},{-.48,.40,8,"canopy"},{-.34,-.58,6,"canopy"},{-.20,.08,7,"path"},
+        {-.06,.62,6,"canopy"},{.12,-.32,8,"water"},{.24,.50,7,"canopy"},{.38,-.02,6,"path"},
+        {.53,.38,8,"canopy"},{.65,-.23,6,"forest"},{-.58,.66,5,"water"},{-.10,-.72,5,"forest"},
+        {.02,.24,5,"path"},{.30,-.62,6,"canopy"},{.59,.05,5,"water"},{-.38,.70,5,"forest"}
+    }
+    local detail_colors={forest=vmath.vector4(.11,.24,.12,1),canopy=vmath.vector4(.20,.38,.16,1),water=vmath.vector4(.08,.28,.32,1),path=vmath.vector4(.48,.36,.20,1)}
+    for i,d in ipairs(detail_seeds) do
+        local node=pie(0,0,d[3],1,detail_colors[d[4]])
+        gui.set_enabled(node,false)
+        self.map_details[i]={node=node,x=d[1],y=d[2],size=d[3]}
+    end
     self.map_hero=box(0,0,8,8,0,vmath.vector4(1,1,1,1))
     self.quest_frame=box(0,0,260,66,-1,vmath.vector4(.62,.42,.16,1))
     self.quest_bg=box(0,0,256,62,0,vmath.vector4(.035,.055,.075,.96))
@@ -639,6 +658,7 @@ function on_message(self, message_id, message, sender)
     if message_id==hash("navigation") then
         local visible=not self.pause_open and not self.panel_open
         gui.set_enabled(self.map_frame,visible);gui.set_enabled(self.map_bg,visible);gui.set_enabled(self.map_hero,visible)
+        for _,entry in ipairs(self.map_details or {}) do gui.set_enabled(entry.node,visible) end
         gui.set_enabled(self.quest_frame,visible);gui.set_enabled(self.quest_bg,visible);gui.set_enabled(self.quest_icon,visible);gui.set_enabled(self.nav_label,visible)
         local colors={enemy=vmath.vector4(1,.25,.2,1),ruin=vmath.vector4(1,.8,.3,1),shrine=vmath.vector4(.6,.45,1,1),grove=vmath.vector4(.4,1,.4,1),portal=vmath.vector4(.3,.8,1,1),cache=vmath.vector4(1,.9,.3,1),ancient_tree=vmath.vector4(.3,1,.6,1),spring=vmath.vector4(.4,.8,1,1),lost_relic=vmath.vector4(.85,.4,1,1),camp=vmath.vector4(1,.45,.15,1),lair=vmath.vector4(.95,.25,.55,1),world_boss=vmath.vector4(1,.15,.85,1)}
         for i,node in ipairs(self.map_marks) do
