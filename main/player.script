@@ -743,6 +743,7 @@ function on_message(self, message_id, message, sender)
         self.move_x, self.move_y = GameState.paused and 0 or (message.x or 0), GameState.paused and 0 or (message.y or 0)
     elseif message_id == hash("dungeon_defeated") then
         if self.dead or not self.in_dungeon or self.locked_room~=message.room then return end
+        print("SR_DUNGEON_ROOM_DEFEATED:"..message.room)
         local room=self.dungeon_graph.rooms[message.room]
         local reward=room and RoomRewards.claim(expedition_claims(self),self.expedition_seed,self.expedition_depth,message.room,room.kind)
         if reward then

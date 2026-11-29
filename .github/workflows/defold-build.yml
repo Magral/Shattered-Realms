@@ -120,7 +120,7 @@ jobs:
             import -window "$window" "$3/dungeon.png"
             move_and_kill() {
               local target_x="$1" target_y="$2" before after
-              before=$(grep -c SR_ENEMY_DEFEATED "$3" || true)
+              before=$(grep -c SR_DUNGEON_ROOM_DEFEATED "$3" || true)
               xdotool windowfocus --sync "$window"
               xdotool mousemove --window "$window" 92 805 mousedown 1
               xdotool mousemove --window "$window" "$target_x" "$target_y"
@@ -199,8 +199,9 @@ jobs:
           test -s "$(dirname "$log")/dungeon.png"
           test -s "$(dirname "$log")/dungeon-boss.png"
           test -s "$(dirname "$log")/restored.png"
-          grep -F 'SR_DUNGEON_READY' "$log"
+          grep -F 'SR_DUNGEON_ROOM_ENTERED:2' "$log"
           grep -F 'SR_DUNGEON_BOSS_SPAWNED' "$log"
+          grep -F 'SR_DUNGEON_ROOM_DEFEATED:2' "$log"
           grep -F 'SR_BOSS_TELEGRAPH_READY' "$log"
           ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon.png"
           ! cmp -s "$(dirname "$log")/world.png" "$(dirname "$log")/dungeon-boss.png"
