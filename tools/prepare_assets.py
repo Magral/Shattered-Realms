@@ -2,7 +2,7 @@
 from pathlib import Path
 import random
 import shutil
-from PIL import Image
+from PIL import Image, ImageDraw
 
 root=Path(__file__).resolve().parents[1]
 assets=root/"assets"
@@ -77,4 +77,53 @@ for index,name in enumerate(("forest_grass_a","forest_grass_b","forest_moss","fo
             if 0<=x<64 and 0<=y<32 and abs((x-31.5)/32)+abs((y-15.5)/16)<.90:
                 im.putpixel((x,y),glint+(255,))
     im.save(assets/(name+".png"))
+
+# Четыре бесшовных изометрических варианта пола крипты.
+def dungeon_floor_tile(variant):
+    rng=random.Random(9137+variant*701)
+    im=Image.new("RGBA",(64,32),(0,0,0,0))
+    d=ImageDraw.Draw(im)
+    d.polygon([(31,0),(63,16),(31,31),(0,16)],fill=(19,24,34,255))
+    bases=((43,52,62),(45,54,63),(41,48,58),(47,53,59))
+    d.polygon([(31,2),(60,16),(31,29),(3,16)],fill=bases[variant]+(255,))
+    seams=(
+        [(31,2),(31,9),(25,13),(25,18)],
+        [(3,16),(12,16),(18,19),(18,24)],
+        [(60,16),(49,16),(44,13),(38,14)],
+        [(31,29),(31,23),(37,20),(37,16)])
+    for index,points in enumerate(seams):
+        color=(72,83,88,255) if index%2==variant%2 else (27,34,44,255)
+        d.line(points,fill=color,width=1)
+    d.line([(1,16),(31,1),(62,16)],fill=(91,104,108,255),width=1)
+    d.line([(62,16),(31,30),(1,16)],fill=(12,17,26,255),width=1)
+    palette=((64,76,81),(88,100,99),(119,128,115))
+    if variant==1: palette=((36,75,57),(54,104,70),(79,118,73))
+    elif variant==2: palette=((39,113,119),(54,157,159),(101,195,176))
+    elif variant==3: palette=((112,82,44),(169,127,58),(217,178,85))
+    for x,y in ((10,15),(18,11),(43,19),(51,14),(31,8),(31,23)):
+        if rng.random()<.55:
+            color=palette[rng.randrange(len(palette))]+(255,)
+            for dx,dy in ((0,0),(1,0),(0,1)):
+                xx,yy=x+dx,y+dy
+                if abs((xx-31.5)/32)+abs((yy-15.5)/16)<.92:
+                    d.point((xx,yy),fill=color)
+    if variant==2:
+        for point,color in (((31,14),(48,139,143,255)),((32,15),(83,194,181,255)),((31,16),(48,139,143,255))):
+            d.point(point,fill=color)
+    elif variant==3:
+        for point,color in (((31,14),(162,120,55,255)),((32,15),(223,185,95,255)),((31,16),(162,120,55,255))):
+            d.point(point,fill=color)
+    pixels=im.load()
+    for y in range(32):
+        for x in range(64):
+            if abs((x-31.5)/32)+abs((y-15.5)/16)>.985:
+                pixels[x,y]=(0,0,0,0)
+    return im
+
+for variant in range(4):
+    tile=dungeon_floor_tile(variant)
+    tile.save(assets/f"dungeon_floor_{variant}.png")
+    if variant==0:
+        tile.save(assets/"dungeon_floor.png")
+
 print("SR_ASSETS_READY")
