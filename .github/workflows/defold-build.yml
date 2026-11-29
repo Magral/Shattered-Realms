@@ -155,7 +155,7 @@ jobs:
               local before
               xdotool windowfocus --sync "$window"
               xdotool mousemove --window "$window" 92 805 mousedown 1
-              xdotool mousemove --window "$window" 48 780
+              xdotool mousemove --window "$window" 42 780
               for step in $(seq 1 80); do
                 grep -q SR_DUNGEON_BOSS_SPAWNED "$1" && break
                 kill -0 "$pid" || return 1
@@ -173,10 +173,10 @@ jobs:
             move_and_kill 136 780 "$2"
             sleep .3
             import -window "$window" "$3/dungeon-room.png"
-            move_and_kill 48 780 "$2"
-            move_and_kill 48 780 "$2"
-            move_and_kill 48 780 "$2"
-            move_and_kill 48 780 "$2"
+            move_and_kill 42 780 "$2"
+            move_and_kill 42 780 "$2"
+            move_and_kill 42 780 "$2"
+            move_and_kill 42 780 "$2"
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
