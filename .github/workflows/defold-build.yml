@@ -168,11 +168,12 @@ jobs:
             import -window "$window" "$3/dungeon-room.png"
             move_and_kill 136 780 "$2"
             move_for 57 838 .5
+            move_for 75 820 .25
             move_and_kill 48 780 "$2"
             move_and_kill 48 780 "$2"
-            move_for 136 827 .5
+            move_for 136 827 .6
             move_and_kill 136 780 "$2"
-            move_for 48 827 .5
+            move_for 48 827 .6
             move_to_boss "$2"
             sleep .12
             import -window "$window" "$3/dungeon-boss.png"
