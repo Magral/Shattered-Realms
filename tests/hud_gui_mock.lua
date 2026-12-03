@@ -174,6 +174,9 @@ assert(self.boss_panel.enabled and self.boss_name.enabled and not self.target.en
 assert(self.boss_phase.text=="ФАЗА 2" and self.boss_hp_fill.w>400,"boss phase and health ratio must be visible")
 on_message(self,"boss_telegraph",{kind="spore_ring",duration=1},nil)
 assert(self.boss_warning_bg.enabled and self.boss_warning.text:find("КОЛЬЦЕВАЯ ВОЛНА"),"boss telegraph must name the attack")
+assert(self.boss_warning_bg.x+self.boss_warning_bg.w/2<=viewport_width/2,"portrait telegraph must stay left of the boss arena center")
+assert(self.boss_warning_bg.y+self.boss_warning_bg.h/2<self.boss_panel.y-self.boss_panel.h/2,"portrait telegraph must stay below the boss header")
+assert(self.boss_warning.text:find("Уйдите из зоны",1,true),"portrait telegraph must use a compact movement instruction")
 update(self,1.1)
 assert(not self.boss_warning_bg.enabled,"boss telegraph must clear after its warning window")
 _G.require=original_require
