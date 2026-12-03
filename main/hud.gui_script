@@ -157,9 +157,14 @@ local function place_nodes(self)
     gui.set_position(self.boss_phase,gui_vector(width*.5,boss_y+5,5))
     gui.set_position(self.boss_hp_back,gui_vector(width*.5,boss_y-22,4));gui.set_size(self.boss_hp_back,gui_vector(boss_bar_w,12,0))
     gui.set_position(self.boss_hp_fill,gui_vector((width-boss_bar_w)*.5,boss_y-22,5))
-    gui.set_position(self.boss_warning_frame,gui_vector(width*.5,height*.58,3));gui.set_size(self.boss_warning_frame,gui_vector(math.min(468,width-28),70,0))
-    gui.set_position(self.boss_warning_bg,gui_vector(width*.5,height*.58,4));gui.set_size(self.boss_warning_bg,gui_vector(math.min(460,width-36),62,0))
-    gui.set_position(self.boss_warning,gui_vector(width*.5,height*.58,5))
+    local warning_bg_w=portrait and math.min(248,width-36) or math.min(460,width-36)
+    local warning_frame_w=portrait and warning_bg_w+8 or math.min(468,width-28)
+    local warning_h=portrait and 58 or 70
+    local warning_x=portrait and math.max(warning_frame_w*.5+12,math.min(width*.27,width-warning_frame_w*.5-12)) or width*.5
+    local warning_y=portrait and math.max(height*.5,height-252) or height*.58
+    gui.set_position(self.boss_warning_frame,gui_vector(warning_x,warning_y,3));gui.set_size(self.boss_warning_frame,gui_vector(warning_frame_w,warning_h,0))
+    gui.set_position(self.boss_warning_bg,gui_vector(warning_x,warning_y,4));gui.set_size(self.boss_warning_bg,gui_vector(warning_bg_w,warning_h-8,0))
+    gui.set_position(self.boss_warning,gui_vector(warning_x,warning_y,5))
     local menu_x=portrait and width*.595 or width-260
     local menu_y=portrait and objective_y or height-188
     gui.set_position(self.open_bg,gui_vector(menu_x,menu_y,3))
@@ -639,7 +644,9 @@ end
 function on_message(self,message_id,message,sender)
     if message_id==hash("boss_telegraph") then
         local titles={slam="УДАР ПО ЗОНЕ",spore_ring="КОЛЬЦЕВАЯ ВОЛНА",void_burst="ВЗРЫВ ПУСТОТЫ",ember_wave="ВОЛНА ОГНЯ",frost_nova="ЛЕДЯНОЙ ВЗРЫВ",quake="УДАР ПО ЗЕМЛЕ",arcane_pulse="АРКАННЫЙ ИМПУЛЬС"}
-        gui.set_text(self.boss_warning,"ОПАСНАЯ АТАКА · "..(titles[message.kind] or "ОТМЕЧЕННАЯ ЗОНА").."\nВыйдите из области удара")
+        local title=titles[message.kind] or "ОТМЕЧЕННАЯ ЗОНА"
+        local text=gui.get_height()>gui.get_width() and ("АТАКА: "..title.."\nУйдите из зоны") or ("ОПАСНАЯ АТАКА · "..title.."\nВыйдите из области удара")
+        gui.set_text(self.boss_warning,text)
         self.boss_warning_timer=message.duration or 1
         if not self.boss_telegraph_reported then print("SR_BOSS_TELEGRAPH_READY");self.boss_telegraph_reported=true end
         local visible=not self.pause_open and not self.panel_open
