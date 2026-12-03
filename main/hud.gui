@@ -7,6 +7,10 @@ textures {
   name: "controls"
   texture: "/assets/controls.atlas"
 }
+textures {
+  name: "mage"
+  texture: "/assets/mage.atlas"
+}
 
 max_nodes: 512
 

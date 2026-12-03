@@ -297,6 +297,10 @@ for _, size in ipairs(layout_cases) do
         "высота узлов дерева навыков не адаптируется")
 end
 
+local portrait_inventory=Layout.compute(540,960)
+assert(portrait_inventory.panel_h>=700 and portrait_inventory.panel_h<=760,
+    "сумка должна использовать почти всю высоту портретного экрана, оставляя место HUD и нижней навигации")
+
 local preview_base = ItemGenerator.generate(998877, 4)
 local preview = Crafting.preview(preview_base)
 assert(preview and preview.item.level == preview_base.level + 1
@@ -502,6 +506,9 @@ do
     for _,r in ipairs(l.rooms) do
         local x,y=I.to_screen(r.x,r.y,64,32)
         assert(L.walkable(l,x,y))
+        if r.kind=="boss" then
+            for dx=-4,4 do for dy=-4,4 do assert(l.cells[(r.x+dx)..":"..(r.y+dy)],"boss arena must have a full 9x9 floor") end end
+        end
     end
  end
  local claims={}
@@ -520,7 +527,7 @@ do
     local l=L.build(g)
     local counts={}
     for _,c in pairs(l.cells) do if c.owner then counts[c.owner]=(counts[c.owner] or 0)+1 end end
-    for id,r in ipairs(l.rooms) do assert(counts[id]==25,"пересечение комнат") end
+    for id,r in ipairs(l.rooms) do local expected=r.kind=="boss" and 79 or 25;assert(counts[id]==expected,"пересечение комнат") end
     local seen={}
     local queue={l.cells["0:0"]}
     seen["0:0"]=true
@@ -535,6 +542,32 @@ do
     for k in pairs(l.cells) do assert(seen[k],"разрыв коридора") end
  end
  print("OK: 1000 планировок, непересечение комнат и связность всех клеток")
+end
+do
+ local D=require("world.dungeon")
+ local L=require("world.dungeon_layout")
+ local I=require("world.isometric")
+ for seed=1,500 do
+  local graph=D.generate(seed,seed%20+1)
+  local layout=L.build(graph)
+  for id,room in ipairs(graph.rooms) do
+   local children={}
+   for _,child in ipairs(room.exits) do if child>id then children[#children+1]=child end end
+   local parent=layout.rooms[id]
+   for branch=1,#children do
+    for k=3,5 do
+     for _,side in ipairs({-1,1}) do
+      local x,y
+      if branch==1 then x,y=parent.x+k,parent.y+side
+      else x,y=parent.x+side,parent.y+k end
+      local sx,sy=I.to_screen(x,y,64,32)
+      assert(L.walkable(layout,sx,sy),"коридор должен допускать небольшое смещение игрока")
+     end
+    end
+   end
+  end
+ end
+ print("OK: запас ширины коридоров для 500 планировок")
 end
 
 do

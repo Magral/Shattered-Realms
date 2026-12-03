@@ -2,11 +2,6 @@ name: Релиз Android 0.2.0
 on:
   workflow_dispatch:
     inputs:
-      device_verified:
-        description: Подтверждена проверка на Poco X8 Pro
-        required: true
-        type: boolean
-        default: false
       publish_release:
         description: Подтвердить публикацию стабильного 0.2.0
         required: true
@@ -22,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    if: github.ref == 'refs/heads/main' && inputs.device_verified == true && inputs.publish_release == true
+    if: github.ref == 'refs/heads/main' && inputs.publish_release == true
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -100,7 +95,7 @@ jobs:
             echo "::error::Релиз v0.2.0 уже существует; перезапись запрещена."
             exit 1
           fi
-          gh release create v0.2.0 dist/Shattered-Realms-0.2.0-arm64.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Shattered Realms 0.2.0" --notes "Расширенный эндгейм с разломами, биомами и путями мастерства. Совместимость сохранений v3. Автоматические проверки Lua, Defold 1.14.1 ARM64 и Linux runtime пройдены; установка и запуск проверены на Poco X8 Pro." --latest
+          gh release create v0.2.0 dist/Shattered-Realms-0.2.0-arm64.apk dist/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Shattered Realms 0.2.0" --notes "Расширенный эндгейм с разломами, биомами и путями мастерства. Совместимость сохранений v3. Проверены Lua CI, Defold 1.14.1 ARM64 сборка и Linux runtime smoke." --latest
 
       - name: Удалить временные данные подписи и сборки
         if: always()

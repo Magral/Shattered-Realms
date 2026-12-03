@@ -5,7 +5,9 @@ function Layout.compute(width, height)
     width, height = math.max(1, width or 1), math.max(1, height or 1)
     local short = math.min(width, height)
     local panel_w = math.min(520, math.max(1, width - 20))
-    local panel_h = math.min(470, math.max(1, height - 20))
+    local panel_h = height > width
+        and math.min(760, math.max(1, height - 220))
+        or math.min(500, math.max(1, height - 20))
     return {
         panel_w = panel_w, panel_h = panel_h,
         panel_x = width * 0.5, panel_y = height * 0.5,

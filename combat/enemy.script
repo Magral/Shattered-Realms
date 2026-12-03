@@ -224,6 +224,7 @@ function update(self, dt)
                 local warning_kind=Boss.warning(self.pending.kind)
                 sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..warning_kind))
                 msg.post(msg.url(nil,self.warning_id,"effect"),"warning_duration",{seconds=self.warning+0.2})
+                if self.boss then msg.post("/player#player","boss_telegraph",{kind=self.pending.kind,duration=self.warning,phase=self.boss.phase}) end
             else
                 -- Не наносить урон без видимого предупреждения.
                 self.pending=nil
