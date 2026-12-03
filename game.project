@@ -7,8 +7,9 @@ write_log = 1
 main_collection = /main/a.collectionc
 
 [display]
-width = 960
-height = 540
+width = 540
+height = 960
+dynamic_orientation = 0
 high_dpi = 1
 update_frequency = 60
 

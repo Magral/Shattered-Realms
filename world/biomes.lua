@@ -16,7 +16,7 @@ function M.event(id,kind,roll)
   if kind=="ruin" then return "cache","dungeon_chest" end
   if kind=="grove" then return "ancient_tree","forest_oak" end
  elseif id=="moor" and roll<.6 then
-  if kind=="shrine" then return "spring","dungeon_altar" end
+  if kind=="shrine" then return "spring","forest_spring" end
   if kind=="ruin" then return "lost_relic","forest_ruin" end
  end
 end

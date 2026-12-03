@@ -54,10 +54,31 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
     self.altar_props={}
     for _,cell in pairs(layout.cells) do
         local x,y=Iso.to_screen(cell.x,cell.y,64,32)
-        self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,graph.rift and ("rift_"..graph.biome.id.."_floor_"..(math.abs(cell.x*13+cell.y*7+graph.seed)%2)) or "dungeon_floor",2000+x,y,-10)
+        local tile_seed=math.abs(cell.x*13+cell.y*7+graph.seed)
+        local animation=graph.rift and ("rift_"..graph.biome.id.."_floor_"..(tile_seed%2)) or ("dungeon_floor_"..(tile_seed%4))
+        self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,animation,2000+x,y,-10)
     end
     for id,r in ipairs(layout.rooms) do
         local x,y=Iso.to_screen(r.x,r.y,64,32)
+        if not graph.rift then
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_backdrop",2000+x,y,-10.5)
+        end
+        if r.kind == "boss" and not graph.rift then
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_floor_seal",2000+x,y,-9)
+        end
+        if not r.hidden and not graph.rift then
+            local left_x,left_y=Iso.to_screen(r.x-2,r.y+2,64,32)
+            local back_x,back_y=Iso.to_screen(r.x+2,r.y+2,64,32)
+            local right_x,right_y=Iso.to_screen(r.x+2,r.y-2,64,32)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_lantern_light",2000+right_x,right_y,-9.4)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_rune_light",2000+left_x,left_y,-9.5)
+            if r.kind=="boss" then
+                self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_rune_light",2000+x,y,-9.3)
+            end
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_column",2000+left_x,left_y+27,-4)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_column",2000+back_x,back_y+27,-4)
+            self.dungeon_props[#self.dungeon_props+1]=spawn_sprite(self,"dungeon_brazier",2000+right_x,right_y+25,-4)
+        end
         if r.kind=="treasure" or r.kind=="trap" or r.kind=="altar" then
             local prop=spawn_sprite(self,r.kind=="treasure" and "dungeon_chest" or (r.kind=="altar" and "dungeon_altar" or "dungeon_trap"),2000+x,y,-0.5)
             self.dungeon_props[#self.dungeon_props+1]=prop
@@ -75,6 +96,7 @@ local function build_dungeon(self,seed,depth,curse,affinity,boss_curse,revealed_
         self.doors[id]=spawn_sprite(self,d.hidden and "dungeon_door_closed" or "dungeon_door_open",2000+x,y,-0.6)
         self.dungeon_props[#self.dungeon_props+1]=self.doors[id]
     end
+    print("SR_DUNGEON_READY")
 end
 
 local function unload(self,key)
@@ -100,6 +122,10 @@ local function load_chunk(self,key,coord)
         if id then ids[#ids+1]=id end
     end
     for _,prop in ipairs(map.props) do
+        if prop.shadow_y then
+            local shadow=spawn_sprite(self,"forest_canopy_shadow",prop.x+15,prop.shadow_y-5,-9.7)
+            if shadow then ids[#ids+1]=shadow end
+        end
         local id=spawn_sprite(self,prop.animation,prop.x,prop.y,prop.z)
         if id then ids[#ids+1]=id end
     end

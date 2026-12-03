@@ -133,8 +133,8 @@ function on_message(self, message_id, message, sender)
             if suffix then sprite.play_flipbook("#sprite",hash(self.biome.."_"..suffix)) end
         end
         if self.world_elite then local c=self.world_elite.tint;go.set("#sprite","tint",vmath.vector4(c[1],c[2],c[3],1)) end
-        if self.world_boss then go.set_scale(1.65) end
-        if self.boss and self.rift then sprite.play_flipbook("#sprite",hash("rift_"..self.rift.biome.id.."_boss"));go.set_scale(self.rift.mythic and 1.65 or 1.25) end
+        if self.boss then go.set_scale(self.world_boss and 1.9 or 2.0) end
+        if self.boss and self.rift then sprite.play_flipbook("#sprite",hash("rift_"..self.rift.biome.id.."_boss"));go.set_scale(self.rift.mythic and 2.05 or 1.65) end
     elseif message_id == hash("apply_slow") and self.configured then
         self.slow_timer = math.max(self.slow_timer or 0, message.duration or 3)
         self.slow_factor = math.min(self.slow_factor or 1, message.factor or 0.55)
@@ -218,12 +218,13 @@ function update(self, dt)
             self.warning=self.pending.warning
             self.attack_timer=self.pending.cooldown+self.warning
             self.aim=(self.pending.targeted or self.pending.kind=="void_burst" or ((self.world_boss or self.rift) and self.pending.kind=="arcane_pulse")) and hero or position
-            go.set("#sprite","tint",self.pending.guard and vmath.vector4(.45,.85,1,1) or vmath.vector4(1,0.35,0.35,1))
+            go.set("#sprite","tint",self.pending.guard and vmath.vector4(.45,.85,1,1) or vmath.vector4(1,.76,.63,1))
             self.warning_id=factory.create("#effect_factory",vmath.vector3(self.aim.x,self.aim.y,-2),vmath.quat())
             if self.warning_id then
                 local warning_kind=Boss.warning(self.pending.kind)
                 sprite.play_flipbook(msg.url(nil,self.warning_id,"sprite"),hash("warning_"..warning_kind))
                 msg.post(msg.url(nil,self.warning_id,"effect"),"warning_duration",{seconds=self.warning+0.2})
+                msg.post("/hud#hud","boss_telegraph",{kind=self.pending.kind,duration=self.warning})
             else
                 -- Не наносить урон без видимого предупреждения.
                 self.pending=nil
@@ -260,6 +261,7 @@ function update(self, dt)
         msg.post("/player#player", "enemy_position", {
             x = position.x, y = position.y, hp = self.hp,
             max_hp = self.max_hp, kind = self.kind,boss=self.boss~=nil,
+            phase=self.boss and self.boss.phase or nil,
             title=self.boss and self.rift and ((self.rift.mythic and "Миф. " or "")..self.rift.biome.boss_name.." "..self.rift.rank.." · "..self.boss.phase.."/3") or self.world_boss and (WorldBoss.get(self.biome).name.." · фаза "..self.boss.phase.."/3") or (self.world_elite and (self.world_elite.name.." "..Data.get(self.kind).title) or nil),
             adaptation=self.boss and (function() local p=Adaptation.profile(self.boss.adaptation);return p and (p.name.." "..math.floor(p.resistance*100).."%") or "" end)() or ""
         })

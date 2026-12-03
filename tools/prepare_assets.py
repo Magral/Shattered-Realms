@@ -1,8 +1,9 @@
-"""Воспроизводимая подготовка лицензированного шрифта и бесшовных тайлов."""
+"""Воспроизводимая подготовка шрифта и детализированных бесшовных тайлов."""
 from pathlib import Path
-import shutil
-from PIL import Image
 import random
+import shutil
+from PIL import Image, ImageDraw
+
 root=Path(__file__).resolve().parents[1]
 assets=root/"assets"
 font=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")
@@ -10,7 +11,26 @@ shutil.copyfile(font,assets/"interface.ttf")
 license_path=Path("/usr/share/doc/fonts-dejavu-core/copyright")
 if license_path.exists():
     shutil.copyfile(license_path,assets/"interface-font-LICENSE.txt")
-# Цвет непрерывной границы одинаков у всех типов травы и троп.
+
+# У всех тайлов общая базовая кромка: она не зависит от случайных деталей.
+targets=(
+    (54,92,57),    # светлая трава
+    (49,89,54),    # затенённая трава
+    (43,79,49),    # мох
+    (74,87,74),    # тропа из старых плит
+)
+detail_palettes=(
+    ((37,73,46),(71,111,57),(111,132,64),(151,151,79)),
+    ((32,66,45),(64,101,54),(94,119,62),(128,139,75)),
+    ((31,65,42),(57,94,49),(84,119,55),(122,145,63)),
+    ((45,61,55),(91,105,92),(115,119,96),(128,132,108)),
+)
+patterns=(
+    ((0,0),(1,0),(0,-1),(2,1)),
+    ((0,0),(1,0),(0,1),(-1,1)),
+    ((0,0),(1,0),(2,0),(1,-1),(0,1)),
+    ((0,0),(1,0),(2,0),(0,1),(1,1),(2,1),(3,1)),
+)
 for index,name in enumerate(("forest_grass_a","forest_grass_b","forest_moss","forest_path")):
     rng=random.Random(73421+index)
     im=Image.new("RGBA",(64,32))
@@ -21,9 +41,101 @@ for index,name in enumerate(("forest_grass_a","forest_grass_b","forest_moss","fo
                 continue
             t=max(0,min(1,(.94-d)*8))
             base=(46,83,53)
-            target=((54,92,57),(49,89,54),(43,79,49),(102,86,55))[index]
+            target=targets[index]
             n=rng.randint(-6,6)*t
             color=tuple(int(a+(b-a)*t+n) for a,b in zip(base,target))
             im.putpixel((x,y),color+(255,))
+
+    # Несколько раздельных пиксельных кластеров дают траве и каменной тропе фактуру,
+    # не трогая общую кромку изометрического ромба.
+    dark,mid,light,glint=detail_palettes[index]
+    pattern=patterns[index]
+    for _ in range(19 if index==3 else 15):
+        cx=rng.randint(8,55)
+        cy=rng.randint(5,26)
+        if abs((cx-31.5)/32)+abs((cy-15.5)/16)>.82:
+            continue
+        shade=rng.choice((dark,mid,mid,light))
+        for dx,dy in pattern:
+            x,y=cx+dx,cy+dy
+            if 0<=x<64 and 0<=y<32:
+                d=abs((x-31.5)/32)+abs((y-15.5)/16)
+                if d<.90:
+                    im.putpixel((x,y),shade+(255,))
+        if index==3:
+            # Несколько светлых граней отмечают отдельные плиты.
+            x,y=cx+1,cy
+            if 0<=x<64 and 0<=y<32 and abs((x-31.5)/32)+abs((y-15.5)/16)<.90:
+                im.putpixel((x,y),glint+(255,))
+        elif index==2 and rng.random()<.48:
+            x,y=cx+2,cy-1
+            if 0<=x<64 and 0<=y<32 and abs((x-31.5)/32)+abs((y-15.5)/16)<.90:
+                im.putpixel((x,y),glint+(255,))
+        elif index<2 and rng.random()<.42:
+            # Короткие листья с одним ярким кончиком.
+            x,y=cx,cy-2
+            if 0<=x<64 and 0<=y<32 and abs((x-31.5)/32)+abs((y-15.5)/16)<.90:
+                im.putpixel((x,y),glint+(255,))
+    if index == 3:
+        for y in range(2,30):
+            for x in range(4,60):
+                d=abs((x-31.5)/32)+abs((y-15.5)/16)
+                if d >= .86:
+                    continue
+                a=(x+2*y+7)%18
+                b=(x-2*y+5)%22
+                if a==0 or b==0:
+                    im.putpixel((x,y),(40,58,53,255))
+                elif a==1 or b==1:
+                    im.putpixel((x,y),(97,111,98,255))
     im.save(assets/(name+".png"))
+
+# Четыре бесшовных изометрических варианта пола крипты.
+def dungeon_floor_tile(variant):
+    rng=random.Random(9137+variant*701)
+    im=Image.new("RGBA",(64,32),(0,0,0,0))
+    d=ImageDraw.Draw(im)
+    d.polygon([(31,0),(63,16),(31,31),(0,16)],fill=(19,24,34,255))
+    bases=((43,52,62),(45,54,63),(41,48,58),(47,53,59))
+    d.polygon([(31,2),(60,16),(31,29),(3,16)],fill=bases[variant]+(255,))
+    seams=(
+        [(31,2),(31,9),(25,13),(25,18)],
+        [(3,16),(12,16),(18,19),(18,24)],
+        [(60,16),(49,16),(44,13),(38,14)],
+        [(31,29),(31,23),(37,20),(37,16)])
+    for index,points in enumerate(seams):
+        color=(72,83,88,255) if index%2==variant%2 else (27,34,44,255)
+        d.line(points,fill=color,width=1)
+    d.line([(1,16),(31,1),(62,16)],fill=(91,104,108,255),width=1)
+    d.line([(62,16),(31,30),(1,16)],fill=(12,17,26,255),width=1)
+    palette=((64,76,81),(88,100,99),(119,128,115))
+    if variant==1: palette=((36,75,57),(54,104,70),(79,118,73))
+    elif variant==2: palette=((39,113,119),(54,157,159),(101,195,176))
+    elif variant==3: palette=((112,82,44),(169,127,58),(217,178,85))
+    for x,y in ((10,15),(18,11),(43,19),(51,14),(31,8),(31,23)):
+        if rng.random()<.55:
+            color=palette[rng.randrange(len(palette))]+(255,)
+            for dx,dy in ((0,0),(1,0),(0,1)):
+                xx,yy=x+dx,y+dy
+                if abs((xx-31.5)/32)+abs((yy-15.5)/16)<.92:
+                    d.point((xx,yy),fill=color)
+    if variant==2:
+        for point,color in (((31,14),(48,139,143,255)),((32,15),(83,194,181,255)),((31,16),(48,139,143,255))):
+            d.point(point,fill=color)
+    elif variant==3:
+        for point,color in (((31,14),(162,120,55,255)),((32,15),(223,185,95,255)),((31,16),(162,120,55,255))):
+            d.point(point,fill=color)
+    pixels=im.load()
+    for y in range(32):
+        for x in range(64):
+            if abs((x-31.5)/32)+abs((y-15.5)/16)>.985:
+                pixels[x,y]=(0,0,0,0)
+    return im
+
+for variant in range(4):
+    tile=dungeon_floor_tile(variant)
+    tile.save(assets/f"dungeon_floor_{variant}.png")
+    if variant==0:
+        tile.save(assets/"dungeon_floor.png")
+
 print("SR_ASSETS_READY")

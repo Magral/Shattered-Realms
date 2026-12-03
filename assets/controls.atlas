@@ -71,3 +71,29 @@ animations { id: "mat_rune_nexus" images { image: "/assets/mat_rune_nexus.png" }
 
 images { image: "/assets/mat_rune_eternity.png" }
 animations { id: "mat_rune_eternity" images { image: "/assets/mat_rune_eternity.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_item_staff.png" }
+animations { id: "ui_item_staff" images { image: "/assets/ui_item_staff.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_item_hood.png" }
+animations { id: "ui_item_hood" images { image: "/assets/ui_item_hood.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_item_robe.png" }
+animations { id: "ui_item_robe" images { image: "/assets/ui_item_robe.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_item_ring.png" }
+animations { id: "ui_item_ring" images { image: "/assets/ui_item_ring.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_item_amulet.png" }
+animations { id: "ui_item_amulet" images { image: "/assets/ui_item_amulet.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_item_boots.png" }
+animations { id: "ui_item_boots" images { image: "/assets/ui_item_boots.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/ui_nav_hero.png" }
+animations { id: "ui_nav_hero" images { image: "/assets/ui_nav_hero.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_bag.png" }
+animations { id: "ui_nav_bag" images { image: "/assets/ui_nav_bag.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_skills.png" }
+animations { id: "ui_nav_skills" images { image: "/assets/ui_nav_skills.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_nav_expedition.png" }
+animations { id: "ui_nav_expedition" images { image: "/assets/ui_nav_expedition.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/ui_mana_surge.png" }

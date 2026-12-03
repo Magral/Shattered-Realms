@@ -17,7 +17,12 @@ function on_message(self, message_id, message, sender)
         self.speed = message.speed or 360
         self.age = 0
         self.active = true
-        sprite.play_flipbook("#sprite", hash(message.visual or "magic_bolt"))
+        local visual = message.visual or "magic_bolt"
+        sprite.play_flipbook("#sprite", hash(visual))
+        if visual == "magic_bolt" then
+            local delta = self.target_position - go.get_position()
+            go.set_rotation(vmath.quat_rotation_z(math.atan2(delta.y,delta.x)))
+        end
     end
 end
 

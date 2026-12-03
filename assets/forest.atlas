@@ -169,6 +169,14 @@ animations {
 
 images { image: "/assets/dungeon_floor.png" }
 animations { id: "dungeon_floor" images { image: "/assets/dungeon_floor.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/dungeon_floor_0.png" }
+animations { id: "dungeon_floor_0" images { image: "/assets/dungeon_floor_0.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/dungeon_floor_1.png" }
+animations { id: "dungeon_floor_1" images { image: "/assets/dungeon_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/dungeon_floor_2.png" }
+animations { id: "dungeon_floor_2" images { image: "/assets/dungeon_floor_2.png" } playback: PLAYBACK_NONE fps: 1 }
+images { image: "/assets/dungeon_floor_3.png" }
+animations { id: "dungeon_floor_3" images { image: "/assets/dungeon_floor_3.png" } playback: PLAYBACK_NONE fps: 1 }
 
 images { image: "/assets/dungeon_chest.png" }
 animations { id: "dungeon_chest" images { image: "/assets/dungeon_chest.png" } playback: PLAYBACK_NONE fps: 1 }
@@ -226,3 +234,22 @@ animations { id: "rift_void_floor_0" images { image: "/assets/rift_void_floor_0.
 
 images { image: "/assets/rift_void_floor_1.png" }
 animations { id: "rift_void_floor_1" images { image: "/assets/rift_void_floor_1.png" } playback: PLAYBACK_NONE fps: 1 }
+
+images { image: "/assets/dungeon_column.png" }
+images { image: "/assets/dungeon_brazier.png" }
+images { image: "/assets/dungeon_backdrop.png" }
+
+animations {
+  id: "forest_spring"
+  images { image: "/assets/forest_spring_1.png" }
+  images { image: "/assets/forest_spring_2.png" }
+  images { image: "/assets/forest_spring_3.png" }
+  playback: PLAYBACK_LOOP_FORWARD
+  fps: 5
+}
+images { image: "/assets/dungeon_floor_seal.png" }
+
+images { image: "/assets/dungeon_lantern_light.png" }
+images { image: "/assets/dungeon_rune_light.png" }
+
+images { image: "/assets/forest_canopy_shadow.png" }

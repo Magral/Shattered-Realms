@@ -47,19 +47,13 @@ end
 
 local function inventory_description(self)
     local item = self.inventory[self.selected_index]
-    if not item then return string.format("Сумка: %d/%d\nПока пусто — ищи добычу у лесных врагов.", #self.inventory, Inventory.CAPACITY) end
-    local comparison = Inventory.compare(item, self.equipment)
-    local delta = comparison.delta
-    local function signed(value) return value >= 0 and ("+" .. value) or tostring(value) end
-    local current = comparison.current and comparison.current.name or "Пусто"
+    if not item then
+        return string.format("Сумка: %d/%d\nИщи добычу у лесных врагов.", #self.inventory, Inventory.CAPACITY)
+    end
+    local stats = Enchant.effective(item)
     local affixes = affix_text(item)
-    local effective=Enchant.effective(item)
-    return string.format("Сумка %d/%d · %d из %d\n%s\n%s · ур.%d · %s\nАТК %d (%s)  ЗАЩ %d (%s)\nЗДР +%d (%s)  Скор. +%d%% (%s)\nНадето: %s\n%s",
-        #self.inventory, Inventory.CAPACITY, self.selected_index, #self.inventory,
-        item.name, item.rarity_name, item.level, item.slot,
-        effective.attack, signed(delta.attack), effective.defense, signed(delta.defense),
-        effective.max_hp, signed(delta.max_hp), effective.haste, signed(delta.haste),
-        current, affixes ~= "" and affixes or "Без дополнительных свойств")
+    return string.format("%s · Ур. %d\nАТК %d  ЗАЩ %d\nЗДР +%d  Скор. +%d%%\n%s",
+        item.rarity_name, item.level, stats.attack, stats.defense, stats.max_hp, stats.haste, affixes)
 end
 
 local function save_progress(self)
@@ -127,8 +121,30 @@ local function restore_progress(self)
     self.selected_index = math.max(1, math.min(#self.inventory, self.selected_index or 1))
 end
 
+local function inventory_page(self)
+    local first = math.floor((self.selected_index - 1) / 6) * 6 + 1
+    local entries = {}
+    for index = first, math.min(first + 5, #self.inventory) do
+        local item = self.inventory[index]
+        entries[#entries + 1] = table.concat({
+            index, item.slot, item.rarity or "common", item.level or 1, item.name or "Предмет"
+        }, "~")
+    end
+    return table.concat(entries, "\n")
+end
+
 local function update_hud(self, target)
     local target_data = target and target.data or nil
+    local selected_item = self.inventory[self.selected_index]
+    local comparison = Inventory.compare(selected_item, self.equipment)
+    local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
+    local skill = SkillTree.stats(self.skills)
+    local spec = Specializations.stats(self.specializations)
+    local synergy = Synergy.stats(self.equipment, self.skills)
+    local hero_attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
+    local hero_haste = math.min(30, gear.haste + skill.haste + synergy.haste)
+    local hero_defense = gear.defense + skill.defense + spec.defense + synergy.defense + Rift.mastery(self.rift).defense
+    local hero_dps = hero_attack / (ATTACK_COOLDOWN * (1 - hero_haste / 100))
     local snapshot = {
         hp = self.hp, max_hp = self.max_hp, level = self.level,
         xp = self.xp, next_xp = Progression.required_xp(self.level),
@@ -141,6 +157,7 @@ local function update_hud(self, target)
         shield=math.floor((self.familiar_shield or 0)+(self.relic_shield or 0)),
         target_hp = target_data and target_data.hp or 0,
         target_max_hp = target_data and target_data.max_hp or 0,
+        target_phase = target_data and target_data.phase or nil,
         rift_path=Rift.path(self.rift.path).name,rift_path_ready=self.rift.best>=10,rift_best=self.rift.best,rift_ready=self.level>=Rift.UNLOCK_LEVEL and Rift.next_rank(self.rift)~=nil,
         rift_label=(function() local rank=Rift.next_rank(self.rift);if not rank then return "Рекорд достигнут" end;local p=Rift.profile(rank);return "Разлом "..rank.." · "..p.biome.name.."\n"..p.modifier.name..(p.secondary and (" + "..p.secondary.name) or "")..(p.mythic and " · Миф." or "") end)(),
         expedition_seed=self.preview_seed or self.expedition_seed or 73421, expedition_depth=self.preview_depth or self.expedition_depth or 1,
@@ -160,6 +177,8 @@ local function update_hud(self, target)
             return s.ability.name.."\n"..detail
         end)(),
         inventory_count = #self.inventory, inventory_text = inventory_description(self),
+        inventory_page = inventory_page(self), selected_index = self.selected_index,
+        hero_attack=hero_attack,hero_defense=hero_defense,hero_haste=hero_haste,hero_dps=hero_dps,
         skill_points = self.skill_points, active_skill = self.active_skill,
         skill_arcane_focus = self.skills.arcane_focus or 0, skill_quick_cast = self.skills.quick_cast or 0,
         skill_ward = self.skills.ward or 0, skill_mana_surge = self.skills.mana_surge or 0,
@@ -173,6 +192,13 @@ local function update_hud(self, target)
         spec_relic_resonance = self.specializations.relic_resonance or 0, spec_familiar_pack = self.specializations.familiar_pack or 0,
         selected_item_name = (self.inventory[self.selected_index] and self.inventory[self.selected_index].name) or "",
         selected_rarity = (self.inventory[self.selected_index] and self.inventory[self.selected_index].rarity) or "common",
+        selected_slot = (self.inventory[self.selected_index] and self.inventory[self.selected_index].slot) or "",
+        equipped_weapon_name = (self.equipment.weapon and self.equipment.weapon.name) or "Пусто",
+        equipped_weapon_rarity = (self.equipment.weapon and self.equipment.weapon.rarity) or "common",
+        equipped_armor_name = (self.equipment.armor and self.equipment.armor.name) or "Пусто",
+        equipped_armor_rarity = (self.equipment.armor and self.equipment.armor.rarity) or "common",
+        equipped_accessory_name = (self.equipment.accessory and self.equipment.accessory.name) or "Пусто",
+        equipped_accessory_rarity = (self.equipment.accessory and self.equipment.accessory.rarity) or "common",
         selected_unique = (function()
             local item = self.inventory[self.selected_index]
             if not item then return "" end
@@ -207,25 +233,16 @@ local function update_hud(self, target)
                 stats.max_hp,next_stats.max_hp,stats.haste,next_stats.haste,preview.gold,preview.essence,
                 Enchant.describe(item),evolution,self.forge_status or "")
         end)(),
-        comparison_text = (function()
-            local item = self.inventory[self.selected_index]
-            local c = Inventory.compare(item, self.equipment)
-            if not c then return "Нет выбранного предмета." end
-            local d = c.delta
-            return string.format("Сравнение со слотом:\nАТК %+d · ЗАЩ %+d · ЗДР %+d · Скор. %+d%%",
-                d.attack, d.defense, d.max_hp, d.haste)
-        end)(),
+        comparison_text = comparison and string.format("Изменение: АТК %+d · ЗАЩ %+d · ЗДР %+d · Скор. %+d%%",
+            comparison.delta.attack,comparison.delta.defense,comparison.delta.max_hp,comparison.delta.haste) or "",
+        compare_before = comparison and string.format("СЕЙЧАС\nАТК %d · ЗАЩ %d\nЗДР +%d · Скор. +%d%%",
+            comparison.before.attack,comparison.before.defense,comparison.before.max_hp,comparison.before.haste) or "",
+        compare_after = comparison and string.format("ПОСЛЕ ЭКИПИРОВКИ\nАТК %d · ЗАЩ %d\nЗДР +%d · Скор. +%d%%",
+            comparison.after.attack,comparison.after.defense,comparison.after.max_hp,comparison.after.haste) or "",
         hero_text = (function()
-            local gear = Equipment.stats(self.equipment, SkillTree.stats(self.skills).gear_multiplier * Specializations.stats(self.specializations).gear_multiplier)
-            local skill = SkillTree.stats(self.skills)
-            local spec = Specializations.stats(self.specializations)
-            local synergy = Synergy.stats(self.equipment, self.skills)
-            local attack = math.floor((BASE_ATTACK + gear.attack + synergy.attack + Rift.mastery(self.rift).attack) * skill.damage_multiplier * spec.damage_multiplier * synergy.damage_multiplier)
-            local haste = math.min(30, gear.haste + skill.haste + synergy.haste)
-            local defense = gear.defense + skill.defense + spec.defense + synergy.defense + Rift.mastery(self.rift).defense
             return string.format("УРОВЕНЬ %d · ОЧКИ НАВЫКОВ %d\nЗдоровье: %d / %d\nСила атаки: %d\nЗащита: %d\nСкорость атаки: +%d%%\nУрон в секунду: %.1f\n\nСИНЕРГИИ\n%s",
-                self.level, self.skill_points, self.hp, self.max_hp, attack, defense, haste,
-                attack / (ATTACK_COOLDOWN * (1 - haste / 100)), table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
+                self.level, self.skill_points, self.hp, self.max_hp, hero_attack, hero_defense, hero_haste,
+                hero_dps, table.concat(synergy.effects, "\n") .. string.format("\nСпециализации: магия %d · выживание %d · реликвии %d · призыв %d", self.specializations.arcane_path or 0, self.specializations.survival_path or 0, self.specializations.relic_path or 0, self.specializations.summoner_path or 0))
         end)()
     }
     local batch={}
@@ -263,8 +280,8 @@ local function update_hud(self, target)
             near=near and defeated==total
             if near and #self.inventory>=Inventory.CAPACITY then title=title.." · Сумка полна" end
         end
-        msg.post("/hud#hud","navigation",{markers=markers,dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
-    else msg.post("/hud#hud","navigation",{markers={},title="Подземелье"}) end
+        msg.post("/hud#hud","navigation",{markers=markers,center_gx=math.floor(gx),center_gy=math.floor(gy),dx=p.x-self.position.x,dy=p.y-self.position.y,title=title,biome=biome,near=near,site=Camps.is_site(p)==true})
+    else msg.post("/hud#hud","navigation",{markers={},title="Подземелье",in_dungeon=true}) end
 end
 
 local function launch_attack(self, target, multiplier, visual)
@@ -406,6 +423,8 @@ function init(self)
     restore_progress(self)
     GameState.world_claims=self.dungeon_claims
     self.relic_stats=RelicEffects.stats(self.equipment)
+    self.visual_smoke = sys.get_engine_info().is_debug and sys.get_config_int("shattered_realms.visual_smoke",0) == 1
+    go.set_scale(1.35)
     sprite.play_flipbook("#sprite", hash("idle"))
     update_hud(self, nil)
 end
@@ -479,6 +498,7 @@ function update(self, dt)
         else
             self.position.x,self.position.y=Chunks.move(73421,self.position.x,self.position.y,dx,dy)
         end
+        if math.abs(dx) > .01 then sprite.set_hflip("#sprite",dx < 0) end
         if self.animation ~= "walk" then
             sprite.play_flipbook("#sprite", hash("walk"))
             self.animation = "walk"
@@ -527,6 +547,7 @@ function update(self, dt)
             if math.abs(self.position.x-2000-x)<20 and math.abs(self.position.y-y)<16 then
                 if (r.kind=="combat" or r.kind=="elite" or r.kind=="boss") and not self.cleared_rooms[id] and not self.locked_room then
                     self.locked_room=id
+                    print("SR_DUNGEON_ROOM_ENTERED " .. id)
                     msg.post("/forest#forest_controller","dungeon_enter_room",{room=id})
                 end
                 if r.kind=="altar" and not (self.altar_used and self.altar_used[id]) then self.near_altar=id end
@@ -578,8 +599,12 @@ function update(self, dt)
         if previous_altar~=self.near_altar or previous_secret~=self.near_secret then update_hud(self,nil) end
         end
     end
-    self.position.z = -0.8 + self.position.y * 0.001
+    self.position.z = (self.in_dungeon and -.55 or -.8) + self.position.y * .001
     go.set_position(self.position)
+    if self.visual_smoke and self.in_dungeon and self.elapsed >= (self.next_smoke_sample or 0) then
+        self.next_smoke_sample = self.elapsed + .075
+        print(string.format("SR_DUNGEON_POS %.2f %.2f",self.position.x,self.position.y))
+    end
 
     for url, enemy in pairs(self.enemies) do
         if self.elapsed - enemy.last_seen > 0.85 or enemy.hp <= 0 then self.enemies[url] = nil end
@@ -762,6 +787,7 @@ function on_message(self, message_id, message, sender)
         end
         if not self.dead and self.in_dungeon and self.locked_room==message.room then
             self.cleared_rooms[message.room]=true; self.locked_room=nil
+            print("SR_DUNGEON_ROOM_DEFEATED " .. message.room)
             local room=self.dungeon_graph.rooms[message.room]
             if not room or room.kind~="boss" then
                 self.ritual_effects=Rituals.advance_chain(self.ritual_effects,room and room.kind)
@@ -803,7 +829,7 @@ function on_message(self, message_id, message, sender)
                 forest_slime = "Лесной слизень", thorn_wolf = "Шипастый волк",
                 spore_shaman = "Споровый шаман"
             })[message.kind] or "Противник",
-            adaptation=message.adaptation or "",
+            adaptation=message.adaptation or "",phase=message.phase,
             last_seen = self.elapsed, url = sender
         }
     elseif message_id == hash("enemy_removed") then
@@ -855,6 +881,12 @@ function on_message(self, message_id, message, sender)
         end
         save_progress(self)
         update_hud(self, nil)
+    elseif message_id == hash("inventory_select") then
+        local index = message.index
+        if type(index) == "number" and self.inventory[index] then
+            self.selected_index = index
+            update_hud(self, nil)
+        end
     elseif message_id == hash("inventory_next") then
         if #self.inventory > 0 then self.selected_index = self.selected_index % #self.inventory + 1; update_hud(self, nil) end
     elseif message_id == hash("inventory_prev") then
